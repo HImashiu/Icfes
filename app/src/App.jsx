@@ -18,7 +18,8 @@ import Presentation from "./screens/Presentation.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import { ExamContext } from "./lib/exam-context.js";
 import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds } from "./lib/exam.js";
-import { clearAttempt, loadAttempt, saveAttempt } from "./lib/storage.js";
+import { clearAttempt, loadAttempt, saveAttempt, unfinishedSlug } from "./lib/storage.js";
+import { pickBooklet } from "./lib/booklets.js";
 import { linkFigures, parseFigureSpecs, prepareExam } from "./lib/figures.js";
 import { applyTheme, currentTheme } from "./lib/theme.js";
 import { AuthContext, claimMessage, pendingTeacherCode, useAuth } from "./lib/auth.jsx";
@@ -381,11 +382,17 @@ export default function App() {
     if (auth.profile?.role === "student" && loadHistory().length === 0) setQuickStart(true);
   }, [auth.status, auth.profile]);
 
-  // Open the first exam once the index is known, preferring one that has Inglés (the 1ra booklets have none).
+  // Open a booklet once the index is known: the one with an unfinished attempt in this browser, else one at random
+  // among those the student has used least, preferring one that has Inglés (the 1ra booklets have none). It used to be
+  // the first in the catalog, so everyone always got the same booklet (ICFES-2014) and S11-A, B, C… never came up.
   useEffect(() => {
     const open = exams?.filter((e) => e.status !== "proximamente") ?? [];
-    const first = open.find((e) => e.sections?.includes("Inglés")) ?? open[0];
-    if (first && !selected && !opening && !openError && !tokenFromHash(window.location.hash)) openExam(first.slug, null, true);
+    if (!open.length || selected || opening || openError || tokenFromHash(window.location.hash)) return;
+    const resume = unfinishedSlug();
+    const history = loadHistory();
+    const slug = (resume && open.some((e) => e.slug === resume) ? resume : null)
+      ?? pickBooklet(open, history, { area: "Inglés" }) ?? pickBooklet(open, history) ?? open[0].slug;
+    openExam(slug, null, true);
   }, [exams, selected, opening, openError, openExam]);
 
   // A booklet the school hid is not left open for free practice: the first visible one opens instead.
@@ -840,13 +847,23 @@ export default function App() {
   };
   const studentName = signedIn ? (auth.profile.full_name || auth.profile.email).split(" ")[0] : null;
   // Student navigation by name, including the shortcuts the home cards use.
+  // Each new free practice starts on another booklet, picked at random among the ones the student has used least,
+  // so the whole bank comes up over time. Not while an unfinished attempt waits on the open booklet.
+  const freshSetup = async (area = null) => {
+    const keep = !selected || selected.slug === TEACHER_SLUG || Boolean(findResumable(selected.slug, selected.exam));
+    if (!keep) {
+      const slug = pickBooklet(studentExams, loadHistory(), { area, minAreas: area ? 0 : 3, except: selected.slug });
+      if (slug && slug !== selected.slug) await openExam(slug);
+    }
+    setView("setup");
+  };
   const go = (to) => {
     if (to === "tasks") { setSubjectTab("tareas"); setSubjectId(null); return setView("subjects"); }
     if (to === "subjects") { setSubjectTab("materias"); setSubjectId(null); return setView("subjects"); }
     if (to === "achievements") { setProgressTab("logros"); return setView("progress"); }
     if (to === "errors" || to === "plan") { setProgressTab(to === "errors" ? "errores" : "plan"); return setView("progress"); }
     if (to === "progress" || to === "history") { setProgressTab(to === "history" ? "historial" : "resumen"); return setView("progress"); }
-    if (to === "setup") setPreset(null);
+    if (to === "setup") { setPreset(null); return freshSetup(); }
     if (to === "friends" || to === "parches") { setFriendsTab(to === "parches" ? "parches" : "amigos"); return setView("friends"); }
     // Leaving Amigos forgets its address, so a friend's link opened again later still lands there.
     if (/^#(amigos|parche)/.test(window.location.hash)) { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); }
@@ -859,7 +876,7 @@ export default function App() {
     const keys = [...(sec?.questions ?? [])].sort(() => Math.random() - 0.5).slice(0, n).map((q) => q.key);
     return keys.length ? { slug: selected.slug, keys, area } : null;
   };
-  const practiceArea = (area) => { setPreset({ scope: area, mode: "practice" }); setView("setup"); };
+  const practiceArea = (area) => { setPreset({ scope: area, mode: "practice" }); freshSetup(area); };
   const needsAttempt = view === "test" || view === "results" || view === "review";
   const resumable = selected && view === "home" ? findResumable(selected.slug, selected.exam) : null;
 
