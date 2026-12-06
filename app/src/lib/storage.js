@@ -26,3 +26,20 @@ export function clearAttempt(slug, scope) {
     /* nothing to clear */
   }
 }
+
+// The booklet of the newest unfinished attempt in this browser (so a reload reopens it), or null.
+export function unfinishedSlug() {
+  try {
+    let best = null;
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!k?.startsWith(PREFIX)) continue;
+      const a = JSON.parse(window.localStorage.getItem(k));
+      if (!a || a.submittedAt || a.assignmentId || !a.slug) continue;
+      if (!best || (a.startedAt ?? 0) > best.startedAt) best = { slug: a.slug, startedAt: a.startedAt ?? 0 };
+    }
+    return best?.slug ?? null;
+  } catch {
+    return null;
+  }
+}

@@ -241,14 +241,15 @@ export function mergeTasks(teacher = [], condor = []) {
 // ------------------------------------------------------------------------------------------- choosing questions
 
 // Booklets to draw an area or mix task from, best first: the one already open (no extra download), then the ones
-// the student has answered least of. exams: index rows; history: loadHistory().
+// the student has answered least of; ties are shuffled per task (not alphabetical, which always gave the same
+// first booklet). exams: index rows; history: loadHistory().
 export function bookletsFor(task, exams = [], history = [], openSlug = null) {
   const answered = new Map();
   for (const h of history) { const s = h.snapshot?.slug; if (s) answered.set(s, (answered.get(s) ?? 0) + Object.keys(h.snapshot.answers ?? {}).length); }
   return exams
     .filter((e) => e.status !== "proximamente" && (task.area ? (e.sections ?? []).includes(task.area) : (e.sections ?? []).length >= 3))
-    .map((e) => ({ slug: e.slug, used: (answered.get(e.slug) ?? 0) / Math.max(1, e.questions ?? 1) }))
-    .sort((a, b) => (a.used >= 0.8) - (b.used >= 0.8) || (b.slug === openSlug) - (a.slug === openSlug) || a.used - b.used || a.slug.localeCompare(b.slug))
+    .map((e) => ({ slug: e.slug, used: (answered.get(e.slug) ?? 0) / Math.max(1, e.questions ?? 1), tie: seedOf(`${task.id ?? task.area ?? "mix"}|${e.slug}`) }))
+    .sort((a, b) => (a.used >= 0.8) - (b.used >= 0.8) || (b.slug === openSlug) - (a.slug === openSlug) || a.used - b.used || a.tie - b.tie)
     .map((e) => e.slug);
 }
 
