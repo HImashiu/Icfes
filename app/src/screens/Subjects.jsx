@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import MonthCalendar from "../components/MonthCalendar.jsx";
+import { areaMark } from "../lib/brand.js";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
 import TaskRow, { dueText } from "../components/TaskRow.jsx";
@@ -6,8 +8,8 @@ import { Select } from "../components/Controls.jsx";
 import { StudentAnnouncements } from "../components/Announcements.jsx";
 import { activeAnnouncements } from "../lib/announcements.js";
 import { loadHistory } from "../lib/local.js";
-import { practiceInsights, studentSubjects, studentTasks, teacherLabel } from "../lib/student.js";
-import { areaShort, contextColor } from "../lib/teaching.js";
+import { practiceInsights, studentEvents, studentSubjects, studentTasks, teacherLabel } from "../lib/student.js";
+import { areaOf, areaShort, contextColor } from "../lib/teaching.js";
 import { mergeTasks } from "../lib/condorTeacher.js";
 import { daysUntil } from "../lib/goal.js";
 
@@ -22,12 +24,13 @@ const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w)
 
 // Materias: one card per subject (with its teacher) and every task of every subject, with filters. A subject opens
 // its own page. `tab` is "materias" or "tareas"; `subjectId` opens one subject.
-export default function Subjects({ condor = null, onGoal, announcements = [], independent = false, assigned, classes, course, tab, subjectId, onTab, onOpenSubject, onBack, onStartAssigned, onOpenAssigned, onPracticeArea, onLogin }) {
+export default function Subjects({ condor = null, onGoal, announcements = [], independent = false, liveGames = [], assigned, classes, course, tab, subjectId, onTab, onOpenSubject, onBack, onStartAssigned, onOpenAssigned, onPracticeArea, onLogin }) {
   const now = Date.now();
   const subjects = useMemo(() => (assigned ? studentSubjects({ classes, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [assigned, classes]); // eslint-disable-line react-hooks/exhaustive-deps
   const teacherTasks = useMemo(() => (assigned ? studentTasks({ subjects, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [subjects, assigned]); // eslint-disable-line react-hooks/exhaustive-deps
   // A student with no teacher: Profesor Cóndor's tasks join the list (lib/condorTeacher.js).
   const tasks = condor ? mergeTasks(teacherTasks, condor.rows) : teacherTasks;
+  const events = useMemo(() => (assigned ? studentEvents({ subjects, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [subjects, assigned]); // eslint-disable-line react-hooks/exhaustive-deps
   const ins = useMemo(() => practiceInsights(loadHistory(), now), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!assigned) {
@@ -60,7 +63,10 @@ export default function Subjects({ condor = null, onGoal, announcements = [], in
         <button type="button" role="tab" aria-selected={tab === "tareas"} className={tab === "tareas" ? "seg active" : "seg"} onClick={() => onTab("tareas")}>Tareas <span className="muted">{tasks.filter((t) => t.status === "pending").length} pendientes</span></button>
       </div>}
       {hasClass && tab === "tareas"
-        ? <TaskList condor={condor} onGoal={onGoal} tasks={tasks} subjects={subjects} now={now} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} />
+        ? <TaskList calendar={[
+          ...events.map((e) => ({ ...e, onClick: () => { const a = assigned.assignments.find((x) => x.id === e.id); if (a) onStartAssigned(a); } })),
+          ...liveGames.filter((g) => g.scheduled_at).map((g) => ({ id: g.id, at: g.scheduled_at, color: contextColor(areaOf({ subject: g.subject, name: g.course_name })), label: `Juego en vivo · ${g.title || "En vivo"}` })),
+        ]} condor={condor} onGoal={onGoal} tasks={tasks} subjects={subjects} now={now} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} />
         : <SubjectGrid subjects={subjects} tasks={tasks} course={course} independent={independent} hasClass={hasClass} ins={ins} now={now} onOpenSubject={onOpenSubject} onTasks={() => onTab("tareas")} />}
     </section>
   );
@@ -77,25 +83,20 @@ function SubjectGrid({ subjects, tasks, course, independent, hasClass, ins, now,
   }
   const practice = Object.fromEntries(ins.areas.map((a) => [a.name, a]));
   return (
-    <div className="sj-grid">
+    <div className="cover-grid">
       {subjects.map((s) => {
         const mine = s.area ? practice[s.area] : null;
         return (
-          <button key={s.id} type="button" className="card sj-card" style={{ "--c": s.color }} onClick={() => onOpenSubject(s.id)}>
-            <span className="sj-band" aria-hidden="true" />
-            <span className="sj-head">
-              <strong>{s.name}</strong>
-              <span className="sj-avg"><b>{s.last == null ? "—" : `${s.last} %`}</b><span className="caption">última actividad</span></span>
+          <button key={s.id} type="button" className="cover" style={{ "--c": s.color }} onClick={() => onOpenSubject(s.id)}>
+            <span className="cover-mark" aria-hidden="true" data-mark={areaMark(s.area)} />
+            <strong>{s.name}</strong>
+            <span className="cover-by"><span className="cover-small">{s.teacher || s.courseTeacher ? "Docente" : hasClass ? "Sin clase propia" : "Tu práctica"}</span><b>{teacherLabel(s, { independent })}</b></span>
+            <span className="cover-foot">
+              <span className="cover-num"><b>{s.last == null ? "—" : `${s.last} %`}</b><span className="cover-small">última actividad</span></span>
+              {mine?.enough && <span className="cover-num"><b>{mine.pct} %</b><span className="cover-small">tu práctica</span></span>}
             </span>
-            <span className="sj-teacher">
-              <span className="sj-avatar" aria-hidden="true">{s.teacher ? initials(s.teacher.split(",")[0]) : "?"}</span>
-              <span><span className="caption">{s.teacher || s.courseTeacher ? "Docente" : hasClass ? "Sin clase propia" : "Tu práctica"}</span><b>{teacherLabel(s, { independent })}</b></span>
-            </span>
-            <span className="td-spark sj-spark" aria-hidden="true">{(s.series.length ? s.series : [0]).map((v, i) => <span key={i} style={{ height: `${Math.max(8, v)}%`, background: s.color, opacity: i === s.series.length - 1 ? 1 : 0.45 }} />)}</span>
-            <span className="sj-foot">
-              {s.next ? <span className="sh-due">{s.pending} pendiente{s.pending === 1 ? "" : "s"} · {dueText(s.next.due_at, now).toLowerCase()}</span> : <span className="caption">{s.total ? `Al día · ${s.done}/${s.total} entregadas` : s.avg != null ? "Nota según tus simulacros" : hasClass ? "Sin tareas aún" : mine ? "Según tu práctica" : "Toca para practicar"}</span>}
-              {mine && <span className="caption">Tu práctica: {mine.pct} %</span>}
-            </span>
+            {s.next ? <span className="cover-due">{s.pending} por hacer · {dueText(s.next.due_at, now).toLowerCase()}</span>
+              : <span className="cover-small">{s.total ? `Al día · ${s.done}/${s.total} entregadas` : s.avg != null ? "Nota según tus simulacros" : hasClass ? "Sin tareas aún" : "Toca para practicar"}</span>}
           </button>
         );
       })}
@@ -110,19 +111,19 @@ function CourseCard({ tasks, course, now, onTasks }) {
   const scored = tasks.filter((t) => t.pct != null);
   const week = pending.filter((t) => t.a.due_at && new Date(t.a.due_at) - now < 7 * 864e5).length;
   return (
-    <button type="button" className="card sj-card sj-course-card" onClick={onTasks}>
-      <span className="sj-head"><strong>{course ? `Curso ${course}` : "Todas tus materias"}</strong><Icon name="right" /></span>
+    <button type="button" className="cover all" onClick={onTasks}>
+      <strong>{course ? `Curso ${course}` : "Todas tus materias"}</strong>
       <span className="sj-course-stats">
         <span><b>{pending.length}</b><span className="caption">pendientes</span></span>
         <span><b>{week}</b><span className="caption">cierran esta semana</span></span>
         <span><b>{scored.length ? `${Math.round(scored.reduce((a, t) => a + t.pct, 0) / scored.length)} %` : "—"}</b><span className="caption">promedio</span></span>
       </span>
-      <span className="caption">Ver todas las tareas, con filtros por materia</span>
+      <span className="cover-due">Ver todas las tareas <Icon name="arrow" size={14} strokeWidth={3} /></span>
     </button>
   );
 }
 
-function TaskList({ condor, onGoal, tasks, subjects, now, onStartAssigned, onOpenAssigned }) {
+function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssigned, onOpenAssigned }) {
   const [filter, setFilter] = useState("all");
   const [subject, setSubject] = useState("");
   const shown = tasks.filter((t) => (filter === "all" || t.status === filter || (filter === "pending" && (t.status === "scheduled" || t.status === "paper"))) && (!subject || t.subject?.id === subject));
@@ -137,6 +138,7 @@ function TaskList({ condor, onGoal, tasks, subjects, now, onStartAssigned, onOpe
         <span className="card"><b>{done.length}</b><span className="caption">entregadas</span></span>
         <span className="card"><b>{lastScored ? `${lastScored.pct} %` : "—"}</b><span className="caption">última entrega</span></span>
       </div>
+      <div className="cu-tasks"><div className="cu-tasks-list">
       <div className="sj-filters">
         <div className="chips" role="radiogroup" aria-label="Filtrar tareas">
           {FILTERS.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label}</button>)}
@@ -153,6 +155,8 @@ function TaskList({ condor, onGoal, tasks, subjects, now, onStartAssigned, onOpe
           {list.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}
         </div>
       ))}
+      </div>
+      <div className="card sh-card cu-cal"><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></div></div>
     </>
   );
 }
@@ -205,8 +209,8 @@ function SubjectPage({ independent, announcements, subject: s, tasks, ins, now, 
         <h1>{s.name}</h1>
       </header>
 
-      <div className="card sjp-hero">
-        <span className="sjp-band" aria-hidden="true" />
+      <div className="card sjp-hero cu-subject">
+        <span className="cover-mark" aria-hidden="true" data-mark={areaMark(s.area)} />
         <div className="sjp-who">
           <span className="sj-avatar big" aria-hidden="true">{s.teacher ? initials(s.teacher.split(",")[0]) : "?"}</span>
           <span><span className="caption">{s.teacher || s.courseTeacher ? "Docente" : s.total ? "Sin clase propia" : "Tu práctica"}{s.group ? ` · ${s.group}` : ""}</span><strong>{teacherLabel(s, { independent })}</strong></span>

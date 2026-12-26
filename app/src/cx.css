@@ -53,7 +53,6 @@
 #root .screen-head h1, #root .td-hello h1, #root .results-hero h1, #root .home-head .greet strong {
   font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; letter-spacing: -0.015em; line-height: 0.96; }
 #root .screen-head h1 { font-size: clamp(26px, 3.4vw, 44px); }
-#root .home-head .greet strong { font-size: clamp(26px, 3.6vw, 46px); }
 #root .td-hello h1 { font-size: clamp(28px, 3.6vw, 50px); margin: 4px 0 6px; }
 
 
@@ -67,7 +66,7 @@
 
 /* 4 · Cards: rounder; hover lifts a little like the landing's cards. */
 #root .card { border-radius: 22px; }
-#root button.card, #root .assign-card, #root .sh-subject, #root .td-kpi { transition: transform 0.25s var(--cx-spring), box-shadow 0.25s var(--cx-ease), border-color 0.15s; }
+#root button.card, #root .assign-card, #root .td-kpi { transition: transform 0.25s var(--cx-spring), box-shadow 0.25s var(--cx-ease), border-color 0.15s; }
 #root button.card:hover, #root .assign-card:hover, #root .td-kpi:hover { transform: translateY(-2px); }
 
 /* 5 · Notices that never cover anything: the example-data bar is a pill at the top of the page, in the flow. */
@@ -122,18 +121,6 @@
 }
 
 /* 7 · Student home. The next task is a big owl-green card; subjects are the landing's coloured cards, slightly tilted. */
-#root .sh-hero { background: #306B33; border: 0; color: #F2F5EF; border-radius: 28px; padding: 22px 24px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
-#root .sh-hero .label { color: var(--accent); }
-#root .sh-hero .caption { color: #DDEBD5; }
-#root .sh-hero-text strong { font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.6vw, 36px); line-height: 0.98; letter-spacing: -0.01em; }
-#root .sh-subject { background: var(--c); color: var(--cx-ink); border: 0; border-radius: 20px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28); }
-#root .sh-subject:nth-child(odd) { transform: rotate(-1.2deg); }
-#root .sh-subject:nth-child(even) { transform: rotate(1deg); }
-#root .sh-subject:hover { transform: rotate(0) translateY(-3px); }
-#root .sh-subject .caption, #root .sh-subject span { color: color-mix(in srgb, var(--cx-ink) 78%, transparent); }
-#root .sh-subject .sh-due { color: var(--cx-ink); font-weight: 800; }
-#root .sh-subject .td-spark > span { background: color-mix(in srgb, var(--cx-ink) 30%, transparent) !important; }
-#root .sh-subject-top b { font-size: 26px; }
 
 /* 8 · The question. Options never justify (the booklets' text-align:justify opened gaps between words on a phone). */
 #root .option [style*="text-align:justify"], #root .option [style*="text-align: justify"] { text-align: left !important; }
@@ -250,27 +237,12 @@
 #root .td-kpis .td-pill { background: var(--cx-g2); color: #fff; }
 #root .td-kpis .td-pill.warn { background: #B33A2A; color: #fff; }
 /* Materias: each subject is a coloured card, the landing's area cards. */
-#root .sj-card { background: var(--c); color: var(--cx-ink); border: 0; border-radius: 22px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28); }
-#root .sj-card:nth-child(odd) { transform: rotate(-1deg); }
-#root .sj-card:nth-child(even) { transform: rotate(1deg); }
-#root .sj-card:hover { transform: rotate(0) translateY(-3px); }
-#root .sj-card .sj-band { display: none; }
-#root .sj-card .caption, #root .sj-card b, #root .sj-card strong { color: var(--cx-ink); }
-#root .sj-card .sh-due { color: var(--cx-ink); font-weight: 800; background: rgba(255, 255, 255, 0.45); border-radius: 999px; padding: 2px 8px; }
-#root .sj-card .sj-avatar { background: var(--cx-ink); color: var(--c); }
-#root .sj-card .sj-spark > span { background: var(--cx-ink) !important; opacity: 0.3 !important; }
-#root .sj-card .sj-head strong { font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; font-size: 20px; line-height: 1; }
-#root .sj-card .sj-avg b { font-family: var(--cx-display); font-size: 26px; }
 /* The score card before the first complete simulacro: owl and a headline, not «— /500». */
 #root .cx-score-empty { display: flex; align-items: center; gap: 12px; }
 #root .cx-score-empty .cx-mega { font-size: clamp(24px, 2.6vw, 34px); }
 #root .score-card.cx-empty .score-note { display: none; }
 /* Student header on a phone: the name on its own line, the pills after it. */
 @media (max-width: 600px) {
-  #root .home-head { flex-wrap: wrap; row-gap: 4px; }
-  #root .home-head .greet { flex: 1 1 calc(100% - 60px); }
-  #root .home-head .greet strong { font-size: 30px; }
-  #root .home-head .avatar { order: 0; }
 }
 #root .beta-note { min-width: 0; max-width: 100%; }
 #root .beta-note p { min-width: 0; }
@@ -368,7 +340,7 @@
 /* Chips and pills: chunky, lime when on. */
 #root .chip { min-height: 40px; border: 1.5px solid var(--line); box-shadow: 0 3px 0 var(--line); font-weight: 700; transition: transform 0.15s var(--cx-spring), background-color 0.15s; }
 #root .chip:active { transform: translateY(2px); box-shadow: none; }
-#root .chip.on .muted, #root .chip.on .su-mine { color: var(--cx-ink); opacity: 0.78; }
+#root .chip.on .muted { color: var(--cx-ink); opacity: 0.78; }
 #root .chip.on { background: var(--accent); color: var(--cx-ink); border: 1.5px solid var(--cx-ink); box-shadow: 0 3px 0 var(--accent-shadow); }
 #root .badge { border-radius: 999px; font-weight: 800; padding: 4px 10px; }
 /* Segmented controls and tab strips: the current one is a lime tile. */
@@ -510,14 +482,10 @@
 @keyframes owl-grip { from { opacity: 0; transform-origin: 50% 100%; } }
 @keyframes owl-duck { 0%, 90%, 100% { transform: none; } 93% { transform: translateY(26%); } 96% { transform: translateY(-3%); } }
 /* Student Inicio: same owl, over the left end of the big button (phone) or the card's bottom edge (desktop). */
-#root .sh-hero { position: relative; }
 #root .sh-hero .sh-peek { grid-column: 1; grid-row: 1; align-self: end; position: relative; z-index: 2; pointer-events: none; overflow: visible;
   margin: 0 0 -24px 2px; filter: drop-shadow(2px 0 0 var(--cx-cream)) drop-shadow(-2px 0 0 var(--cx-cream)) drop-shadow(0 -2px 0 var(--cx-cream)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25)); }
-#root .sh-hero .primary { position: relative; z-index: 1; }
 @media (max-width: 600px) { #root .sh-hero .sh-peek { width: 84px; height: auto; margin-bottom: -16px; } }
 @media (min-width: 801px) {
-  #root .sh-hero { padding-bottom: 20px; }
-  #root .sh-hero .sh-peek { margin: 0 0 -30px; }
 }
 /* Desktop: the buttons sit in one row on the left, so he peeks over the card's bottom edge instead. */
 @media (min-width: 801px) {

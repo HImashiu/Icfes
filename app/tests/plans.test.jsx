@@ -60,7 +60,7 @@ describe("Practicar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Repasar 2 errores" }));
     expect(onRepechaje).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro completo" }));
-    expect(screen.getByRole("heading", { name: "Simulacro" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Tu simulacro" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Empezar · 2 preguntas" })).toBeTruthy();
   });
   it("starts a normal practice within the allowance", () => {

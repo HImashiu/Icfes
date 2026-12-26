@@ -1,8 +1,8 @@
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
+import Mascot, { OwlPeek } from "../components/Mascot.jsx";
 import { formatClock, questionsFor, timedSeconds } from "../lib/exam.js";
-import { areaColor, fmtInt } from "../lib/brand.js";
+import { areaColor, areaMark, fmtInt } from "../lib/brand.js";
 import { WEAKEST_AREA } from "../data/mock.js";
 import { Select } from "../components/Controls.jsx";
 import { loadOrder, moveArea, normalizeOrder, saveOrder } from "../lib/order.js";
@@ -58,7 +58,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
   const book = books.find((b) => b.code === code);
   const mine = Object.fromEntries(ins.areas.map((a) => [a.name, a]));
   const lastHere = ins.recent.find((h) => h.snapshot?.slug === slug && (h.snapshot?.scope ?? "all") === scope);
-  const parts = scope === "all" ? exam.sections : exam.sections.filter((x) => x.name === scope);
   const hint = `${mode === "timed" ? `Tiempo: ${formatClock(timedSeconds(scoped) * (scoped.length ? runSize / scoped.length : 1))} · ` : ""}+10 XP por acierto · +20 en ${WEAKEST_AREA}`;
 
   return (
@@ -67,7 +66,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
           <Icon name="left" />
         </button>
-        <h1>{full ? "Simulacro" : "Practicar"}</h1>
+        <h1>{full ? <>Tu <span className="cx-script">simulacro</span></> : <>¿Qué <span className="cx-script">practicas</span> hoy?</>}</h1>
       </header>
 
       <div className="su-grid">
@@ -87,6 +86,24 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         </div>
       )}
 
+      <div className="posters" role="radiogroup" aria-label="Qué practicar">
+        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "poster whole on" : "poster whole"} onClick={() => setScope("all")}>
+          <OwlPeek className="poster-owl" width={84} happy={scope === "all"} />
+          <strong>{wholeName}</strong>
+          <span>{fmtInt(exam.questions.length)} preguntas</span>
+        </button>
+        {exam.sections.map((s) => (
+          <button key={s.name} type="button" role="radio" aria-checked={scope === s.name} className={scope === s.name ? "poster on" : "poster"} style={{ "--c": areaColor(s.name) }} onClick={() => setScope(s.name)}>
+            <span className="cover-mark" aria-hidden="true" data-mark={areaMark(s.name)} />
+            <strong>{s.name}</strong>
+            <span>{fmtInt(s.questions.length)} preguntas{mine[s.name]?.enough ? <> · <b>{mine[s.name].pct} %</b></> : null}</span>
+          </button>
+        ))}
+      </div>
+      {!exam.sections.some((s) => s.name === "Inglés") && (
+        <p className="footnote">La sesión 1 no incluye Inglés.</p>
+      )}
+
       <div className="mode-cards" role="radiogroup" aria-label="Modo">
         <button type="button" role="radio" aria-checked={mode === "practice"} className={mode === "practice" ? "mode-card on" : "mode-card"} onClick={() => setMode("practice")}>
           <Icon name="bolt" />
@@ -99,30 +116,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
           <span className="caption">Resultados al entregar{timedMinutes > 0 ? ` · ${formatDuration(timedMinutes)}` : ""}</span>
         </button>
       </div>
-
-      <span className="label su-what">Qué practicar</span>
-      <div className="chips scope-chips" role="radiogroup" aria-label="Qué practicar">
-        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "chip on" : "chip"} onClick={() => setScope("all")}>
-          {wholeName} <span className="muted">{fmtInt(exam.questions.length)}</span>
-        </button>
-        {exam.sections.map((s) => (
-          <button
-            key={s.name}
-            type="button"
-            role="radio"
-            aria-checked={scope === s.name}
-            className={scope === s.name ? "chip on" : "chip"}
-            onClick={() => setScope(s.name)}
-          >
-            <span className="dot" style={{ background: areaColor(s.name) }} />
-            {s.name} <span className="muted">{fmtInt(s.questions.length)}</span>
-            {mine[s.name] && <span className="su-mine">{mine[s.name].pct} %</span>}
-          </button>
-        ))}
-      </div>
-      {!exam.sections.some((s) => s.name === "Inglés") && (
-        <p className="footnote">La sesión 1 no incluye Inglés.</p>
-      )}
 
       {scope === "all" && shown.length > 1 && (
         <details className="card order-card">
@@ -189,18 +182,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
             <span><b>{formatDuration(minutes)}</b><span className="caption">{mode === "timed" ? "con tiempo" : "a ritmo de examen"}</span></span>
             <span><b>{mode === "timed" ? "Al final" : "Inmediata"}</b><span className="caption">corrección</span></span>
           </div>}
-          <div className="su-parts">
-            {parts.map((x) => {
-              const m = mine[x.name];
-              return (
-                <div key={x.name} className="su-part">
-                  <span><span className="dot" style={{ background: areaColor(x.name) }} /> {x.name}</span>
-                  <span className="td-track"><span style={{ width: `${m?.pct ?? 0}%`, background: areaColor(x.name) }} /></span>
-                  <span className="caption">{m ? `${m.pct} % tuyo` : "sin intentos"}</span>
-                </div>
-              );
-            })}
-          </div>
           {!full && !spent && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>Práctica de hoy: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</>}{onInvite && !quota.pass && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
           {trimmed && runSize > 0 && <span className="caption">Salen al azar: {fmtInt(runSize)} de {fmtInt(scoped.length)} preguntas.</span>}
           {lastHere && <span className="caption">La última vez aquí: {Math.round(lastHere.percent)} % · {new Date(lastHere.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</span>}

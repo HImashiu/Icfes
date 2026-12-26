@@ -8,6 +8,7 @@ import { loadHistory } from "../lib/local.js";
 import { achievements } from "../lib/achievements.js";
 import { scoreSummary } from "../lib/simulacro.js";
 import { loadGoal } from "../lib/goal.js";
+import { Cordillera } from "../components/Andes.jsx";
 import ScoreCard from "../components/ScoreCard.jsx";
 import { MIN_AREA_ANSWERS, practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
 import { areaShort, contextColor } from "../lib/teaching.js";
@@ -48,8 +49,9 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
       {tab === "plan" && <StudyPlan onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
       {tab === "resumen" && (
         <>
+          {ins.sessions > 0 && <Cordillera areas={ins.areas} onPick={onPracticeArea} />}
           <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} />
-          {score.trend.length > 0 && <ScoreTrend summary={score} target={goal.target} />}
+          {score.trend.length > 1 && <ScoreTrend summary={score} target={goal.target} />}
           <Summary ins={ins} history={history} onPracticeArea={onPracticeArea} onNew={onNew} />
         </>
       )}
@@ -97,8 +99,9 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
           <div className="pg-legend">{ins.areas.map((a) => <span key={a.name}><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>)}</div>
         </div>
 
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
+        <details className="card sp-card co-detail">
+          <summary><span className="label">El detalle por área</span></summary>
+          <div className="section-head"><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
           <div className="sp-table" role="table" aria-label="Análisis por área">
             <div className="sp-row head" role="row"><span role="columnheader">Área</span><span role="columnheader">Aciertos</span><span role="columnheader">Cambio</span><span role="columnheader">Últimos</span><span role="columnheader">Practicaste</span></div>
             {[...ins.areas].reverse().map((a) => (
@@ -113,7 +116,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
               </button>
             ))}
           </div>
-        </div>
+        </details>
       </div>
       <div className="sh-col">
         {ins.weakest && (

@@ -73,7 +73,7 @@ export default function ScoreCard({ summary, target, exams = [], onStartSession,
   );
 }
 
-function firstSession(exams) {
+export function firstSession(exams) {
   const e = exams.find((x) => /_1ra$/.test(x.slug) && x.status !== "proximamente");
   return e ? { code: e.slug.replace(/_1ra$/, ""), n: 1, slug: e.slug } : null;
 }

@@ -350,12 +350,11 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     inicio: { label: "Guía · Inicio", steps: seen([
       { id: "hola", owl: "happy", title: `¡Hola${name ? `, ${name}` : ""}!`, text: "Así se usa Cóndor para prepararte para el Saber 11. Cuando quieras ver cómo funciona algo, abre la Ayuda con el botón «?»: toca una función y te llevamos a ella." },
       BETA_STEP,
-      { id: "hero", target: "s-hero", title: "Lo siguiente que te toca", text: "Tu próxima tarea o la práctica de hoy de tu plan, lista para empezar." },
-      { id: "meta", target: "s-goal", title: "Meta de hoy y racha", text: "Ganas XP con cada pregunta. El anillo muestra cuánto llevas de tu meta diaria y los días seguidos que has practicado." },
+      { id: "hero", target: "s-hero", title: "Tu ruta de hoy", text: "La primera parada es lo siguiente que te toca: una tarea, tu primera práctica o el área que más lo necesita." },
+      { id: "meta", target: "s-goal", title: "Meta de hoy y racha", text: "Ganas XP con cada pregunta. La barra muestra cuánto llevas de tu meta diaria y los días seguidos que has practicado." },
       signedIn && { id: "tareas", target: "s-tasks", title: "Tus tareas", text: "Las tareas de tus docentes con su materia, su estado y cuándo cierran. «Empezar» abre la tarea. También ves los anuncios de tus docentes." },
       signedIn && { id: "materias", target: "s-subjects", title: "Mis materias", text: "Cada materia con su docente, tu resultado y lo que tienes pendiente." },
-      { id: "quick", target: "s-quick", title: "Practicar ya", bullets: ["Hoy en tu plan: la práctica que más te sirve hoy.", "Simulacro: con tiempo, como el examen.", "Repechaje: vuelve a las preguntas que fallaste."] },
-      { id: "dominio", target: "s-mastery", title: "Dominio por área", text: "Cómo vas en cada prueba del ICFES. «Ver el reporte como el del ICFES» muestra tu puntaje estimado de 0 a 500." },
+      { id: "quick", target: "s-quick", title: "Las demás paradas", bullets: ["Hoy en tu plan: la práctica que más te sirve hoy.", "Tus errores: vuelve a las preguntas que fallaste.", "Tu puntaje: el simulacro completo, de 0 a 500."] },
       { id: "cuenta", target: "s-count", title: "Cuenta regresiva", text: "Pon la fecha de tu Saber 11 en tu perfil y verás cuántos días faltan y cuántas preguntas te conviene hacer." },
       { id: "vivo", target: "s-live", title: "Juego en vivo", text: "Cuando tu docente proyecte un juego, entra aquí con el código o escaneando el QR. Los juegos programados también aparecen en tu inicio." },
       { id: "nav", target: "snav-subjects", title: "Tu menú", bullets: ["Inicio, Materias, Practicar, Progreso y Perfil.", "En el celular está abajo; en el computador, a la izquierda."], final: true },
@@ -404,7 +403,7 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     ] },
     progreso: { label: "Guía · Progreso", steps: [
       { id: "pg", target: "snav-progress", title: "Progreso", bullets: [
-        "Resumen: tu resultado y tendencia por área, y qué reforzar primero. «Ver el reporte como el del ICFES».",
+        "Resumen: tu cordillera, con un pico por área; tu puntaje de 0 a 500 y qué reforzar primero. «Ver el reporte como el del ICFES».",
         "Plan: lo que te toca practicar cada día hasta el examen.",
         "Errores: las preguntas que fallaste, para practicarlas otra vez.",
         "Logros: medallas por racha, metas y áreas.",

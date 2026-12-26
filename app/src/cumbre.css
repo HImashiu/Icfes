@@ -1,0 +1,217 @@
+/* Cóndor's climb (2026-12-26): the student app's own scenes. Loaded last. Same tokens as cx.css (lime, ink, cream, the
+   greens, Bricolage in capitals, the serif accent); what is new is the landscape, the area marks and flat colour covers
+   in place of stacks of grey cards.
+   an- the landscape · cu- Inicio · cover the area covers · poster Practicar · co- the cordillera · carne Perfil */
+
+.cu-kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* 1 · Inicio: the scene. Always dusk, in both themes, so its text is always light on green. */
+#root .home.cu { display: block; max-width: 1180px; margin: 0 auto; }
+.cu-scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 32px; color: #F6F3EA; min-height: 400px; padding: 26px 28px;
+  background: linear-gradient(#0F2816, #1E4A26 62%, #2F6A33); }
+.cu-scene > *:not(.an-art) { position: relative; z-index: 2; }
+.cu-hello { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.cu-who { min-width: 0; }
+.cu-who .cu-kicker { color: #C8F04A; }
+.cu-who h1 { font: 800 clamp(34px, 4.6vw, 60px)/0.92 var(--cx-display); text-transform: uppercase; letter-spacing: -0.02em; margin: 6px 0 0; max-width: 11ch; overflow-wrap: anywhere; }
+.cu-who h1 .cx-script { color: #C8F04A; font-size: 1.08em; }
+.cu-tools { display: flex; gap: 8px; flex: none; align-items: center; }
+#root .cu-tool { width: 44px; height: 44px; border-radius: 14px; border: 0; padding: 0; display: grid; place-items: center; background: rgba(13, 17, 15, 0.55); color: #F6F3EA; font: 800 16px/1 Figtree, sans-serif; cursor: pointer; box-shadow: none; }
+#root .cu-tool:hover { background: #0D110F; }
+#root .cu-tool-live { width: auto; padding: 0 14px 0 12px; display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
+.cu-stats { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 20px; }
+.cu-stat { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 14px; }
+.cu-stat b { font-weight: 800; }
+.cu-flame { color: #FFB547; } .cu-bolt { color: #C8F04A; }
+.cu-days { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; text-align: left; padding: 6px 14px 7px; border-radius: 10px; background: #F6F3EA; color: #0D110F; font: 700 14px/1.15 Figtree, sans-serif; transform: rotate(-1.5deg); box-shadow: 0 4px 0 rgba(13, 17, 15, 0.45); }
+.cu-days b { font: 800 28px/1 var(--cx-display); }
+.cu-days:hover { transform: rotate(0); }
+
+.an-art { position: absolute; z-index: 1; bottom: -2px; left: 50%; width: max(100%, 1160px); aspect-ratio: 1200 / 420; transform: translateX(-50%); }
+.an-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.an-trail { fill: none; stroke: #F6F3EA; stroke-width: 6; stroke-dasharray: 1 15; stroke-linecap: round; stroke-linejoin: round; }
+.an-walked { fill: none; stroke: #C8F04A; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+.an-goal { font: 800 25px var(--cx-display); fill: #0D110F; }
+.an-bird { transform: translate(884px, 160px) scale(0.72); animation: an-fly 26s ease-in-out infinite alternate; }
+@keyframes an-fly { to { transform: translate(1070px, 96px) scale(0.5); } }
+.an-me { position: absolute; transform: translate(-50%, -92%); display: grid; justify-items: center; }
+.an-bubble { background: #C8F04A; color: #0D110F; font: 800 15px/1 var(--cx-display); padding: 5px 9px 6px; border-radius: 9px; margin-bottom: 2px; box-shadow: 0 0 0 2px #0D110F; }
+@media (prefers-reduced-motion: reduce) { .an-bird { animation: none; } }
+
+/* 2 · Inicio: the trail. A dashed path joins the stops; the first is a poster, the others are signs. */
+.cu-grid { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 28px; margin-top: 26px; align-items: start; }
+.cu-col { display: grid; gap: 20px; min-width: 0; }
+.cu-trail { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.cu-stop { position: relative; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; }
+.cu-stop:not(:last-child)::before { content: ""; position: absolute; left: 28px; top: 50%; height: calc(100% + 14px); border-left: 4px dotted color-mix(in srgb, var(--text-2) 60%, transparent); }
+.cu-stop.now:not(:last-child)::before { top: 40px; height: calc(100% + 14px); }
+.cu-node { position: relative; z-index: 1; justify-self: center; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--text); box-shadow: 0 0 0 3px var(--line), 0 5px 0 3px var(--line); }
+.cu-stop.now { align-items: start; }
+.cu-stop.now .cu-node { width: 60px; height: 60px; margin-top: 10px; background: var(--accent); color: #0D110F; box-shadow: 0 0 0 3px #0D110F, 0 6px 0 3px #0D110F, 0 0 0 7px var(--accent); }
+.cu-stop.done .cu-node { background: #377B3A; color: #fff; box-shadow: 0 0 0 3px #2B5F2E, 0 5px 0 3px #1B3F20; }
+.cu-poster { display: grid; gap: 6px; justify-items: start; padding: 22px 22px 24px; border-radius: 26px; background: var(--cx-cream); color: var(--cx-ink); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22); }
+:root[data-theme="light"] .cu-poster { box-shadow: 0 0 0 2px var(--cx-ink), 0 6px 0 2px var(--cx-ink); }
+.cu-poster .cu-kicker { color: #2B5F2E; }
+.cu-poster strong { font: 800 clamp(28px, 3.1vw, 42px)/0.95 var(--cx-display); text-transform: uppercase; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.cu-text { font-size: 15px; line-height: 1.4; color: #48504A; }
+.cu-poster .progress { width: 100%; background: #DDD8C8; } .cu-poster .progress span { background: #377B3A; }
+#root .cu-poster .primary { margin-top: 10px; min-height: 54px; padding: 0 26px; font-size: 18px; display: inline-flex; align-items: center; gap: 10px; justify-content: center; }
+#root .cu-step { width: 100%; min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; cursor: pointer; border: 0; background: transparent; color: var(--text); padding: 10px 12px; border-radius: 18px; font: inherit; transition: background-color 0.15s; }
+#root .cu-step:hover:not(:disabled) { background: var(--surface); }
+.cu-step:disabled { opacity: 0.55; }
+.cu-step > span { display: grid; gap: 2px; min-width: 0; }
+.cu-step .cu-kicker { color: var(--accent-ink); font-size: 11.5px; }
+.cu-step strong { font: 700 18px/1.2 var(--cx-display); }
+.cu-step svg { flex: none; color: var(--text-2); }
+.cu-stop.done .cu-step strong { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--text-2); }
+.cu-goal { padding: 10px 12px; display: grid; gap: 9px; }
+.cu-goal-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.cu-goal-top strong { font: 700 18px/1.2 var(--cx-display); } .cu-goal-top b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.cu-bar { height: 14px; border-radius: 7px; background: var(--surface-2); overflow: hidden; } .cu-bar span { display: block; height: 100%; border-radius: 7px; background: var(--accent); }
+
+.cu-now { margin-top: 22px; }
+#root .cu .sh-game { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+#root .cu .sh-game-ico { grid-row: 1 / span 2; align-self: start; } #root .cu .sh-game-when { grid-column: 2; grid-row: 2; justify-self: start; text-align: left; } #root .cu .sh-game > button { grid-column: 3; grid-row: 1 / span 2; }
+#root .cu .sh-game-main strong, #root .cu .sh-game-main .caption { white-space: normal; }
+
+/* Tasks under it: on a phone the due date goes on its own line and the button stays at the right. */
+@media (max-width: 720px) {
+  #root .task-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #root .task-row .task-main strong { white-space: normal; }
+  #root .task-row .task-side { grid-column: 2; grid-row: 2; justify-items: start; }
+  #root .task-row .task-go { grid-column: 3; grid-row: 1 / span 2; justify-self: end; align-self: center; }
+  #root .task-row .task-go ~ .task-go { grid-column: 2 / -1; grid-row: 3; justify-self: start; }
+}
+
+/* 3 · Covers: one flat colour per area with its mark set huge, like the cover of a notebook. */
+.cover { --c: #C8F04A; position: relative; isolation: isolate; overflow: hidden; text-align: left; cursor: pointer; border: 0; min-width: 0; color: #0D110F; background: var(--c); border-radius: 10px 24px 24px 10px; padding: 20px 20px 20px 34px; min-height: 236px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font: inherit; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28); transition: transform 0.25s var(--cx-spring); }
+.cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 16px; background: rgba(13, 17, 15, 0.22); }
+.cover:hover, .poster:hover { transform: translateY(-3px); }
+.cover-mark { position: absolute; z-index: -1; right: 10px; bottom: -0.16em; font: 800 150px/1 var(--cx-display); letter-spacing: -0.06em; white-space: nowrap; color: #0D110F; opacity: 0.13; pointer-events: none; }
+.cover strong { font: 800 27px/0.98 var(--cx-display); text-transform: uppercase; letter-spacing: -0.015em; }
+.cover-small { font-size: 12.5px; font-weight: 600; color: #0D110F; }
+.cover-by { display: grid; font-size: 15px; }
+.cover-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 20px; }
+.cover-num { display: grid; } .cover-num b { font: 800 34px/1 var(--cx-display); }
+.cover-due { display: inline-flex; align-items: center; gap: 5px; background: #0D110F; color: #F6F3EA; font-weight: 700; font-size: 12.5px; line-height: 1.25; border-radius: 8px; padding: 5px 9px; }
+.cover-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.cover.all { background: var(--cx-cream); }
+.cover.all .sj-course-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: auto 0 0; }
+.cover.all .sj-course-stats > span { display: grid; } .cover.all .sj-course-stats b { font: 800 30px/1 var(--cx-display); color: #0D110F; } .cover.all .caption { color: #48504A; }
+.cu-covers-box { display: grid; gap: 12px; }
+.cu-covers-box h2 { font-size: 26px; }
+.cu-covers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cover.small { min-height: 128px; padding: 14px 14px 14px 26px; gap: 6px; } .cover.small::before { width: 12px; }
+.cover.small strong { font-size: 18px; } .cover.small .cover-mark { font-size: 88px; }
+.cover.small .cover-foot > b { font: 800 24px/1 var(--cx-display); }
+.cover.small .cover-foot { width: 100%; justify-content: space-between; }
+#root .cu-subject { position: relative; isolation: isolate; overflow: hidden; background: var(--c); color: #0D110F; border: 0; }
+#root .cu-subject .caption, #root .cu-subject strong, #root .cu-subject b { color: #0D110F; }
+#root .cu-subject .sj-avatar { background: #0D110F; color: var(--c); }
+#root .cu-subject .sjp-kpis > span { background: rgba(255, 255, 255, 0.34); border-radius: 12px; padding: 8px 12px; }
+.cu-tasks { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; } .cu-tasks-list { display: grid; gap: 14px; min-width: 0; }
+
+/* 4 · Practicar: posters. The chosen one is ringed and ticked, so the choice never rests on colour. */
+.posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.poster { --c: var(--cx-cream); position: relative; isolation: isolate; overflow: hidden; min-height: 148px; min-width: 0; padding: 16px; border: 0; border-radius: 22px; cursor: pointer; text-align: left; font: inherit; font-size: 13px; font-weight: 600; background: var(--c); color: #0D110F; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; transition: transform 0.25s var(--cx-spring); }
+.poster strong { font: 800 22px/0.98 var(--cx-display); text-transform: uppercase; letter-spacing: -0.015em; max-width: 100%; }
+.poster .cover-mark { font-size: 108px; }
+.poster.on { box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--accent-ink); }
+.poster.on > span:last-child { display: inline-flex; align-items: center; background: #0D110F; color: #F6F3EA; border-radius: 9px; padding: 4px 9px; margin-left: -3px; }
+.poster.on > span:last-child::before { content: "✓"; color: #C8F04A; font-weight: 800; margin-right: 5px; }
+.poster-owl { position: absolute; z-index: -1; right: 2px; bottom: 0; }
+.poster.on b { margin-left: 4px; white-space: pre; }
+#root .setup .mode-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; justify-items: start; padding: 12px 14px; border-radius: 18px; text-align: left; }
+#root .setup .mode-card svg { grid-row: 1 / span 2; }
+
+/* 5 · Progreso: the cordillera, on cream in both themes. */
+.co-card { background: var(--cx-cream) !important; color: #0D110F; border: 0 !important; padding: 24px !important; display: grid; gap: 16px; margin-bottom: 14px; }
+.co-card .caption { color: #48504A; } .co-head h2 { font-size: clamp(30px, 4vw, 52px); } .co-head p { margin: 8px 0 0; }
+.co-head .cx-script { color: #2B5F2E; }
+.co-plot, .co-foot { margin-right: 38px; }
+.co-plot { position: relative; height: clamp(200px, 26vw, 300px); margin-top: 18px; }
+.co-plot.none { height: clamp(130px, 17vw, 200px); }
+.co-plot svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.co-grid { stroke: #D8D2C0; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.co-base { stroke: #0D110F; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.co-face { stroke: #F6F3EA; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.co-ghost { fill: rgba(13, 17, 15, 0.05); stroke: #7A7F74; stroke-width: 2; stroke-dasharray: 5 6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.co-tick { position: absolute; left: 100%; margin-left: 7px; white-space: nowrap; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: #5D645C; }
+.co-val { position: absolute; transform: translate(-50%, -112%); font: 800 clamp(17px, 2.3vw, 30px)/1 var(--cx-display); white-space: nowrap; }
+.co-val.wait { font: 700 13px/1 Figtree, sans-serif; color: #48504A; }
+.co-foot { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.co-foot button { border: 0; background: transparent; cursor: pointer; min-width: 0; min-height: 44px; color: #0D110F; font: 700 14px/1.15 Figtree, sans-serif; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 4px 0; text-align: center; border-radius: 12px; }
+.co-foot button:hover { background: rgba(13, 17, 15, 0.07); }
+.co-mark { display: grid; place-items: center; min-width: 48px; height: 32px; padding: 0 8px; border-radius: 9px; background: var(--c, #DDD8C8); font: 800 15px/1 var(--cx-display); }
+.co-detail summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; justify-content: flex-start; gap: 8px; }
+
+/* 6 · Perfil: the student card. */
+.carne { background: var(--cx-cream); color: #0D110F; border-radius: 26px; overflow: hidden; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.24); }
+:root[data-theme="light"] .carne, :root[data-theme="light"] .co-card { box-shadow: 0 0 0 2px var(--cx-ink), 0 6px 0 2px var(--cx-ink) !important; }
+.carne-top { height: 42px; background: #377B3A; display: grid; place-items: center; } .carne-hole { width: 62px; height: 12px; border-radius: 6px; background: var(--bg); }
+.carne-main { display: flex; gap: 18px; align-items: center; padding: 20px 22px; }
+.carne-photo { flex: none; width: 118px; height: 118px; border-radius: 18px; background: #C8F04A; display: grid; place-items: end center; overflow: hidden; } .carne-photo svg { display: block; width: 86%; height: auto; }
+.carne-who { min-width: 0; display: grid; gap: 5px; font-size: 14px; color: #48504A; overflow-wrap: anywhere; }
+.carne-who .cu-kicker { color: #2B5F2E; } .carne-who strong { font: 800 clamp(24px, 2.8vw, 34px)/0.96 var(--cx-display); text-transform: uppercase; letter-spacing: -0.015em; color: #0D110F; }
+.carne-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px dashed #CFC9B6; }
+.carne-facts > span { padding: 14px 8px 16px; display: grid; gap: 2px; justify-items: center; text-align: center; font-size: 12.5px; color: #48504A; } .carne-facts > span + span { border-left: 2px dashed #CFC9B6; }
+.carne-facts b { font: 800 26px/1 var(--cx-display); color: #0D110F; }
+
+/* 7 · Phone: the bar's middle is the thing you come to do. */
+@media (max-width: 767px) {
+  #root .bottom-nav .nav-item[data-tour="snav-setup"] svg { width: 56px; height: 56px; padding: 14px; margin-top: -32px; border-radius: 50%; background: var(--accent); color: #0D110F; box-shadow: 0 0 0 3px #0D110F, 0 5px 0 3px #0D110F; }
+  #root .bottom-nav .nav-item[data-tour="snav-setup"].active { background: transparent; box-shadow: none; color: var(--accent-ink); }
+  #root .home.cu { margin-top: 4px; }
+  .cu-scene { margin: 0 -16px; border-radius: 0 0 34px 34px; padding: 18px 16px 0; min-height: 408px; }
+  .cu-who h1 { font-size: 40px; }
+  #root .cu-tool-live { width: 44px; padding: 0; justify-content: center; } .cu-tool-live span { display: none; }
+  .cu-stats { margin-top: 14px; gap: 7px; }
+  .cu-days { padding: 4px 12px 5px; } .cu-days b { font-size: 22px; }
+  .an-art { width: 700px; left: 50%; transform: translateX(-56%); }
+  .an-me svg { width: 48px; height: 48px; }
+  .cu-grid, .cu-tasks { grid-template-columns: minmax(0, 1fr); gap: 24px; } .cu-grid { margin-top: -26px; position: relative; z-index: 3; }
+  .cu-stop { grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+  .cu-stop.now { grid-template-columns: minmax(0, 1fr); } .cu-stop.now .cu-node { position: absolute; right: 18px; top: -22px; margin: 0; }
+  .cu-stop:not(:last-child)::before { left: 22px; } .cu-stop.now:not(:last-child)::before { top: 50%; height: calc(50% + 30px); z-index: -1; }
+  .cu-covers { display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; } .cu-covers::-webkit-scrollbar { display: none; }
+  .cover.small { flex: 0 0 158px; min-height: 150px; scroll-snap-align: start; scroll-margin-left: 16px; }
+  .cover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cover:not(.small) { padding: 16px 12px 16px 24px; min-height: 230px; } .cover::before { width: 12px; } .cover:not(.small) strong { font-size: 19px; } .cover:not(.small) .cover-mark { font-size: 104px; }
+  .cover-num b { font-size: 30px; } .cover-num + .cover-num { display: none; }
+  #root .setup .sticky-cta > .caption { order: -1; } #root .setup .sticky-cta { bottom: 0; padding-bottom: 108px; } #root .setup { padding-bottom: 130px; }
+  .poster-owl { width: 66px; height: auto; } .poster.on > span:last-child { font-size: 12px; padding: 3px 7px; }
+  .cu-now { margin: -26px 0 40px; position: relative; z-index: 3; } .cover-foot { gap: 4px 12px; }
+  .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .poster { min-height: 116px; padding: 13px; } .poster strong { font-size: 18px; } .poster .cover-mark { font-size: 84px; }
+  .co-card { padding: 20px 14px 16px !important; } .co-foot button { font-size: 11px; } .co-plot, .co-foot { margin-right: 26px; } .co-tick { margin-left: 3px; font-size: 10.5px; } .co-foot { gap: 2px; } .co-mark { min-width: 42px; font-size: 13px; padding: 0 4px; }
+  .carne-photo { width: 96px; height: 96px; } .carne-main { padding: 16px; gap: 14px; } .carne-facts b { font-size: 21px; } .carne-facts > span { font-size: 11.5px; padding-inline: 4px; }
+}
+@media (min-width: 768px) and (max-width: 1100px) { .cu-grid { grid-template-columns: minmax(0, 1fr); } .cover-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (forced-colors: active) { .poster.on { outline: 4px solid Highlight; } }
+
+/* 8 · The question: the bar on top wears the area's colour, so the change of area is felt while answering. */
+#root .test-top { background: var(--area); color: #0D110F; border-bottom: 0; box-shadow: 0 0 0 100vmax var(--area); clip-path: inset(0 -100vmax); backdrop-filter: none; }
+#root .test-top .test-meta, #root .test-top .meta-mode, #root .test-top .meta-mode b, #root .test-top .caption, #root .test-top .test-title strong, #root .test-top .clock { color: #0D110F; }
+#root .test-top .test-meta .dot { display: none; }
+#root .test-top .meta-area { font: 800 14px/1.1 var(--cx-display); white-space: nowrap; }
+#root .test-top .meta-mode { white-space: nowrap; }
+#root .test-top .icon-btn, #root .test-top .ob-help { background: rgba(255, 255, 255, 0.42); color: #0D110F; border: 0; box-shadow: none; }
+#root .test-top .icon-btn.flag.on { background: #0D110F; color: var(--area); }
+#root .test-top .progress { background: rgba(13, 17, 15, 0.2); } #root .test-top .progress > span { background: #0D110F; }
+#root .test-top .clock-pill { background: #0D110F; color: #F6F3EA; border: 0; }
+#root .test-top .clock.low { background: #0D110F; color: #FF7F6E; border-radius: 8px; padding: 2px 8px; }
+#root .test-top .desk-submit { background: #0D110F; color: #F6F3EA; border-color: #0D110F; box-shadow: none; }
+#root .score-area b { color: var(--text); }
+.cover-mark::before { content: attr(data-mark); }
+#root .seg.active .muted { color: inherit; }
+
+/* 9 · Tablet: the summit clears the buttons. Small phones (320-374 px): long words and five tabs fit. */
+@media (min-width: 768px) and (max-width: 1199px) { #root .cu-tool-live { width: 44px; padding: 0; justify-content: center; } .cu-tool-live span { display: none; } .an-art { transform: translateX(-60%); } }
+@media (max-width: 374px) {
+  .cu-who h1 { font-size: 32px; } #root .cu-tool { width: 40px; height: 40px; } .cu-tools { gap: 6px; }
+  .cover:not(.small) { padding: 14px 8px 14px 20px; } .cover:not(.small) strong { font-size: 15.5px; } .cover-by { font-size: 13.5px; }
+  .poster { padding: 11px; } .poster strong { font-size: 15.5px; } .poster-owl { width: 52px; }
+  #root .progress-screen { min-width: 0; } #root .progress-screen > * { max-width: 100%; min-width: 0; } #root .progress-screen .sj-tabs { overflow-x: auto; justify-content: flex-start; } #root .progress-screen .sj-tabs .seg { flex: 0 0 auto; padding-inline: 11px; }
+  .co-foot button { font-size: 10px; } .co-mark { min-width: 36px; }
+  #root .demo-banner { flex-wrap: wrap; justify-content: center; border-radius: 20px; row-gap: 4px; }
+}

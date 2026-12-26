@@ -466,7 +466,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   return (
     <div className={verdict ? "test has-verdict" : "test"}>
       {attempt.proctor && <p className="proctor-note" role="note"><Icon name="shield" size={16} /> Este examen está monitoreado: tu docente ve cuándo sales de la pestaña.</p>}
-      <header className="test-top" ref={topRef} data-tour="t-top">
+      <header className="test-top" ref={topRef} data-tour="t-top" style={{ "--area": areaColor(area) }}>
         <div className="test-row">
           <button type="button" className="icon-btn" onClick={onExit} aria-label="Salir del simulacro">
             <Icon name="close" />
