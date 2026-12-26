@@ -1,18 +1,18 @@
-// The landing's plans, from the same data the app shows (src/lib/plans.js). Placeholder: <!--PLANES-->.
+// The landing's plan tickets, from the same data the app shows (src/lib/plans.js). Placeholder: <!--PLANES-->.
 import { PLANS, priceOf } from "../src/lib/plans.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CTA = {
-  libre: '<a class="btn btn-ink" href="app/?empezar=1&amp;fuente=planes" data-ev="plan:libre">Practicar gratis</a>',
+  libre: '<a class="btn btn-primary" href="app/?empezar=1&amp;fuente=planes" data-ev="plan:libre">Practicar gratis</a>',
   plus: '<a class="btn btn-ink" href="#form-lista" data-ev="plan:plus">Reservar mi descuento</a>',
-  colegio: '<a class="btn btn-ghost" href="propuesta-colegios/?fuente=planes" data-ev="plan:colegio">Armar la propuesta</a>',
+  colegio: '<a class="btn btn-cream" href="propuesta-colegios/?fuente=planes" data-ev="plan:colegio">Armar la propuesta</a>',
 };
 
 export function plansHtml(plans = PLANS) {
   return `<div class="plans">${plans.map((p) => {
     const price = priceOf(p);
     return `
-          <article class="plan plan-${p.id}">
+          <article class="plan plan-${p.id} reveal">
             <span class="plan-state">${esc(p.state)}</span>
             <h3>${esc(p.name)}</h3>
             <p class="plan-who">${esc(p.who)}</p>

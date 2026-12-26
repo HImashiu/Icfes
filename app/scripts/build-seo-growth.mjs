@@ -210,7 +210,7 @@ ${qHtml(items)}
     <p class="prose" id="g-summary"></p>
     <ul class="g-bars" id="g-bars"></ul>
     <div class="g-row g-noprint">
-      <a class="btn btn-ink" id="g-next" href="${up}app/?empezar=1&amp;fuente=diagnostico">Practicar mi prueba más floja <span class="go" aria-hidden="true"></span></a>
+      <a class="btn btn-go" id="g-next" href="${up}app/?empezar=1&amp;fuente=diagnostico">Practicar mi prueba más floja <span class="go" aria-hidden="true"></span></a>
       <a class="btn btn-ghost" id="g-share" target="_blank" rel="noopener" data-ev="share:diag">Compartir por WhatsApp</a>
     </div>
     <p class="g-msg ok g-hidden" id="g-class-ok">Listo: tu docente ya puede ver tu resultado.</p>
@@ -269,7 +269,7 @@ ${qHtml(items)}
   <div class="g-card g-hidden" id="g-links">
     <h2>Listo: comparte este enlace con tu curso</h2>
     <p class="prose"><b id="g-student-link"></b></p>
-    <div class="g-row"><a class="btn btn-ink" id="g-wa" target="_blank" rel="noopener" data-ev="share:curso">Enviar por WhatsApp <span class="go" aria-hidden="true"></span></a><button type="button" class="btn btn-ghost" id="g-copy">Copiar enlace</button></div>
+    <div class="g-row"><a class="btn btn-go" id="g-wa" target="_blank" rel="noopener" data-ev="share:curso">Enviar por WhatsApp <span class="go" aria-hidden="true"></span></a><button type="button" class="btn btn-ghost" id="g-copy">Copiar enlace</button></div>
     <p class="prose" style="margin-top:22px"><b>Tu enlace privado de resultados</b> (guárdalo, no lo compartas): <a id="g-report-link" href="#"></a></p>
   </div>
   <div class="g-hidden" id="g-report">
@@ -278,7 +278,7 @@ ${qHtml(items)}
       <p class="prose" id="g-rep-sub"></p>
       <div class="g-big"><b id="g-rep-n">0</b><span>estudiantes respondieron</span></div>
       <ul class="g-bars" id="g-rep-bars"></ul>
-      <div class="g-row g-noprint"><button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button><a class="btn btn-ink" href="${up}app/#docente" data-ev="curso:upgrade">Crear mi espacio docente <span class="go" aria-hidden="true"></span></a></div>
+      <div class="g-row g-noprint"><button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button><a class="btn btn-go" href="${up}app/#docente" data-ev="curso:upgrade">Crear mi espacio docente <span class="go" aria-hidden="true"></span></a></div>
     </div>
     <div class="g-card"><h2>Por estudiante</h2><div class="tbl"><table><thead><tr><th>Estudiante</th><th>Aciertos</th><th>Puntaje estimado</th><th>Prueba más floja</th></tr></thead><tbody id="g-rep-rows"></tbody></table></div></div>
     <div class="g-card"><h2>Por pregunta</h2><p class="prose">Qué parte del curso acertó cada pregunta. Las más bajas son las primeras para repasar en clase.</p><ul class="g-bars" id="g-rep-q"></ul></div>
@@ -427,7 +427,7 @@ ${cta(up, "Empieza la semana 1 hoy")}`;
     </div>
     <div class="g-count" aria-live="polite"><div><b id="g-d">–</b><span>días</span></div><div><b id="g-h">–</b><span>horas</span></div><div><b id="g-m">–</b><span>minutos</span></div><div><b id="g-s">–</b><span>segundos</span></div></div>
     <p class="prose" id="g-count-note" style="margin-bottom:0"></p>
-    <div class="g-row"><a class="btn btn-ink" href="${up}calendario/fechas-icfes.ics" data-ev="ics:fechas" download>Agregar a mi calendario <span class="go" aria-hidden="true"></span></a><a class="btn btn-ghost" id="g-gcal" target="_blank" rel="noopener" data-ev="ics:google">Google Calendar</a></div>
+    <div class="g-row"><a class="btn btn-go" href="${up}calendario/fechas-icfes.ics" data-ev="ics:fechas" download>Agregar a mi calendario <span class="go" aria-hidden="true"></span></a><a class="btn btn-ghost" id="g-gcal" target="_blank" rel="noopener" data-ev="ics:google">Google Calendar</a></div>
   </div>
   <script type="application/json" id="g-data">${JSON.stringify({ B: EXAM_2027.B, A: EXAM_2027.A, start: "07:00" })}</script>
 </section>
@@ -523,7 +523,7 @@ ${qHtml(p.items)}
   <div class="g-card g-hidden" id="g-reto-end" aria-live="polite">
     <div class="g-big"><b id="g-reto-score">–</b><span id="g-reto-sub"></span></div>
     <label class="g-field" style="margin-top:12px">Tu nombre, para el mensaje <small>(opcional)</small><input id="g-reto-name" maxlength="20" autocomplete="given-name" /></label>
-    <div class="g-row"><a class="btn btn-ink" id="g-reto-wa" target="_blank" rel="noopener" data-ev="share:reto">Retar a un amigo por WhatsApp <span class="go" aria-hidden="true"></span></a>${p.n < packs.length ? `<a class="btn btn-ghost" href="../${p.n + 1}/">Siguiente reto</a>` : ""}</div>
+    <div class="g-row"><a class="btn btn-go" id="g-reto-wa" target="_blank" rel="noopener" data-ev="share:reto">Retar a un amigo por WhatsApp <span class="go" aria-hidden="true"></span></a>${p.n < packs.length ? `<a class="btn btn-ghost" href="../${p.n + 1}/">Siguiente reto</a>` : ""}</div>
     <p class="prose">¿Quieres más de ${esc(TEST_NAMES[p.id])}? <a href="${up}app/?empezar=1&amp;area=${({ lc: "lectura-critica", ma: "matematicas", sc: "sociales-y-ciudadanas", cn: "ciencias-naturales", in: "ingles" })[p.id]}&amp;fuente=reto">Practica en la app</a>, con tu progreso guardado.</p>
   </div>
 </section>`;
@@ -665,7 +665,7 @@ ${cta(up, "Practica con más preguntas")}`;
     <div class="g-count" aria-live="polite"><div><b id="g-d">–</b><span>días</span></div><div><b id="g-h">–</b><span>horas</span></div><div><b id="g-m">–</b><span>minutos</span></div><div><b id="g-s">–</b><span>segundos</span></div></div>
     <p class="prose" id="g-nac-count" style="margin-bottom:0"></p>
     <div class="g-row g-hidden" id="g-nac-live">
-      <a class="btn btn-ink" href="${up}app/?empezar=1&amp;cuadernillo=${NACIONAL.exam1}&amp;fuente=nacional">Presentar la sesión 1 <span class="go" aria-hidden="true"></span></a>
+      <a class="btn btn-go" href="${up}app/?empezar=1&amp;cuadernillo=${NACIONAL.exam1}&amp;fuente=nacional">Presentar la sesión 1 <span class="go" aria-hidden="true"></span></a>
       <a class="btn btn-ghost" href="${up}app/?empezar=1&amp;cuadernillo=${NACIONAL.exam2}&amp;fuente=nacional">Sesión 2</a>
     </div>
   </div>
@@ -768,14 +768,14 @@ ${cta(up, "Practica con más preguntas")}`;
   {
     const path = "cartel/";
     const up = "../";
-    const body = `<section class="section guide-head g-noprint"><div class="wrap narrow">
+    const body = `<section class="section guide-head"><div class="wrap narrow">
   <span class="tag">Cartel</span>
   <h1>Cartel con tu código QR</h1>
   <p class="prose">Imprímelo y pégalo en tu salón, en la cartelera del colegio o en tu academia. Quien lo escanee llega a Cóndor con tu enlace.</p>
 </div></section>
 <section class="wrap narrow g-tool" data-tool="cartel" data-no-sticky>
   <div class="g-poster" id="g-poster">
-    <div><b class="g-poster-k">Saber 11</b><h2 style="margin-top:18px!important">Practica el ICFES con preguntas reales</h2></div>
+    <div><span class="stk stk-lime" style="font:800 15px/1 var(--ui);padding:8px 14px">Saber 11</span><h2 style="margin-top:18px!important">Practica el ICFES con <span class="stk stk-lime">preguntas reales</span></h2></div>
     <div class="qr" id="g-qr" role="img" aria-label="Código QR"></div>
     <div><p id="g-poster-line">Escanea y responde tu primera pregunta en segundos.</p><p class="url" id="g-poster-url">condoricfes.com</p></div>
   </div>
