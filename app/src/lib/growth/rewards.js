@@ -1,9 +1,9 @@
 // Rewards for bringing friends (migrations 0053 and 0055): levels by verified friends, what each friend still needs, and the
 // words the student sees. Pure: the numbers come from my_referrals().rules, so app_limits changes show up here.
 export const DEFAULT_RULES = {
-  answers: 20, days: 2, week_cap: 5, teacher_points: 2, base: 40,
-  l1: 1, l1_questions: 60, l2: 3, l2_questions: 100, l3: 5, pass_days: 30, pass_extra_days: 15,
-  welcome: 40, welcome_days: 7, sim_month: 1, sim_friend: 1,
+  answers: 20, days: 2, week_cap: 5, teacher_points: 2, base: 15,
+  l1: 1, l1_questions: 30, l2: 3, l2_questions: 50, l3: 5, pass_days: 30, pass_extra_days: 15,
+  welcome: 15, welcome_days: 7, sim_month: 1, sim_friend: 1,
 };
 
 const amigos = (n) => `${n} ${n === 1 ? "amigo" : "amigos"}`;

@@ -4,7 +4,7 @@
 -- A limit per account does not stop someone with many accounts. A shared set does: every account opens the same
 -- booklets, so the second account collects nothing the first did not. A new set starts on the 1st (Bogotá time).
 --
---   Every student      month_exams (4) complete exams, both sessions: about 950 questions a month.
+--   Every student      month_exams (4 here; 0058 leaves 2) complete exams, both sessions: about 240 questions each.
 --   Cóndor Plus        plus_month_exams (8): those 4 and 4 more, also the same for every Plus member.
 --   Still open too     what a teacher assigned, a live room the student is in, and booklets the account already opened.
 --   Teachers           no change: their own limits (0036) stay.

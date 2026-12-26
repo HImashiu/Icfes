@@ -8,7 +8,7 @@ describe("referral reward levels (migration 0053)", () => {
     expect(rewardLevels(undefined, 0).need).toBe(1);
     const two = rewardLevels(undefined, 2);
     expect(two.levels.map((l) => l.reached)).toEqual([true, false, false]);
-    expect(two.next.perk).toBe("100 preguntas al día");
+    expect(two.next.perk).toBe("50 preguntas al día");
     expect(two.need).toBe(1);
     expect(rewardLevels(undefined, 7).next).toBeNull();
   });

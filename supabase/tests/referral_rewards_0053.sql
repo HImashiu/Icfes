@@ -36,19 +36,21 @@ select pg_temp.device(pg_temp.u(2), '22222222-0000-4000-8000-000000000002');
 select pg_temp.device(pg_temp.u(4), '22222222-0000-4000-8000-000000000002');
 select pg_temp.ok((select count(*) from account_devices where visitor_id = '22222222-0000-4000-8000-000000000001') = 2, 'devices remember every account, not only the last');
 
+-- The first day's 40 has its own test (free_0058.sql).
+update app_limits set value = 0 where key = 'first_day_questions';
 set local role authenticated;
 select pg_temp.as_user(pg_temp.u(1));
 create temp table c as select my_referral_code() as code;
 grant select on c to authenticated;
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 40, 'base: 40 a day');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 15, 'base: 15 a day');
 select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 1, 'base: 1 full simulacro a month');
 
 -- Beto and Caro join with the link (Dani a minute later).
 select pg_temp.as_user(pg_temp.u(2)); select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Beto claims');
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 80, 'friend who arrives: 40 + 40 welcome');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 30, 'friend who arrives: 15 + 15 welcome');
 select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 2, 'friend who arrives: 1 + 1 welcome simulacro');
 select pg_temp.as_user(pg_temp.u(3)); select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Caro claims');
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 40, 'same phone as Ana: no welcome bonus');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 15, 'same phone as Ana: no welcome bonus');
 reset role; update referrals set at = now() - interval '1 minute' where user_id in (pg_temp.u(2), pg_temp.u(3)); set local role authenticated;
 select pg_temp.as_user(pg_temp.u(4)); select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Dani claims');
 
@@ -65,7 +67,7 @@ reset role; select pg_temp.answers(pg_temp.u(3), 30, 3); select pg_temp.answers(
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 1, 'Beto verified: 20 answers on 2 days');
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Caro') = 'same_device', 'Caro on Ana''s phone does not count');
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Dani') = 'same_device', 'Dani on Beto''s phone does not count');
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 60, 'level 1: 60 a day');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 30, 'level 1: 30 a day');
 select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 2, 'level 1: 1 + 1 simulacros');
 select pg_temp.ok((my_referrals() ->> 'invited_by') is null, 'Ana was not invited');
 select pg_temp.as_user(pg_temp.u(2));
@@ -84,7 +86,7 @@ select pg_temp.as_user(pg_temp.u(5)); select claim_referral((select code from c)
 select pg_temp.as_user(pg_temp.u(6)); select claim_referral((select code from c));
 reset role; select pg_temp.answers(pg_temp.u(5), 25, 2); select pg_temp.answers(pg_temp.u(6), 25, 2); set local role authenticated;
 select pg_temp.as_user(pg_temp.u(1));
-select pg_temp.ok((my_referrals() -> 'reward' ->> 'level')::int = 2 and (practice_quota() ->> 'limit')::int = 100, 'level 2: 100 a day');
+select pg_temp.ok((my_referrals() -> 'reward' ->> 'level')::int = 2 and (practice_quota() ->> 'limit')::int = 50, 'level 2: 50 a day');
 select pg_temp.as_user(pg_temp.u(20)); select pg_temp.ok(claim_referral((select code from c), 'profe') = 'ok', 'teacher claims');
 select pg_temp.as_user(pg_temp.u(1));
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 3, 'teacher without a course does not count yet');

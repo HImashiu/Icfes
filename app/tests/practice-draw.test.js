@@ -1,7 +1,7 @@
 // Free practice: a random draw within the daily allowance, and the local fallback of that allowance.
 import { describe, expect, it, beforeEach } from "vitest";
 import { drawPractice } from "../src/lib/practiceDraw.js";
-import { DEFAULT_DAILY_QUESTIONS, localQuota, spendLocal, todayKey } from "../src/lib/practiceQuota.js";
+import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, localQuota, spendLocal, todayKey } from "../src/lib/practiceQuota.js";
 
 // 12 questions in two areas; questions 3-4 share a text (group g1), 9-11 share another (g2).
 const pool = Array.from({ length: 12 }, (_, i) => ({
@@ -56,19 +56,21 @@ describe("daily allowance kept in this browser", () => {
     globalThis.window = { localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) } };
   });
 
-  it("starts at the default and gives out questions until it is used up", () => {
-    expect(localQuota().remaining).toBe(DEFAULT_DAILY_QUESTIONS);
+  it("gives 40 on the first day and gives out questions until it is used up", () => {
+    expect(localQuota()).toMatchObject({ remaining: FIRST_DAY_QUESTIONS, later: DEFAULT_DAILY_QUESTIONS });
     const first = spendLocal(30);
     expect(first.granted).toBe(30);
     const second = spendLocal(30);
-    expect(second.granted).toBe(DEFAULT_DAILY_QUESTIONS - 30);
+    expect(second.granted).toBe(FIRST_DAY_QUESTIONS - 30);
     expect(spendLocal(5).granted).toBe(0);
   });
 
-  it("starts again on a new day", () => {
-    spendLocal(DEFAULT_DAILY_QUESTIONS);
+  it("gives 15 every day after", () => {
+    spendLocal(FIRST_DAY_QUESTIONS);
     const tomorrow = new Date(Date.now() + 2 * 86400000);
-    expect(localQuota(DEFAULT_DAILY_QUESTIONS, tomorrow).remaining).toBe(DEFAULT_DAILY_QUESTIONS);
+    expect(localQuota(null, tomorrow)).toMatchObject({ remaining: DEFAULT_DAILY_QUESTIONS, later: null });
+    expect(spendLocal(50, null, tomorrow).granted).toBe(DEFAULT_DAILY_QUESTIONS);
+    expect(localQuota(null, tomorrow).remaining).toBe(0);
     expect(todayKey()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

@@ -24,6 +24,8 @@ insert into profiles (id, school_id, role, full_name, email) values
 on conflict do nothing;
 insert into app_admins (user_id) values ('00000000-0000-4000-8000-000000000005') on conflict do nothing;
 
+-- The first day's 40 has its own test (free_0058.sql).
+update app_limits set value = 0 where key = 'first_day_questions';
 set local role authenticated;
 
 -- F1 events: valid rows in, bad names out, anon works.
@@ -68,7 +70,7 @@ select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Beto claims');
 select pg_temp.ok(claim_referral((select code from c)) = 'already', 'only once');
 select pg_temp.ok(claim_referral('nope-123') = 'unknown', 'unknown code');
 -- Rewards changed in 0053 (supabase/tests/referral_rewards_0053.sql has the full rules): +40 the first week.
-select pg_temp.ok((practice_quota() ->> 'bonus')::int = 40, 'invited account gets the welcome bonus its first week');
+select pg_temp.ok((practice_quota() ->> 'bonus')::int = 15, 'invited account gets the welcome bonus its first week');
 select pg_temp.as_user('00000000-0000-4000-8000-000000000004');
 select pg_temp.ok(claim_referral((select code from c), 'profe') = 'ok', 'teacher claims');
 select pg_temp.as_user('00000000-0000-4000-8000-000000000001');
@@ -80,8 +82,8 @@ select '00000000-0000-4000-8000-000000000002', 'a1', 'S11-A_1ra', g::text, 'Mate
 set local role authenticated;
 select pg_temp.as_user('00000000-0000-4000-8000-000000000001');
 select pg_temp.ok((my_referrals() ->> 'activated')::int = 0, '6 answers on one day are not enough (0053)');
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 40, 'no bonus before a friend is verified');
-select pg_temp.ok((take_practice_questions(100) ->> 'granted')::int = 40, 'take uses the plain limit');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 15, 'no bonus before a friend is verified');
+select pg_temp.ok((take_practice_questions(100) ->> 'granted')::int = 15, 'take uses the plain limit');
 -- Too-old accounts can't claim.
 reset role;
 update profiles set created_at = now() - interval '30 days' where id = '00000000-0000-4000-8000-000000000003';

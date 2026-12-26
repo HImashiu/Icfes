@@ -298,7 +298,7 @@ export function createApi(client) {
     // Free practice's daily allowance (migration 0033). practiceQuota reads it; takePracticeQuestions takes up to n.
     async practiceQuota() {
       const q = unwrap(await client.rpc("practice_quota"));
-      return { used: q.used, limit: q.limit, remaining: q.remaining, bonus: q.bonus ?? 0, pass: !!q.pass, plus: !!q.plus };
+      return { used: q.used, limit: q.limit, remaining: q.remaining, bonus: q.bonus ?? 0, pass: !!q.pass, plus: !!q.plus, later: q.later ?? null };
     },
     async takePracticeQuestions(n) {
       const r = unwrap(await client.rpc("take_practice_questions", { p_count: n }));

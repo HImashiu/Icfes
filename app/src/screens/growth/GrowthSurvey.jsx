@@ -1,3 +1,4 @@
+import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../../lib/practiceQuota.js";
 import { useState } from "react";
 import { loadHistory } from "../../lib/local.js";
 import { answerSurvey, snoozeSurvey, submitTestimonial, surveyDone, surveySnoozed } from "../../lib/growth/app.js";
@@ -66,7 +67,7 @@ export default function GrowthSurvey({ profile }) {
       {which === "precio" && (
         <>
           <b>Una pregunta para planear Cóndor</b>
-          <span className="caption">Si existiera un plan para practicar más (hasta 400 preguntas al día; las 40 de cada día siguen gratis), ¿a qué precio al mes, en pesos, te parecería…</span>
+          <span className="caption">Si existiera un plan para practicar más (hasta {PLUS_DAILY_QUESTIONS} preguntas al día; {DEFAULT_DAILY_QUESTIONS} cada día siguen gratis), ¿a qué precio al mes, en pesos, te parecería…</span>
           <div className="gr-grid2">
             {[["muy_barato", "tan barato que dudarías de él"], ["barato", "una ganga"], ["caro", "caro, pero lo pensarías"], ["muy_caro", "demasiado caro"]].map(([k, l]) => (
               <label key={k}><span className="caption">{l}</span><input type="number" inputMode="numeric" min={0} step={1000} value={price[k]} onChange={(e) => setPrice({ ...price, [k]: e.target.value })} /></label>

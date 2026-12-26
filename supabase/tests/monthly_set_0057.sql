@@ -20,17 +20,17 @@ select pg_temp.ok((select count(*) from cat) = 46 and (select count(distinct exa
 set local role authenticated;
 do $$ begin perform 1 from bank_months; raise exception 'FAILED: a student read bank_months'; exception when insufficient_privilege then null; end $$;
 
--- Two accounts, each trying every booklet, end with the same 8.
+-- Two accounts, each trying every booklet, end with the same 4.
 create temp table got (who int, slug text);
 select pg_temp.as_user(pg_temp.u(1));
 insert into got select 1, slug from cat where bank_open(slug) = 'ok';
 select pg_temp.as_user(pg_temp.u(2));
 insert into got select 2, slug from cat where bank_open(slug) = 'ok';
-select pg_temp.ok((select count(*) from got where who = 1) = 8, 'a student opens 8 booklets (4 exams)');
-select pg_temp.ok((select count(distinct slug) from got) = 8, 'a second account collects nothing new');
+select pg_temp.ok((select count(*) from got where who = 1) = 4, 'a student opens 4 booklets (2 exams)');
+select pg_temp.ok((select count(distinct slug) from got) = 4, 'a second account collects nothing new');
 select pg_temp.ok(bank_open((select min(slug) from cat where slug not in (select slug from got))) = 'month_set', 'the rest say month_set');
 select pg_temp.ok(bank_open('S99-Z_1ra') = 'month_set', 'an unknown booklet is closed');
-select pg_temp.ok(json_array_length(bank_month() -> 'slugs') = 8 and json_array_length(bank_month() -> 'shared') = 8 and (bank_month() ->> 'questions')::int between 700 and 1100, 'bank_month: the free set');
+select pg_temp.ok(json_array_length(bank_month() -> 'slugs') = 4 and json_array_length(bank_month() -> 'shared') = 4 and (bank_month() ->> 'questions')::int between 350 and 560, 'bank_month: the free set');
 
 select pg_temp.as_user(pg_temp.u(3));
 insert into got select 3, slug from cat where bank_open(slug) = 'ok';
@@ -60,7 +60,7 @@ reset role;
 do $$ declare m date := bank_this_month(); begin
   for i in 1..2 loop perform bank_month_fill((m + make_interval(months => i))::date); end loop;
   if (select count(*) from bank_months) <> 24 or (select count(distinct exam) from bank_months) <> 23 then raise exception 'FAILED: rotation'; end if;
-  if (select count(*) from bank_months where tier = 'all') <> 12 then raise exception 'FAILED: 4 a month for everyone'; end if;
+  if (select count(*) from bank_months where tier = 'all') <> 6 then raise exception 'FAILED: 2 a month for everyone'; end if;
   perform bank_month_fill(m);
   if (select count(*) from bank_months where month = m) <> 8 then raise exception 'FAILED: filling twice'; end if;
 end $$;
@@ -68,7 +68,7 @@ update bank_months set month = (month - interval '1 month')::date where month = 
 update bank_months set month = bank_this_month() where month = (bank_this_month() + interval '1 month')::date;
 set local role authenticated;
 select pg_temp.as_user(pg_temp.u(1));
-select pg_temp.ok((select count(*) from cat where bank_open(slug) = 'ok') = 16, 'next month: 8 new ones, and the 8 already opened stay');
+select pg_temp.ok((select count(*) from cat where bank_open(slug) = 'ok') = 8, 'next month: 4 new ones, and the 4 already opened stay');
 -- A set chosen by hand is respected and completed.
 reset role;
 insert into bank_months (month, exam, tier) values ('2040-02-01', 'S11-A', 'all');

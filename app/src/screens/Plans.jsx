@@ -29,7 +29,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
     if (demoEnabled) return setError("Estás con datos de ejemplo: aquí no se guarda nada.");
     setError(""); setState("busy");
     try {
-      const r = await save("save_lead", { p_email: email.trim(), p_kind: "plan", p_role: "estudiante", p_payload: { plan: "plus", precio_justo: fair }, p_consent: true, p_visitor: visitorId() });
+      const r = await save("save_lead", { p_email: email.trim(), p_kind: "plan", p_role: "estudiante", p_payload: { plan: "plus", precio_mes: fair }, p_consent: true, p_visitor: visitorId() });
       if (r === "too_many") { setState("idle"); return setError("Hay muchas solicitudes ahora. Inténtalo más tarde."); }
       if (r !== "ok") { setState("idle"); return setError("Revisa el correo e inténtalo otra vez."); }
       try { localStorage.setItem(DONE, "1"); } catch { /* storage blocked */ }
@@ -69,7 +69,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
             <h2>Reserva tu descuento de Cóndor Plus</h2>
             <p>{plus.note} No pagas nada ahora.</p>
             <fieldset>
-              <legend>¿Qué precio te parecería justo, un solo pago hasta tu examen?</legend>
+              <legend>¿Qué precio te parecería justo cada mes?</legend>
               <div className="chips" role="radiogroup" aria-label="Precio justo">
                 {FAIR_PRICES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={fair === v} className={fair === v ? "chip on" : "chip"} onClick={() => setFair(v)}>{l}</button>)}
               </div>

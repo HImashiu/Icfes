@@ -12,8 +12,8 @@ describe("plans", () => {
   it("sells a bigger daily allowance, never answers or simulacros, and keeps the free one", () => {
     expect(PLANS.every(isAllowed)).toBe(true);
     expect(isAllowed({ paid: true, items: ["Simulacros ilimitados"] })).toBe(false);
-    expect(planById("plus").items[0]).toBe("Hasta 400 preguntas al día, en vez de 40");
-    expect(planById("libre").items[0]).toContain("40 preguntas del ICFES al día");
+    expect(planById("plus").items[0]).toBe("Hasta 400 preguntas al día, en vez de 15");
+    expect(planById("libre").items[0]).toContain("15 preguntas del ICFES al día (40 el primero)");
     expect(planById("libre").items).toContain("Un grupo nuevo de preguntas cada mes");
   });
   it("shows no number for a paid plan until prices are published", () => {
@@ -22,7 +22,7 @@ describe("plans", () => {
     expect(plansHtml()).not.toMatch(/\$\s?\d/);
     expect(priceOf(planById("colegio"), { ...PRICES, published: true }).main).toMatch(/^Desde \$55[.,]000$/);
     expect([10, 49, 50, 149, 150, 900].map((n) => schoolRate(n))).toEqual([90000, 90000, 70000, 70000, 55000, 55000]);
-    expect(priceOf(planById("plus"), { ...PRICES, published: true }).main).toMatch(/^\$39[.,]900$/);
+    expect(priceOf(planById("plus"), { ...PRICES, published: true }).main).toMatch(/^\$19[.,]900$/);
   });
   it("the landing gets one ticket per plan", () => {
     expect(plansHtml().match(/<article/g)).toHaveLength(PLANS.length);
@@ -31,7 +31,7 @@ describe("plans", () => {
 
 describe("reserving Plus", () => {
   const fill = () => {
-    fireEvent.click(screen.getByRole("radio", { name: "$40.000" }));
+    fireEvent.click(screen.getByRole("radio", { name: "$20.000" }));
     fireEvent.change(screen.getByLabelText("Tu correo"), { target: { value: "ana@correo.com" } });
   };
   it("needs permission to write, then saves the email with the fair price", async () => {
@@ -44,7 +44,7 @@ describe("reserving Plus", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
     await screen.findByText("¡Reservado!");
-    expect(save).toHaveBeenCalledWith("save_lead", expect.objectContaining({ p_email: "ana@correo.com", p_kind: "plan", p_consent: true, p_payload: { plan: "plus", precio_justo: 40000 } }));
+    expect(save).toHaveBeenCalledWith("save_lead", expect.objectContaining({ p_email: "ana@correo.com", p_kind: "plan", p_consent: true, p_payload: { plan: "plus", precio_mes: 20000 } }));
   });
   it("says so when it could not be saved", async () => {
     render(<Plans email="ana@correo.com" onBack={() => {}} save={vi.fn().mockRejectedValue(new Error("x"))} />);

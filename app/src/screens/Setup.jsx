@@ -75,7 +75,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
           <Mascot size={64} pose="happy" />
           <div>
             <strong>{quota ? `¡Hiciste tus ${fmtInt(quota.limit)} preguntas de hoy!` : "¡Hiciste tus preguntas de hoy!"}</strong>
-            <span className="caption">Mañana tienes otras nuevas. Mientras tanto, esto no gasta tu cupo:</span>
+            <span className="caption">{quota?.later ? `Fue tu primer día. Desde mañana son ${fmtInt(quota.later)} cada día.` : "Mañana tienes otras nuevas."} Mientras tanto, esto no gasta tu cupo:</span>
           </div>
           <div className="su-spent-go">
             {pendingKeys.length > 0 && onRepechaje && <button type="button" className="primary" onClick={onRepechaje}>Repasar {fmtInt(pendingKeys.length)} {pendingKeys.length === 1 ? "error" : "errores"}</button>}
@@ -199,7 +199,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
               );
             })}
           </div>
-          {!full && !spent && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>{quota.plus ? "Cóndor Plus" : "Práctica de hoy"}: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</>}{onInvite && !quota.pass && !quota.plus && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
+          {!full && !spent && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>{quota.plus ? "Cóndor Plus" : "Práctica de hoy"}: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.{quota.later ? ` Desde mañana, ${fmtInt(quota.later)} cada día.` : ""}</>}{onInvite && !quota.pass && !quota.plus && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
           {trimmed && runSize > 0 && <span className="caption">Salen al azar: {fmtInt(runSize)} de {fmtInt(scoped.length)} preguntas.</span>}
           {lastHere && <span className="caption">La última vez aquí: {Math.round(lastHere.percent)} % · {new Date(lastHere.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</span>}
           {pendingKeys.length > 0 && <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta fallada espera" : "preguntas falladas esperan"} repechaje.</span>}

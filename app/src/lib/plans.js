@@ -2,18 +2,21 @@
 // (scripts/build-site.mjs), the plans screen (screens/Plans.jsx) and their tests read it.
 //
 // What Plus sells (Juan, 2026-12-26: "keep the limit and make the plus plan let the use of more questions"): a bigger
-// daily allowance. Everyone keeps the free one, and no plan sells answers or simulacros (`isAllowed`).
+// daily allowance, and more exams open each month. It is paid by the month ("Mensual, no un solo pago"). Everyone keeps
+// the free one, and no plan sells answers or simulacros (`isAllowed`).
 //
 // The ICFES forbids profiting «directa o indirectamente» from its booklets, so charging for more of its questions needs
 // its written permission first. The bank is only ICFES booklets.
 //
 // PRICES.published stays false until the prices are decided and the use of the ICFES material in a paid product is
 // cleared with the ICFES or a lawyer. While it is false every page says «precio por definir» and nobody is charged.
-import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "./practiceQuota.js";
+import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "./practiceQuota.js";
 
 export const PRICES = {
   published: false,
-  plus: 39900, // COP, one payment until the exam date (working hypothesis)
+  // COP a month (working hypothesis, 2026-12-26). That day: saber911.com 19.900, mentevo.app 29.900, RedSaber 30.000,
+  // pilas11.com 59.000 a month; Duolingo Super 14.900 in Colombia (geopriced.com).
+  plus: 19900,
   // COP per student per year, by how many students the school enrols: [from, price]. Working hypothesis, 2026-12-26.
   // Reference that day: sabero.co/es/colegios charges 112.000 (10-29 students) down to 48.000 (100 or more).
   school: [[1, 90000], [50, 70000], [150, 55000]],
@@ -26,7 +29,7 @@ export const PLANS = [
     who: "Para practicar por tu cuenta",
     price: "Gratis",
     state: "Disponible",
-    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día, con corrección al instante`, "Un grupo nuevo de preguntas cada mes", "Simulacros con puntaje de 0 a 500", "Repaso de errores, plan y meta diaria", "Amigos y parches de estudio"],
+    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día (${FIRST_DAY_QUESTIONS} el primero), con corrección al instante`, "Un grupo nuevo de preguntas cada mes", "Simulacros con puntaje de 0 a 500", "Repaso de errores, plan y meta diaria", "Amigos y parches de estudio"],
   },
   {
     id: "plus",
@@ -34,9 +37,9 @@ export const PLANS = [
     who: "Para practicar más cada día",
     paid: true,
     state: "En preparación",
-    unit: "un solo pago, hasta tu examen",
-    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "El doble de preguntas para practicar cada mes", "Pagas una vez: no se renueva solo"],
-    note: `Tus ${DEFAULT_DAILY_QUESTIONS} preguntas gratis de cada día siguen igual.`,
+    unit: "al mes",
+    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "8 exámenes abiertos cada mes, en vez de 2", "Pagas mes a mes: lo dejas cuando quieras"],
+    note: `El plan gratis sigue: ${DEFAULT_DAILY_QUESTIONS} preguntas cada día.`,
   },
   {
     id: "colegio",
@@ -67,4 +70,4 @@ const NOT_FOR_SALE = /simulacros? (completos|ilimitados|extra)|cuadernillo|respu
 export const isAllowed = (plan) => !plan.paid || !plan.items.some((t) => NOT_FOR_SALE.test(t));
 
 // What students think is fair, asked when they reserve Plus (saved with their email, save_lead).
-export const FAIR_PRICES = [[20000, "$20.000"], [40000, "$40.000"], [60000, "$60.000"], [90000, "$90.000 o más"]];
+export const FAIR_PRICES = [[10000, "$10.000"], [15000, "$15.000"], [20000, "$20.000"], [30000, "$30.000 o más"]];
