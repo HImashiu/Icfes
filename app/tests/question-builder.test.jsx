@@ -81,6 +81,7 @@ describe("QuestionBuilder workspace", () => {
     render(<QuestionBuilder api={api} profile={profile} guard={guard} setNotice={() => {}} />);
     fireEvent.click(await screen.findByRole("button", { name: "Nueva pregunta" }));
     expect(screen.getByRole("button", { name: "Abrir PDF o fotos" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Escribirla/ }));
     fireEvent.click(screen.getAllByRole("button", { name: "Guardar" })[0]);
     expect(await screen.findByText("Escribe el enunciado.")).toBeTruthy();
     expect(api.saveTeacherQuestion).not.toHaveBeenCalled();
@@ -92,5 +93,29 @@ describe("QuestionBuilder workspace", () => {
     const [saved, id] = api.saveTeacherQuestion.mock.calls[0];
     expect(id).toBeNull();
     expect(saved).toMatchObject({ answer: "D", school_id: "s1", owner_id: "t1", question_json: { stem_md: "¿Cuánto es **2+2**?" } });
+  });
+  it("pastes several questions with their answers and shows what is missing", async () => {
+    const api = { teacherQuestions: vi.fn().mockResolvedValue([]), saveTeacherQuestion: vi.fn().mockResolvedValue({ id: "n" }), deleteTeacherQuestion: vi.fn() };
+    render(<QuestionBuilder api={api} profile={profile} guard={guard} setNotice={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva pregunta" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Pegarla/ }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Texto" }), { target: { value: "1. ¿Uno?\nA. a\n*B. b\nC. c\nD. d\n2. ¿Dos?\nA. e\nB. f\nC. g\nD. h" } });
+    expect(screen.getByText("Encontré 2 preguntas")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Agregar 2 preguntas" }));
+    expect(screen.getByText("Lista para usar")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Pregunta 2/ }));
+    expect(screen.getByText("Toca la letra de la respuesta correcta")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Opción C es la correcta" }));
+    fireEvent.click(screen.getByRole("button", { name: "Guardar todo" }));
+    await waitFor(() => expect(api.saveTeacherQuestion).toHaveBeenCalledTimes(2));
+    expect(api.saveTeacherQuestion.mock.calls.map(([q]) => q.answer)).toEqual(["B", "C"]);
+  });
+  it("keeps the extras out of the way until they are added", async () => {
+    render(<QuestionBuilder api={{ teacherQuestions: vi.fn().mockResolvedValue([]) }} profile={profile} guard={guard} setNotice={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva pregunta" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Escribirla/ }));
+    expect(screen.queryByRole("textbox", { name: "Explicación (al revisar)" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Explicación" }));
+    expect(screen.getByRole("textbox", { name: "Explicación (al revisar)" })).toBeTruthy();
   });
 });

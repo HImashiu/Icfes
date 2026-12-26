@@ -5,7 +5,9 @@ import { cleanText, figBlock, gapChip, mathChip, RICH_BLOCK, sourceFromHtml, toS
 // The toolbar acts on the field that last had the caret (ctx.active).
 export const RichCtx = createContext(null);
 
-export function useRichFields({ figs, onFormula }) {
+export function useRichFields({ figs, onFormula, onImage = null }) {
+  const image = useRef(onImage);
+  image.current = onImage;
   const active = useRef(null);
   const [activeName, setActiveName] = useState("");
   const [code, setCode] = useState(false);
@@ -14,6 +16,7 @@ export function useRichFields({ figs, onFormula }) {
     active, figs, code, onFormula,
     setActive(api) { active.current = api; setActiveName(api?.name ?? ""); },
     setInTable,
+    onImage: (name, file) => image.current?.(name, file),
   }), [figs, code, onFormula]);
   return { ctx, activeName, code, setCode, inTable };
 }
@@ -116,8 +119,16 @@ export function RichField({ name, label, value, onChange, small = false, placeho
     const gap = e.target.closest(".gapchip");
     if (gap) { gap.remove(); api.emit(); }
   };
+  // A picture pasted or dropped on the field becomes a figure (or the option's image).
+  const takeImage = (e, files) => {
+    const pic = [...(files ?? [])].find((f) => f.type.startsWith("image/"));
+    if (!pic) return false;
+    e.preventDefault();
+    ctx.onImage(name, pic);
+    return true;
+  };
   const onPaste = (e) => {
-    if (e.clipboardData?.files?.length) return;
+    if (!e.clipboardData?.getData("text/plain") && takeImage(e, e.clipboardData?.files)) return;
     e.preventDefault();
     const html = e.clipboardData?.getData("text/html");
     const text = e.clipboardData?.getData("text/plain") ?? "";
@@ -156,6 +167,7 @@ export function RichField({ name, label, value, onChange, small = false, placeho
         onBlur={api.save}
         onClick={onClick}
         onPaste={onPaste}
+        onDrop={(e) => takeImage(e, e.dataTransfer?.files)}
         onKeyDown={onKeyDown}
       />
     </div>
@@ -291,65 +303,81 @@ const B = ({ cmd, title, children, onRun, className = "" }) => (
   <button type="button" className={`qb-tool ${className}`} title={title} aria-label={title} onMouseDown={(e) => e.preventDefault()} onClick={() => onRun(cmd)}>{children}</button>
 );
 
+// Every tool shows from the start on a computer; on a phone the second row opens with «Más». The choice is remembered.
+const TOOLS = "condor:qb-tools";
+const toolsOpen = () => {
+  try { const v = localStorage.getItem(TOOLS); if (v) return v === "1"; } catch { /* storage blocked */ }
+  return typeof window.matchMedia !== "function" || window.matchMedia("(min-width: 901px)").matches;
+};
+
 // The toolbar over the form. `extra` holds the figure menu (it knows the question's figures).
 export function Toolbar({ ctx, code, setCode, inTable, activeName, onFormula, onChem, figureMenu }) {
   const [syms, setSyms] = useState(false);
+  const [more, setMoreState] = useState(toolsOpen);
+  const setMore = (v) => { setMoreState(v); try { localStorage.setItem(TOOLS, v ? "1" : "0"); } catch { /* storage blocked */ } };
   const run = (cmd) => runCommand(ctx.active.current, cmd);
   return (
     <div className="qb-toolbar" role="toolbar" aria-label="Formato del texto">
-      <div className="qb-seg small" role="radiogroup" aria-label="Vista del texto">
-        <button type="button" role="radio" aria-checked={!code} className={!code ? "on" : ""} onClick={() => setCode(false)}>Aa Formato</button>
-        <button type="button" role="radio" aria-checked={code} className={code ? "on" : ""} onClick={() => setCode(true)}>‹/› Código</button>
-      </div>
       {!code && (
         <>
+          <B cmd="undo" title="Deshacer (Ctrl+Z)" onRun={run}>↶</B>
+          <B cmd="redo" title="Rehacer (Ctrl+Y)" onRun={run}>↷</B>
+          <span className="qb-sep" />
           <B cmd="bold" title="Negrita (Ctrl+B)" onRun={run}><b>B</b></B>
           <B cmd="italic" title="Cursiva (Ctrl+I)" onRun={run}><i>I</i></B>
           <B cmd="underline" title="Subrayado (Ctrl+U)" onRun={run}><u>S</u></B>
-          <B cmd="strikeThrough" title="Tachado" onRun={run}><s>T</s></B>
           <B cmd="subscript" title="Subíndice" onRun={run}>x₂</B>
           <B cmd="superscript" title="Superíndice" onRun={run}>x²</B>
           <span className="qb-sep" />
-          <B cmd="insertUnorderedList" title="Lista con viñetas" onRun={run}>• Lista</B>
-          <B cmd="insertOrderedList" title="Lista numerada" onRun={run}>1. Lista</B>
-          <B cmd="justifyLeft" title="Alinear a la izquierda" onRun={run}>⇤</B>
-          <B cmd="justifyCenter" title="Centrar" onRun={run}>≡</B>
-          <B cmd="justifyRight" title="Alinear a la derecha" onRun={run}>⇥</B>
-          <B cmd="justifyFull" title="Justificar" onRun={run}>☰</B>
-          <span className="qb-sep" />
-          <B cmd="table" title="Tabla" onRun={run}>▦ Tabla</B>
-          <button type="button" className="qb-tool" title="Fórmula (Ctrl+M)" onMouseDown={(e) => e.preventDefault()} onClick={onFormula}>ƒx Fórmula</button>
-          <button type="button" className="qb-tool" title="Química: fórmulas y reacciones" onMouseDown={(e) => e.preventDefault()} onClick={onChem}>⚗ Química</button>
+          <button type="button" className="qb-tool" title="Fórmula (Ctrl+M)" onMouseDown={(e) => e.preventDefault()} onClick={onFormula}>Fórmula</button>
+          <B cmd="table" title="Tabla" onRun={run}>Tabla</B>
+          <B cmd="insertUnorderedList" title="Lista con viñetas" onRun={run}>Lista</B>
           <span className="qb-symwrap">
-            <button type="button" className="qb-tool" title="Símbolos" aria-expanded={syms} onMouseDown={(e) => e.preventDefault()} onClick={() => setSyms(!syms)}>Ω Símbolo ▾</button>
+            <button type="button" className="qb-tool" title="Símbolos" aria-expanded={syms} onMouseDown={(e) => e.preventDefault()} onClick={() => setSyms(!syms)}>Símbolo</button>
             {syms && (
               <span className="qb-syms" role="menu">
                 {SYMBOLS.map((c) => <button key={c} type="button" role="menuitem" onMouseDown={(e) => e.preventDefault()} onClick={() => { run(`sym:${c}`); setSyms(false); }}>{c}</button>)}
               </span>
             )}
           </span>
-          <B cmd="hueco" title="Hueco para completar" onRun={run}>▁ Hueco</B>
           {figureMenu}
-          <span className="qb-sep" />
-          <B cmd="cita" title="Cita (sangría con línea)" onRun={run}>❝ Cita</B>
-          <B cmd="poema" title="Poema (respeta los versos)" onRun={run}>Poema</B>
-          <B cmd="fuente" title="Fuente del texto (pequeña, a la derecha)" onRun={run}>Fuente</B>
-          <B cmd="small" title="Texto más pequeño" onRun={run}>A− Pequeño</B>
-          <B cmd="espacio" title="Espacio en blanco" onRun={run}>↕ Espacio</B>
-          <B cmd="limpiar" title="Unir líneas cortadas y espacios dobles (texto pegado de un PDF)" onRun={run}>🧹 Limpiar</B>
-          <B cmd="clear" title="Quitar formato" onRun={run}>T̸ Quitar formato</B>
-          {inTable && (
-            <span className="qb-tablebar" aria-label="Tabla">
-              <B cmd="row+" title="Agregar fila" onRun={run}>+ Fila</B>
-              <B cmd="row-" title="Quitar fila" onRun={run}>− Fila</B>
-              <B cmd="col+" title="Agregar columna" onRun={run}>+ Columna</B>
-              <B cmd="col-" title="Quitar columna" onRun={run}>− Columna</B>
-              <B cmd="deltable" title="Quitar la tabla" onRun={run}>Quitar tabla</B>
-            </span>
-          )}
         </>
       )}
-      <span className="qb-active caption">{activeName ? `Escribiendo en: ${activeName}` : "Haz clic en un campo para escribir"}</span>
+      <button type="button" className={more || code ? "qb-tool on" : "qb-tool"} aria-expanded={more || code} onMouseDown={(e) => e.preventDefault()} onClick={() => { if (code) setCode(false); setMore(code ? false : !more); }}>{more || code ? "Menos" : "Más"}</button>
+      {inTable && !code && (
+        <span className="qb-tablebar" aria-label="Tabla">
+          <B cmd="row+" title="Agregar fila" onRun={run}>+ Fila</B>
+          <B cmd="row-" title="Quitar fila" onRun={run}>− Fila</B>
+          <B cmd="col+" title="Agregar columna" onRun={run}>+ Columna</B>
+          <B cmd="col-" title="Quitar columna" onRun={run}>− Columna</B>
+          <B cmd="deltable" title="Quitar la tabla" onRun={run}>Quitar tabla</B>
+        </span>
+      )}
+      {(more || code) && (
+        <div className="qb-moretools">
+          {!code && (
+            <>
+              <button type="button" className="qb-tool" title="Química: fórmulas y reacciones" onMouseDown={(e) => e.preventDefault()} onClick={onChem}>Química</button>
+              <B cmd="insertOrderedList" title="Lista numerada" onRun={run}>Lista 1, 2, 3</B>
+              <B cmd="strikeThrough" title="Tachado" onRun={run}><s>Tachado</s></B>
+              <B cmd="hueco" title="Hueco para completar" onRun={run}>Hueco</B>
+              <B cmd="cita" title="Cita (sangría con línea)" onRun={run}>Cita</B>
+              <B cmd="poema" title="Poema (respeta los versos)" onRun={run}>Poema</B>
+              <B cmd="fuente" title="Fuente del texto (pequeña, a la derecha)" onRun={run}>Fuente</B>
+              <B cmd="small" title="Texto más pequeño" onRun={run}>Más pequeño</B>
+              <B cmd="justifyLeft" title="Alinear a la izquierda" onRun={run}>Izquierda</B>
+              <B cmd="justifyCenter" title="Centrar" onRun={run}>Centro</B>
+              <B cmd="justifyRight" title="Alinear a la derecha" onRun={run}>Derecha</B>
+              <B cmd="justifyFull" title="Justificar" onRun={run}>Justificar</B>
+              <B cmd="espacio" title="Espacio en blanco" onRun={run}>Espacio</B>
+              <B cmd="limpiar" title="Unir líneas cortadas y espacios dobles (texto pegado de un PDF)" onRun={run}>Unir líneas cortadas</B>
+              <B cmd="clear" title="Quitar formato" onRun={run}>Quitar formato</B>
+            </>
+          )}
+          <button type="button" className={code ? "qb-tool on" : "qb-tool"} aria-pressed={code} onClick={() => setCode(!code)}>Ver código</button>
+        </div>
+      )}
+      <span className="qb-active caption">{activeName ? `Escribiendo en: ${activeName}` : "Toca la hoja para escribir"}</span>
     </div>
   );
 }

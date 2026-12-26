@@ -343,7 +343,8 @@ body { transition: background-color 0.45s var(--cx-ease); }
    switches is one paper switch. Two shapes for two jobs, the same in every screen. */
 #root :is(.ws-tabs, .lv-tabs, .bq-steps, .seg-tabs:not(.tl-tabs), .qb-tabs) { display: flex; gap: 5px; width: 100%; max-width: none; padding: 5px 6px 0; margin: 0 0 4px; overflow-x: auto; scrollbar-width: none; border: 0; border-bottom: 3px solid var(--edge); border-radius: 0; background: none; box-shadow: none; }
 #root :is(.ws-tabs, .lv-tabs, .bq-steps, .seg-tabs, .qb-tabs)::-webkit-scrollbar { display: none; }
-@media (min-width: 901px) { #root .qb-tabs { display: none; } }
+@media (min-width: 1001px) { #root .qb-work .qb-tabs.qb-tabs { display: none; } }
+@media (max-width: 1100px) { #root .qb-work.with-view .qb-tabs.qb-tabs { display: none; } }
 #root :is(.ws-tabs, .lv-tabs, .bq-steps, .seg-tabs:not(.tl-tabs), .qb-tabs) > button { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 18px; border: 2.5px solid var(--edge); border-bottom: 0; border-radius: 15px 15px 0 0; background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface)); color: var(--text); font: 800 15px/1 Figtree, sans-serif; white-space: nowrap; overflow: visible; box-shadow: none; outline-offset: -5px; transform: translateY(4px); transition: transform 0.18s var(--cx-spring), background-color 0.15s; }
 #root :is(.ws-tabs, .lv-tabs, .bq-steps, .seg-tabs:not(.tl-tabs), .qb-tabs) > button:hover { transform: translateY(1px); }
 #root :is(.ws-tabs, .lv-tabs, .bq-steps, .seg-tabs:not(.tl-tabs), .qb-tabs) > button:is(.active, .on) { background: var(--tone, var(--accent)); color: var(--cx-ink); border-color: var(--cx-ink); transform: none; outline: 0; font-size: 16px; }

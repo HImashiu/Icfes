@@ -10,6 +10,7 @@ import { UseBadge, UseHistory } from "../components/QuestionUse.jsx";
 import { Bars } from "./Dashboard.jsx";
 import { Dialog } from "./builder/ui.jsx";
 import { DIFFICULTY_LABEL } from "../lib/bank.js";
+import { areaColor } from "../lib/brand.js";
 import { clearSession, loadSession } from "../lib/builder/docStore.js";
 import { TEACHER_SLUG, draftFromRow, teacherExam } from "../lib/teacherExam.js";
 import Workspace from "./builder/Workspace.jsx";
@@ -35,6 +36,7 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
   const [preview, setPreview] = useState(null);
   const [stats, setStats] = useState(new Map());
   const [resume, setResume] = useState(null);
+  const [more, setMore] = useState(false); // the rest of the filters
   const [uses, setUses] = useState({ index: new Map(), schoolWide: true });
   const load = () => guard(async () => setRows(await api.teacherQuestions()));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -111,7 +113,7 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
   return (
     <>
       <header className="t-head">
-        <div><h1>Mis preguntas</h1><span className="caption">Escribe tus propias preguntas o ármalas desde tu PDF, y úsalas en asignaciones y juegos en vivo. Aquí ves cómo las han respondido tus estudiantes.</span></div>
+        <div><h1>Mis preguntas</h1><span className="caption">Escribe tus propias preguntas o tráelas de tu PDF, y úsalas en tareas y juegos en vivo.</span></div>
         <button type="button" className="primary" onClick={() => setWork({ drafts: [], at: 0 })}>Nueva pregunta</button>
       </header>
       {resume && (
@@ -128,6 +130,8 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
           <div className="chips-row">
             {allAreas.map((a) => <button key={a} type="button" aria-pressed={areas.includes(a)} className={areas.includes(a) ? "chip on" : "chip"} onClick={() => setAreas(toggle(areas, a))}>{a} <span className="muted">{rows.filter((r) => areaOf(r) === a).length}</span></button>)}
           </div>
+          <button type="button" className="link" aria-expanded={more} style={{ justifySelf: "start" }} onClick={() => setMore(!more)}>{more ? "Menos filtros" : `Más filtros${diffs.length + flags.length + (who !== "all") ? ` (${diffs.length + flags.length + (who !== "all")} puestos)` : ""}`}</button>
+          {more && <>
           <div className="chips-row">
             {[1, 2, 3, 4, 5].map((d) => <button key={d} type="button" aria-pressed={diffs.includes(d)} className={diffs.includes(d) ? "chip on" : "chip"} onClick={() => setDiffs(toggle(diffs, d))}>{DIFFICULTY_LABEL[d]}</button>)}
             {FLAGS.map(([id, label]) => <button key={id} type="button" aria-pressed={flags.includes(id)} className={flags.includes(id) ? "chip on" : "chip"} onClick={() => setFlags(toggle(flags, id))}>{label}</button>)}
@@ -138,6 +142,7 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
             </div>
             <Select value={sort} onChange={setSort} aria-label="Ordenar">{SORTS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</Select>
           </div>
+          </>}
         </div>
       )}
       {sel.length > 0 && (
@@ -150,48 +155,54 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
           <button type="button" className="link" onClick={() => setPicked([])}>Quitar selección</button>
         </div>
       )}
-      <div className="card t-card">
-        {shown.length === 0 && (rows.length === 0
-          ? <Empty title="Todavía no has escrito preguntas">Con «Nueva pregunta» puedes escribirla o abrir tu examen en PDF al lado y recortar cada pregunta de ahí.</Empty>
-          : <Empty small title="Ninguna coincide">Prueba con otra búsqueda o quita un filtro.</Empty>)}
-        {shown.length > 0 && (
-          <div className="qb-listhead">
-            <span className="caption">{shown.length} de {rows.length}</span>
+      {shown.length === 0 && (
+        <div className="card t-card">
+          {rows.length === 0
+            ? <Empty title="Aquí van tus preguntas">Escríbela, pégala desde Word o sácala de un PDF. Con «Nueva pregunta» eliges cómo.</Empty>
+            : <Empty small title="Ninguna coincide">Prueba con otra búsqueda o quita un filtro.</Empty>}
+        </div>
+      )}
+      {shown.length > 0 && (
+        <>
+          <div className="mq-listhead">
+            <span className="caption">{shown.length === rows.length ? `${rows.length} ${rows.length === 1 ? "pregunta" : "preguntas"}` : `${shown.length} de ${rows.length}`}</span>
             {shown.some((r) => mineIds.has(r.id)) && <button type="button" className="link" onClick={() => setPicked(sel.length ? [] : shown.filter((r) => mineIds.has(r.id)).map((r) => r.id))}>{sel.length ? "Quitar selección" : "Elegir todas las mías"}</button>}
           </div>
-        )}
-        <ul className="b-list">
-          {shown.map((r) => {
-            const st = stats.get(r.id);
-            const own = r.owner_id === profile.id;
-            return (
-              <li key={r.id} className="b-row qb-item">
-                {own ? <input type="checkbox" aria-label="Elegir" checked={picked.includes(r.id)} onChange={() => setPicked(toggle(picked, r.id))} /> : <span />}
-                <div className="b-body">
-                  <strong>{areaOf(r)}{r.tema ? ` · ${r.tema}` : ""}</strong>
-                  <span className="b-text">{plain(r.question_json?.stem_md || r.question_json?.group?.stimulus_md).slice(0, 160)}</span>
-                  <span className="chips-row">
-                    <span className="badge pending">{r.visibility === "school" ? "Compartida con el colegio" : "Solo tuya"}</span>
-                    {r.dificultad && <span className="badge pending">{DIFFICULTY_LABEL[r.dificultad]}</span>}
-                    {r.question_json?.group && <span className="badge pending">Comparte texto</span>}
-                    {hasImage(r) && <span className="badge pending">Con imagen</span>}
-                    {(r.question_json?.hint || r.question_json?.feedback) && <span className="badge pending">Con pista o retroalimentación</span>}
-                    {!own && <span className="badge pending">De otro docente</span>}
-                    <UseBadge count={uses.index.get(r.id)?.length ?? 0} />
-                    {st && <span className="badge" title={Object.entries(st.dist).map(([l, n]) => `${l}: ${n}`).join(" · ")}>{st.answered} {st.answered === 1 ? "respuesta" : "respuestas"} · {st.pct} % acierta</span>}
-                    {st?.suspect && <span className="badge bad">Muchos eligen {st.suspect}: revisa la clave</span>}
-                  </span>
-                </div>
-                <span className="qb-actions">
-                  <button type="button" className="link" onClick={() => setPreview(r.id)}>Ver</button>
-                  {own ? <><button type="button" className="link" onClick={() => edit(r)}>Editar</button><button type="button" className="link" onClick={() => variant(r)}>Variante</button><button type="button" className="link" onClick={() => remove(r)}>Borrar</button></>
-                    : <button type="button" className="link" onClick={() => copy(r)}>Copiar y editar</button>}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+          <ul className="mq-grid">
+            {shown.map((r) => {
+              const st = stats.get(r.id);
+              const own = r.owner_id === profile.id;
+              const words = plain(r.question_json?.stem_md || r.question_json?.group?.stimulus_md).slice(0, 220);
+              return (
+                <li key={r.id} className={picked.includes(r.id) ? "mq on" : "mq"} style={{ "--c": areaColor(areaOf(r)) }}>
+                  <div className="mq-top">
+                    {own && <input type="checkbox" aria-label={`Elegir: ${words.slice(0, 40)}`} checked={picked.includes(r.id)} onChange={() => setPicked(toggle(picked, r.id))} />}
+                    <span className="mq-area">{areaOf(r)}</span>
+                    <span className="caption">{own ? (r.visibility === "school" ? "Del colegio" : "Solo tuya") : "De otro docente"}</span>
+                  </div>
+                  <button type="button" className="mq-text" title="Ver como estudiante" onClick={() => setPreview(r.id)}>{words || "Pregunta con imagen"}</button>
+                  <div className="mq-info">
+                    <span className="chips-row">
+                      {r.tema && <span className="badge">{r.tema}</span>}
+                      {r.dificultad && <span className="badge">{DIFFICULTY_LABEL[r.dificultad]}</span>}
+                      {r.question_json?.group && <span className="badge">Comparte texto</span>}
+                      {hasImage(r) && <span className="badge">Con imagen</span>}
+                      {(r.question_json?.hint || r.question_json?.feedback) && <span className="badge">Con ayudas</span>}
+                      <UseBadge count={uses.index.get(r.id)?.length ?? 0} />
+                      {st?.suspect && <span className="badge bad">Muchos eligen {st.suspect}: revisa la clave</span>}
+                    </span>
+                    {st && <span className="mq-stat" title={Object.entries(st.dist).map(([l, n]) => `${l}: ${n}`).join(" · ")}><span>{st.answered} {st.answered === 1 ? "respuesta" : "respuestas"} · {st.pct} % acierta</span><span className="mq-meter" aria-hidden="true"><i style={{ width: `${st.pct}%` }} /></span></span>}
+                  </div>
+                  <div className="mq-acts">
+                    {own ? <><button type="button" className="main" onClick={() => edit(r)}>Editar</button><button type="button" title="Una copia para cambiarle los números o el contexto" onClick={() => variant(r)}>Variante</button><button type="button" className="del" onClick={() => remove(r)}>Borrar</button></>
+                      : <><button type="button" className="main" onClick={() => copy(r)}>Copiar y editar</button><button type="button" onClick={() => setPreview(r.id)}>Ver</button></>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
       {pv && (
         <Dialog title="Así la ve el estudiante" wide onClose={() => setPreview(null)}>
           <div className="qb-preview">

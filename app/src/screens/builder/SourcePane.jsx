@@ -4,7 +4,7 @@ import { FileButton } from "./ui.jsx";
 
 // Left pane: the teacher's PDF or photos, one page at a time. Dragging on the page draws a box; the box's menu
 // turns it into an image (a figure, an option) or reads its text into the form, like the admin editor's crop bar.
-export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenFiles, onOpenRecent, onForget, onDetect, targets, activeName, onImage, onText, busy, setBusy, notify, pendingTarget }) {
+export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenFiles, onOpenRecent, onForget, onDetect, targets, activeName, onImage, onText, busy, setBusy, notify, pendingTarget, onHide }) {
   const wrap = useRef(null);
   const canvas = useRef(null);
   const [zoom, setZoom] = useState("fit");
@@ -101,7 +101,6 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
     return (
       <div className={drag ? "qb-source empty drag" : "qb-source empty"} ref={wrap} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={dropFiles}>
         <div className="qb-drop">
-          <span className="qb-drop-icon" aria-hidden="true">📄</span>
           <h3>Trae tu examen en PDF o en fotos</h3>
           <p className="caption">Ábrelo aquí al lado y arma cada pregunta recortando del documento: el texto se lee solo y las gráficas se recortan con fondo limpio. El archivo se queda en este computador; no se sube a ningún lado.</p>
           <FileButton className="primary" accept="application/pdf,image/*" multiple onFiles={onOpenFiles} label="Abrir PDF o fotos">Abrir PDF o fotos</FileButton>
@@ -133,8 +132,9 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
         <button type="button" className="qb-tool" aria-label="Alejar" onClick={() => zoomBy(1 / 1.25)}>−</button>
         <button type="button" className={zoom === "fit" ? "qb-tool on" : "qb-tool"} onClick={() => setZoom("fit")}>Ancho</button>
         <button type="button" className="qb-tool" aria-label="Acercar" onClick={() => zoomBy(1.25)}>+</button>
-        <button type="button" className="qb-tool" onClick={onDetect} title="Encuentra las preguntas numeradas del documento y crea una por cada una">⚡ Detectar preguntas</button>
+        <button type="button" className="qb-tool" onClick={onDetect} title="Encuentra las preguntas numeradas del documento y crea una por cada una">Detectar preguntas</button>
         <FileButton className="qb-tool" accept="application/pdf,image/*" multiple onFiles={onOpenFiles} label="Abrir otro documento">Otro…</FileButton>
+        {onHide && <button type="button" className="qb-icon" aria-label="Ocultar el documento" title="Ocultar el documento" onClick={onHide}>✕</button>}
       </div>
       <p className="qb-hint caption">{pendingTarget ? `Dibuja un recuadro sobre la imagen de ${pendingTarget.label}.` : "Arrastra sobre la página para recortar una imagen o leer un texto."} <b>{doc.name}</b></p>
       <div className="qb-pagewrap">

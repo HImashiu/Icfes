@@ -226,8 +226,9 @@ function bibliotecaSteps() {
     ] },
     { ...BETA_STEP, id: "b-beta", target: "tab-banco", owl: null, title: "Si una pregunta tiene un error", text: "Estamos en beta y muchas preguntas aún pueden tener errores de formato. Corrígela para tu colegio con «Editar» o avísanos con «Reportar un error» desde la vista de estudiante." },
     { id: "b-mias", route: { section: "biblioteca", tab: "preguntas" }, target: "tab-preguntas", title: "Mis preguntas", bullets: [
-      "Nueva pregunta con un editor tipo Word: texto, imágenes, tablas y fórmulas.",
-      "Trae preguntas de un PDF o una foto al lado: recorta y lee el texto (OCR), o «Detectar preguntas» para separarlas solas.",
+      "Nueva pregunta: escríbela en la hoja, tal como la verá el estudiante, y toca la letra correcta.",
+      "Pega preguntas desde Word o WhatsApp, una o varias a la vez: Cóndor separa enunciado, opciones y respuesta.",
+      "Abre un PDF o una foto al lado: recorta y lee el texto (OCR), o «Detectar preguntas» para separarlas solas.",
       "Copiar y editar, Borrar. Tus preguntas se usan igual que las del ICFES en cualquier actividad.",
     ] },
     { id: "b-clases", route: { section: "biblioteca", tab: "clases" }, target: "tab-clases", title: "Clases para proyectar", bullets: [
