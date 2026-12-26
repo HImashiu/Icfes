@@ -1,4 +1,4 @@
-import Icon from "../components/Icon.jsx";
+import ScreenHead from "../components/ScreenHead.jsx";
 import Mascot from "../components/Mascot.jsx";
 import { loadHistory } from "../lib/local.js";
 import { areaColor, fmtInt, fmtPct } from "../lib/brand.js";
@@ -14,14 +14,7 @@ export default function History({ onBack, onNew, onOpen, embedded = false }) {
   const rows = loadHistory();
   return (
     <section className="history">
-      {!embedded && (
-        <header className="screen-head">
-          <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
-            <Icon name="left" />
-          </button>
-          <h1>Mis simulacros</h1>
-        </header>
-      )}
+      {!embedded && <ScreenHead title="Mis simulacros" tone="lila" onBack={onBack} />}
       {rows.length === 0 ? (
         <div className="card empty-state">
           <Mascot size={72} />
@@ -32,7 +25,7 @@ export default function History({ onBack, onNew, onOpen, embedded = false }) {
         <ul className="history-list">
           {rows.map((r) => (
             <li key={r.id}>
-            <button type="button" className="card history-item" onClick={() => onOpen(r)} disabled={!r.snapshot} aria-label={`Ver resultados: ${r.title}`}>
+            <button type="button" className="card history-item" style={{ "--c": areaColor([...(r.perArea ?? [])].sort((a, b) => b.answered - a.answered)[0]?.name) }} onClick={() => onOpen(r)} disabled={!r.snapshot} aria-label={`Ver resultados: ${r.title}`}>
               <div className="history-main">
                 <div className="history-top">
                   <strong>{r.title}</strong>

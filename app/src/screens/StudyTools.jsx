@@ -189,7 +189,7 @@ export function StudyPlan({ onPracticeArea, onSimulacro, onMix, onErrors, onGoal
       </div>
       <ol className="sy-days">
         {plan.days.map((d, i) => (
-          <li key={d.date} className={`card sy-day${d.today ? " today" : ""}${d.done && d.kind !== "rest" ? " done" : ""}${d.past && !d.done ? " missed" : ""}`}>
+          <li key={d.date} className={`card sy-day${d.today ? " today" : ""}${d.done && d.kind !== "rest" ? " done" : ""}${d.past && !d.done ? " missed" : ""}${d.kind === "rest" ? " rest" : ""}`} style={{ "--c": d.area ? areaColor(d.area) : d.kind === "simulacro" ? "#C8F04A" : d.kind === "errors" ? "#FF8FBF" : "#F6F3EA" }}>
             <span className="sy-check" aria-hidden="true">{d.kind === "rest" ? "☾" : d.done ? "✓" : d.today ? "●" : ""}</span>
             <span className="sy-main">
               <b>{DAYN[i]}{d.today ? " · hoy" : ""}</b>

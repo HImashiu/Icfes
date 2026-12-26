@@ -1,3 +1,4 @@
+import ScreenHead, { PosterTabs } from "../components/ScreenHead.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -42,14 +43,10 @@ export default function Friends({ tab = "amigos", onTab, profileName, addCode = 
   const pending = (data?.incoming.length ?? 0) + (data?.invites.length ?? 0);
   return (
     <section className="fr-screen">
-      <header className="screen-head"><h1>Amigos</h1></header>
-      <div className="segmented sj-tabs" role="tablist" aria-label="Amigos y parches">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "seg active" : "seg"} onClick={() => { setOpenGroup(null); onTab?.(t.id); }}>
-            {t.label}{t.id === "amigos" && pending > 0 ? <span className="fr-dot" aria-label={`${pending} pendientes`}>{pending}</span> : null}
-          </button>
-        ))}
-      </div>
+      <ScreenHead title="Amigos" pre="con mis" tone="fucsia" happy sub="Se animan, llevan la racha juntos y nadie compite.">
+        <PosterTabs label="Amigos y parches" value={tab} onChange={(id) => { setOpenGroup(null); onTab?.(id); }}
+          tabs={TABS.map((t) => (t.id === "amigos" && pending > 0 ? { ...t, badge: pending, badgeLabel: `${pending} pendientes` } : t))} />
+      </ScreenHead>
       {error && <p className="notice error" role="alert">{error}</p>}
       {data === null ? <div className="fr-skeleton card" aria-busy="true"><Mascot size={56} idle /><span className="caption">Buscando a tus amigos…</span></div>
         : tab === "parches"

@@ -1,3 +1,4 @@
+import ScreenHead from "./components/ScreenHead.jsx";
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Home from "./screens/Home.jsx";
 import { classesFrom, studentCourses } from "./lib/student.js";
@@ -165,7 +166,7 @@ const BOOKLET_VIEWS = new Set(["setup", "custom", "test", "results", "review"]);
 function FriendsSignIn({ onLogin }) {
   return (
     <section className="fr-screen">
-      <header className="screen-head"><h1>Amigos</h1></header>
+      <ScreenHead title="Amigos" pre="con mis" tone="fucsia" happy />
       <div className="card fr-empty">
         <Mascot size={80} pose="happy" idle />
         <div>

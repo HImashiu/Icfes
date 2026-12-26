@@ -1,3 +1,4 @@
+import ScreenHead from "../components/ScreenHead.jsx";
 import { noteAuthStart } from "../lib/growth/app.js";
 import { useEffect, useRef, useState } from "react";
 import Mascot from "../components/Mascot.jsx";
@@ -72,7 +73,7 @@ export default function Login({ onBack, gate = false }) {
   if (auth.status === "needs-profile") {
     return (
       <section className="profile">
-        <header className="screen-head"><h1>Casi listo</h1></header>
+        <ScreenHead title="Casi listo" tone="lima" happy />
         <form className="card t-card assign-form" onSubmit={claim}>
           <span className="caption">Ingresaste como {auth.user?.email}. Solo falta tu nombre.</span>
           <label className="field">
@@ -126,7 +127,7 @@ export default function Login({ onBack, gate = false }) {
             </span>
           </div>
         </div>
-      ) : <header className="screen-head"><h1>Ingresar</h1></header>}
+      ) : <ScreenHead title="Ingresar" tone="lima" happy />}
       <div className="cx-gate-side">
       <div className="card login-card">
         {!gate && <Mascot size={64} />}

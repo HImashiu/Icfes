@@ -1,3 +1,4 @@
+import ScreenHead, { AreaGlyph } from "../components/ScreenHead.jsx";
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -63,12 +64,8 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
 
   return (
     <section className="setup">
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
-          <Icon name="left" />
-        </button>
-        <h1>{full ? "Simulacro" : "Practicar"}</h1>
-      </header>
+      <ScreenHead title={full ? "Simulacro" : "Practicar"} pre={full ? "un" : "vamos a"} tone={scope === "all" ? "lima" : areaColor(scope)} onBack={onBack} happy
+        sub={scope === "all" ? "Elige una prueba o mézclalas todas." : `Hoy toca ${scope}.`} />
 
       <div className="su-grid">
       <div className="su-col">
@@ -101,22 +98,15 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
       </div>
 
       <span className="label su-what">Qué practicar</span>
-      <div className="chips scope-chips" role="radiogroup" aria-label="Qué practicar">
-        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "chip on" : "chip"} onClick={() => setScope("all")}>
-          {wholeName} <span className="muted">{fmtInt(exam.questions.length)}</span>
+      <div className="su-tiles" role="radiogroup" aria-label="Qué practicar">
+        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "su-tile all on" : "su-tile all"} onClick={() => setScope("all")}>
+          <span className="glyph" aria-hidden="true">{exam.sections.length}</span>
+          <strong>{wholeName}</strong> <span className="su-n">{fmtInt(exam.questions.length)}</span>
         </button>
         {exam.sections.map((s) => (
-          <button
-            key={s.name}
-            type="button"
-            role="radio"
-            aria-checked={scope === s.name}
-            className={scope === s.name ? "chip on" : "chip"}
-            onClick={() => setScope(s.name)}
-          >
-            <span className="dot" style={{ background: areaColor(s.name) }} />
-            {s.name} <span className="muted">{fmtInt(s.questions.length)}</span>
-            {mine[s.name] && <span className="su-mine">{mine[s.name].pct} %</span>}
+          <button key={s.name} type="button" role="radio" aria-checked={scope === s.name} className={scope === s.name ? "su-tile on" : "su-tile"} style={{ "--c": areaColor(s.name) }} onClick={() => setScope(s.name)}>
+            <AreaGlyph area={s.name} />
+            <strong>{s.name}</strong> <span className="su-n">{fmtInt(s.questions.length)}{mine[s.name] && <> · {mine[s.name].pct} %</>}</span>
           </button>
         ))}
       </div>
@@ -181,7 +171,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
       </div>
       </div>
       <aside className="su-col">
-        <div className="card su-summary">
+        <div className="card su-summary" style={{ "--c": scope === "all" ? "#C8F04A" : areaColor(scope) }}>
           <span className="label">Lo que vas a hacer</span>
           <strong className="su-title">{scope === "all" ? wholeName : scope}</strong>
           {!spent && <div className="su-facts">

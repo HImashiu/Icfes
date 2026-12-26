@@ -1,3 +1,4 @@
+import ScreenHead, { PosterTabs } from "../components/ScreenHead.jsx";
 import { useState } from "react";
 import QuestionView, { textPaneKind } from "../components/QuestionView.jsx";
 import TextDock from "../components/TextDock.jsx";
@@ -68,27 +69,10 @@ export default function Review({ questions, attempt, answerKey, keyStatus, notes
 
   return (
     <section className="review">
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver al resultado">
-          <Icon name="left" />
-        </button>
-        <h1>Revisión</h1>
-      </header>
-
-      <div className="segmented" role="tablist" aria-label="Filtro">
-        {[["all", "Todas"], ["wrong", "Errores"], ["flagged", "Marcadas"]].map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={filter === id}
-            className={filter === id ? "seg active" : "seg"}
-            onClick={() => { setFilter(id); setIndex(0); }}
-          >
-            {label} <span className="muted">{counts[id]}</span>
-          </button>
-        ))}
-      </div>
+      <ScreenHead title="Revisión" pre="a la" tone={q ? areaColor(q.section) : "menta"} onBack={onBack} backLabel="Volver al resultado">
+        <PosterTabs label="Filtro" value={filter} onChange={(id) => { setFilter(id); setIndex(0); }}
+          tabs={[["all", "Todas"], ["wrong", "Errores"], ["flagged", "Marcadas"]].map(([id, label]) => ({ id, label, note: counts[id] }))} />
+      </ScreenHead>
 
       <div className="rv-body">
       <ol className="rv-list" aria-label="Preguntas">

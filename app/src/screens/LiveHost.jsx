@@ -550,7 +550,7 @@ export function LiveSection({ api, courses, exams, fetchExam, guard, AssignBuild
   }
   return (
     <>
-      <header className="t-head">
+      <header className="t-head same">
         <div><h1>En vivo</h1><span className="caption">Juego en clase con preguntas ICFES: los estudiantes responden desde el celular. Tres modos, pausa, volver a preguntar después de discutir e informe al final.</span></div>
         <button type="button" className="primary" onClick={() => setCreating(true)}><Icon name="plus" size={18} />Nueva sala</button>
       </header>

@@ -92,3 +92,23 @@ export function crumbs(route, { activityTitle } = {}) {
   if (r.tab && TABS[r.section].length > 1 && r.tab !== TABS[r.section][0][0]) out.push({ label: tabLabel(r.section, r.tab) });
   return out;
 }
+
+// The poster on top of each section: its colour and its words. Hoy and one activity bring their own heading.
+const NEW_TONE = { tarea: "lima", practica: "menta", quiz: "cielo", simulacro: "sol", papel: "rosa" };
+export function posterOf(route) {
+  const { section, tab, preset } = normalize(route);
+  if (section === "actividades" && tab === "nueva") {
+    const p = PRESETS[preset];
+    return { tone: NEW_TONE[preset] ?? "lima", pre: p?.kind === "exam" || preset === "quiz" ? "un nuevo" : "una nueva", title: p?.label ?? "Actividad", sub: "Elige las preguntas, los cursos y las fechas." };
+  }
+  if (section === "actividades") return tab === "vivo"
+    ? { tone: "fucsia", pre: "juego", title: "En vivo", sub: "Tú proyectas, ellos responden desde el celular." }
+    : { tone: "sol", pre: "mis", title: "Actividades", sub: "Lo que asignaste, quién entregó y cómo les fue." };
+  return {
+    estudiantes: { tone: "cielo", pre: "mis", title: "Estudiantes", sub: "Quién va bien, quién necesita ayuda y por qué." },
+    resultados: { tone: "menta", pre: "los", title: "Resultados", sub: "Qué dicen las respuestas, por curso, área y pregunta." },
+    biblioteca: { tone: "lila", pre: "la", title: "Biblioteca", sub: "Preguntas del ICFES, las tuyas y clases para proyectar." },
+    colegio: { tone: "lima", pre: "mi", title: "Colegio", sub: "Cursos, docentes, permisos y calificación." },
+    cuenta: { tone: "lila", pre: "mi", title: "Cuenta", sub: null },
+  }[section] ?? null;
+}

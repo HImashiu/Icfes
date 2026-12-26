@@ -1,3 +1,4 @@
+import ScreenHead from "../components/ScreenHead.jsx";
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
 import { demoEnabled } from "../demo/mode.js";
@@ -9,8 +10,9 @@ import { fmtInt } from "../lib/brand.js";
 import { loadHistory } from "../lib/local.js";
 import { practiceInsights, studentSubjects } from "../lib/student.js";
 import { DateField, Select } from "../components/Controls.jsx";
-import { DAILY_GOALS, TARGETS, daysUntil, loadGoal, saveGoal } from "../lib/goal.js";
+import { DAILY_GOALS, EXAM_DATES, TARGETS, daysUntil, loadGoal, saveGoal } from "../lib/goal.js";
 
+const dayMonth = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long" });
 
 // Perfil: who you are, your goal (exam date, daily XP, target score), your subjects with their teachers, then
 // settings: theme, sounds, account, error reports and the teacher view. The analysis lives in Progreso.
@@ -28,23 +30,24 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
 
   return (
     <section className="profile sp">
-      <header className="screen-head"><h1>Perfil</h1></header>
+      <ScreenHead title="Perfil" pre="mi" tone="lila" owl={false} />
 
       <div className="sp-grid">
         <div className="sp-col">
-          <div className="card profile-card sp-me">
-            <div className="avatar big" aria-hidden="true">{name[0]}</div>
-            <div className="profile-name">
+          <article className="carne" aria-label="Mi carné">
+            <header><span>Carné de estudiante</span><span>Saber 11{goal.examDate ? ` · ${goal.examDate.slice(0, 4)}` : ""}</span></header>
+            <span className="carne-photo" aria-hidden="true"><Mascot size={104} pose="happy" /></span>
+            <div className="carne-who">
               <strong>{name}</strong>
               <span className="caption">{auth.status === "ready" ? `${course ? `Curso ${course} · ` : ""}${auth.profile.email}` : "Sin cuenta · tu avance queda en este dispositivo"}</span>
             </div>
-            <div className="sp-kpis">
-              <span><b className="flame-text">{ins.streak}</b><span className="caption">días de racha</span></span>
-              <span><b className="accent-text">{fmtInt(ins.xp)}</b><span className="caption">XP</span></span>
-              <span><b>{ins.sessions}</b><span className="caption">intentos</span></span>
-              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? "—" : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "aciertos: faltan datos" : "aciertos en primer intento"}</span></span>
+            <div className="carne-kpis">
+              <span><b>{ins.streak}</b> días de racha</span>
+              <span><b>{fmtInt(ins.xp)}</b> XP</span>
+              <span><b>{ins.sessions}</b> intentos</span>
+              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? "—" : `${ins.pct} %`}</b> {ins.pct == null ? "aciertos: faltan datos" : "aciertos en primer intento"}</span>
             </div>
-          </div>
+          </article>
 
           <div className="card sp-card">
             <div className="section-head"><span className="label">Mi meta</span><span className="caption">Solo la ves tú</span></div>
@@ -62,6 +65,11 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
                   {[...new Set([...TARGETS, goal.target])].sort((a, b) => a - b).map((g) => <option key={g} value={String(g)}>{g} de 500</option>)}
                 </Select>
               </label>
+            </div>
+            <div className="sp-cal"><span className="caption">Fechas del ICFES para 2027:</span>
+              {[["B", "Calendario B"], ["A", "Calendario A"]].filter(([k]) => (daysUntil(EXAM_DATES[k]) ?? -1) >= 0).map(([k, l]) => (
+                <button key={k} type="button" aria-pressed={goal.examDate === EXAM_DATES[k]} className={goal.examDate === EXAM_DATES[k] ? "chip on" : "chip"} onClick={() => setGoal({ examDate: EXAM_DATES[k] })}>{l} · {dayMonth(EXAM_DATES[k])}</button>
+              ))}
             </div>
             {left != null && left >= 0 && <span className="caption">{left === 0 ? "Hoy es tu examen. ¡Tú puedes!" : `Faltan ${left} ${left === 1 ? "día" : "días"}. Con ${goal.dailyXp} XP al día llegas con ${Math.round((left * goal.dailyXp) / 10)} preguntas más practicadas.`}</span>}
           </div>

@@ -150,7 +150,7 @@ export default function Students({ api, profile, courses, assignments, guard, se
 
   return (
     <>
-      <header className="t-head" ref={listTop}>
+      <header className="t-head same" ref={listTop}>
         <div>
           <h1>Estudiantes</h1>
           <span className="caption">{roster.length} {roster.length === 1 ? "estudiante" : "estudiantes"} en {courses.length} {courses.length === 1 ? "espacio" : "espacios"}. Busca, filtra y abre a cualquiera para ver todo su trabajo.</span>

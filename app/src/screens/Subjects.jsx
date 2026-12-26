@@ -1,3 +1,4 @@
+import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
 import MonthCalendar from "../components/MonthCalendar.jsx";
 import Icon from "../components/Icon.jsx";
@@ -35,7 +36,7 @@ export default function Subjects({ condor = null, onGoal, announcements = [], in
   if (!assigned) {
     return (
       <section className="subjects">
-        <header className="screen-head"><h1>Materias</h1></header>
+        <ScreenHead title="Materias" pre="mis" tone="cielo" />
         <div className="card sh-allclear">
           <Mascot size={64} />
           <div><strong>Tus materias aparecen al iniciar sesión</strong><span className="caption">Con tu cuenta ves cada materia, tu práctica por área y, si un docente te agrega a su clase, sus tareas y tus notas.</span></div>
@@ -53,14 +54,13 @@ export default function Subjects({ condor = null, onGoal, announcements = [], in
 
   return (
     <section className="subjects">
-      <header className="screen-head">
-        <h1>Materias</h1>
-        {course && <span className="sj-course">Curso {course}</span>}
-      </header>
-      {hasClass && <div className="segmented sj-tabs" role="tablist" aria-label="Materias o tareas">
-        <button type="button" role="tab" aria-selected={tab !== "tareas"} className={tab !== "tareas" ? "seg active" : "seg"} onClick={() => onTab("materias")}>Mis materias <span className="muted">{subjects.length}</span></button>
-        <button type="button" role="tab" aria-selected={tab === "tareas"} className={tab === "tareas" ? "seg active" : "seg"} onClick={() => onTab("tareas")}>Tareas <span className="muted">{tasks.filter((t) => t.status === "pending").length} pendientes</span></button>
-      </div>}
+      <ScreenHead title="Materias" pre="mis" tone={hasClass && tab === "tareas" ? "rosa" : "cielo"} happy={hasClass && !tasks.some((t) => t.status === "pending")}
+        sub={course ? `Curso ${course}` : null}>
+        {hasClass && <PosterTabs label="Materias o tareas" value={tab === "tareas" ? "tareas" : "materias"} onChange={onTab} tabs={[
+          { id: "materias", label: "Mis materias", note: subjects.length },
+          { id: "tareas", label: "Tareas", note: `${tasks.filter((t) => t.status === "pending").length} pendientes` },
+        ]} />}
+      </ScreenHead>
       {hasClass && tab === "tareas"
         ? <TaskList calendar={[
           ...events.map((e) => ({ ...e, onClick: () => { const a = assigned.assignments.find((x) => x.id === e.id); if (a) onStartAssigned(a); } })),
@@ -87,7 +87,7 @@ function SubjectGrid({ subjects, tasks, course, independent, hasClass, ins, now,
         const mine = s.area ? practice[s.area] : null;
         return (
           <button key={s.id} type="button" className="card sj-card" style={{ "--c": s.color }} onClick={() => onOpenSubject(s.id)}>
-            <span className="sj-band" aria-hidden="true" />
+            <AreaGlyph area={s.area} />
             <span className="sj-head">
               <strong>{s.name}</strong>
               <span className="sj-avg"><b>{s.last == null ? "—" : `${s.last} %`}</b><span className="caption">última actividad</span></span>
@@ -154,8 +154,8 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
       <div className="tk-grid"><div className="tk-list">
       {groups.length === 0 && <div className="card"><span className="caption">No hay tareas con ese filtro.</span></div>}
       {groups.map(([g, list]) => (
-        <div key={g} className="card sh-card">
-          <div className="section-head"><span className="label">{GROUP_TITLE[g]}</span><span className="caption">{list.length}</span></div>
+        <div key={g} className="tk-group">
+          <div className="tk-title"><span>{GROUP_TITLE[g]}</span><b>{list.length}</b></div>
           {list.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}
         </div>
       ))}
@@ -208,24 +208,15 @@ function SubjectPage({ independent, announcements, subject: s, tasks, ins, now, 
   const scored = done.filter((t) => t.pct != null).reverse();
   return (
     <section className="subjects sp-page" style={{ "--c": s.color }}>
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver a materias"><Icon name="left" /></button>
-        <h1>{s.name}</h1>
-      </header>
-
-      <div className="card sjp-hero">
-        <span className="sjp-band" aria-hidden="true" />
-        <div className="sjp-who">
-          <span className="sj-avatar big" aria-hidden="true">{s.teacher ? initials(s.teacher.split(",")[0]) : "?"}</span>
-          <span><span className="caption">{s.teacher || s.courseTeacher ? "Docente" : s.total ? "Sin clase propia" : "Tu práctica"}{s.group ? ` · ${s.group}` : ""}</span><strong>{teacherLabel(s, { independent })}</strong></span>
+      <ScreenHead title={s.name} tone={s.color} onBack={onBack} backLabel="Volver a materias" owl={false} glyph={<AreaGlyph area={s.area} className="ph-glyph" />}
+        sub={<>{s.teacher || s.courseTeacher ? "Docente: " : s.total ? "" : "Tu práctica: "}<b>{teacherLabel(s, { independent })}</b>{s.group ? ` · ${s.group}` : ""}</>}>
+        <div className="ph-facts">
+          <span><b>{s.last == null ? "—" : `${s.last} %`}</b> última actividad</span>
+          <span><b>{s.done}/{s.total}</b> entregadas</span>
+          <span><b>{area?.enough ? `${area.pct} %` : "—"}</b> {s.area ? "tu práctica" : "práctica"}</span>
         </div>
-        <div className="sjp-kpis">
-          <span><b>{s.last == null ? "—" : `${s.last} %`}</b><span className="caption">última actividad</span></span>
-          <span><b>{s.done}/{s.total}</b><span className="caption">entregadas</span></span>
-          <span><b>{area?.enough ? `${area.pct} %` : "—"}</b><span className="caption">{s.area ? "tu práctica" : "práctica"}</span></span>
-        </div>
-        {s.area && <button type="button" className="primary" onClick={() => onPracticeArea(s.area)}>Practicar {areaShort(s.area)}</button>}
-      </div>
+        {s.area && <button type="button" className="primary ph-go" onClick={() => onPracticeArea(s.area)}>Practicar {areaShort(s.area)}</button>}
+      </ScreenHead>
 
       <div className="sh-grid">
         <div className="sh-col">

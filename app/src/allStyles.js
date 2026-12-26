@@ -20,3 +20,4 @@ import "../site/lamina.css"; // shared with the landing
 import "./screens/album.css";
 import "./styles.css";
 import "./cx.css";
+import "./screens/poster.css";

@@ -1,3 +1,4 @@
+import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useMemo } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -18,6 +19,9 @@ const ago = (t) => {
 };
 const TABS = [{ id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan" }, { id: "errores", label: "Errores" }, { id: "logros", label: "Álbum" }, { id: "historial", label: "Historial" }];
 
+const TONE_OF = { resumen: "menta", plan: "cielo", errores: "fucsia", logros: "sol", historial: "lila" };
+const SUB_OF = { resumen: "Te comparas contigo, nunca con tus compañeros.", plan: "Qué practicar cada día, según tu fecha.", errores: "Los que fallaste, para que no vuelvan.", logros: "Láminas que te ganas practicando.", historial: "Todo lo que has hecho aquí." };
+
 // Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
 // Always against the student's own past, never against classmates.
 export default function Progress({ tab = "resumen", onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal }) {
@@ -33,14 +37,9 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
 
   return (
     <section className="progress-screen">
-      <header className="screen-head"><h1>Progreso</h1></header>
-      <div className="segmented sj-tabs" role="tablist" aria-label="Secciones de progreso">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={tab === t.id ? "seg active" : "seg"} onClick={() => onTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <ScreenHead title="Progreso" pre="mi" tone={TONE_OF[tab] ?? "menta"} happy={tab === "logros"} sub={SUB_OF[tab]}>
+        <PosterTabs label="Secciones de progreso" value={tab} onChange={onTab} tabs={TABS} />
+      </ScreenHead>
       {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
       {tab === "historial" && <History embedded onNew={onNew} onOpen={onOpen} />}
       {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} />}
@@ -101,8 +100,8 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
           <div className="sp-table" role="table" aria-label="Análisis por área">
             <div className="sp-row head" role="row"><span role="columnheader">Área</span><span role="columnheader">Aciertos</span><span role="columnheader">Cambio</span><span role="columnheader">Últimos</span><span role="columnheader">Practicaste</span></div>
             {[...ins.areas].reverse().map((a) => (
-              <button key={a.name} type="button" className="sp-row" role="row" onClick={() => onPracticeArea(a.name)}>
-                <span role="cell"><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>
+              <button key={a.name} type="button" className={a.enough ? "sp-row" : "sp-row wait"} style={{ "--c": a.color, "--p": `${a.enough ? a.pct : (100 * a.answered) / MIN_AREA_ANSWERS}%` }} role="row" onClick={() => onPracticeArea(a.name)}>
+                <span role="cell" className="sp-name"><AreaGlyph area={a.name} />{areaShort(a.name)}</span>
                 {a.enough
                   ? <span role="cell" className="sp-pct"><span className="td-track"><span style={{ width: `${a.pct}%`, background: a.color }} /></span><b>{a.pct} %</b></span>
                   : <span role="cell" className="sp-pct sp-wait" title={`Faltan datos: ${a.answered} de ${MIN_AREA_ANSWERS} preguntas nuevas`}><span className="td-track"><span style={{ width: `${(100 * a.answered) / MIN_AREA_ANSWERS}%` }} /></span><span className="caption">{a.answered}/{MIN_AREA_ANSWERS}</span></span>}

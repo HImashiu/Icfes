@@ -1,4 +1,4 @@
-import Icon from "../components/Icon.jsx";
+import ScreenHead from "../components/ScreenHead.jsx";
 import Mascot from "../components/Mascot.jsx";
 import { loadReports } from "../lib/local.js";
 
@@ -7,12 +7,7 @@ export default function Reports({ onBack, onPractice, onOpen }) {
   const reports = loadReports().slice().reverse();
   return (
     <section className="reports">
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
-          <Icon name="left" />
-        </button>
-        <h1>Mis reportes</h1>
-      </header>
+      <ScreenHead title="Mis reportes" tone="fucsia" onBack={onBack} />
       {reports.length === 0 ? (
         <div className="card empty-state">
           <Mascot size={72} />

@@ -1,3 +1,4 @@
+import ScreenHead, { TONES } from "../components/ScreenHead.jsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../components/Logo.jsx";
 import Wordmark from "../components/Wordmark.jsx";
@@ -43,7 +44,7 @@ import { createAlertStore } from "../lib/alertStore.js";
 import { DEFAULT_SETTINGS, questionItems } from "../lib/lesson.js";
 import { GRADES, SUBJECTS, gradeLabel, spaceName } from "../lib/spaces.js";
 import { Select } from "../components/Controls.jsx";
-import { ADMIN_NAV, HIDDEN_TABS, NAV, PRESETS, TABS, crumbs, navSection, normalize, parseRoute, routeHash } from "../lib/teacherRoutes.js";
+import { ADMIN_NAV, HIDDEN_TABS, NAV, PRESETS, TABS, crumbs, navSection, normalize, parseRoute, posterOf, routeHash } from "../lib/teacherRoutes.js";
 import { schoolGrades } from "../lib/colegio.js";
 import { areaOf, areaShort, buildContexts, contextColor, contextCourseIds, contextLabel, groupOf, scopeApi, validContext } from "../lib/teaching.js";
 import { assignmentReceipt, loadReceipts, markSeen, reinforcementReceipt, rosterReceipt, saveReceipt, scanReceipt } from "../lib/receipts.js";
@@ -244,9 +245,12 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
   const trail = crumbs(r, { activityTitle: activity?.title });
   const current = navSection(r);
   const tabs = r.section === "actividad" ? [] : (TABS[r.section] ?? []).filter(([id]) => !HIDDEN_TABS.has(id));
+  const poster = posterOf(r);
+  // The whole panel takes the colour of the section (an activity, that of its subject).
+  const tone = r.section === "actividad" ? (activityCourse && areaOf(activityCourse) ? areaColor(areaOf(activityCourse)) : "#C8F04A") : TONES[poster?.tone] ?? "#C8F04A";
 
   return (
-    <div className={rail ? "teacher tl rail" : "teacher tl"} style={{ "--ctx": tint }}>
+    <div className={rail ? "teacher tl rail" : "teacher tl"} style={{ "--ctx": tint, "--tone": tone }}>
       <aside className="t-side" aria-label="Navegación docente">
         <div className="t-side-top">
           <span className="t-brand"><strong className="t-logo"><Logo size={30} /> <span><Wordmark height={20} /></span></strong><BetaPill className="t-beta" /></span>
@@ -332,14 +336,17 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
         {r.section === "actividad" && activity && (
           <button type="button" className="tl-back" onClick={() => go({ section: "actividades" })}><Icon name="left" size={16} strokeWidth={3} /> Actividades</button>
         )}
-        {tabs.length > 1 && (
-          <div className="seg-tabs tl-tabs" role="tablist" aria-label="Pestañas">
-            {tabs.map(([id, label, short]) => (
-              <button key={id} type="button" role="tab" data-tour={`tab-${id}`} aria-label={short ? label : undefined} aria-selected={r.tab === id} className={r.tab === id ? "on" : ""} onClick={() => go({ section: r.section, tab: id })}>
-                {short ? <><span className="tab-long">{label}</span><span className="tab-short" aria-hidden="true">{short}</span></> : label}
-              </button>
-            ))}
-          </div>
+        {!poster && <span className="ph-wash" aria-hidden="true" />}
+        {poster && (
+          <ScreenHead teacher tone={poster.tone} pre={poster.pre} title={poster.title} sub={poster.sub}>
+            {tabs.length > 1 && (
+              <div className="ph-tabs tl-tabs" role="tablist" aria-label="Pestañas">
+                {tabs.map(([id, label, short]) => (
+                  <button key={id} type="button" role="tab" data-tour={`tab-${id}`} aria-label={short ? label : undefined} aria-selected={r.tab === id} className={r.tab === id ? "ph-tab on" : "ph-tab"} onClick={() => go({ section: r.section, tab: id })}>{label}</button>
+                ))}
+              </div>
+            )}
+          </ScreenHead>
         )}
         {error && <p className="notice error" role="alert">{error}</p>}
         {(() => {

@@ -466,7 +466,8 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
     });
 
   return (
-    <div className={verdict ? "test has-verdict" : "test"}>
+    <div className={verdict ? "test has-verdict" : "test"} style={{ "--c": areaColor(area) }}>
+      <span className="test-wash" aria-hidden="true" />
       {attempt.proctor && <p className="proctor-note" role="note"><Icon name="shield" size={16} /> Este examen está monitoreado: tu docente ve cuándo sales de la pestaña.</p>}
       <header className="test-top" ref={topRef} data-tour="t-top">
         <div className="test-row">

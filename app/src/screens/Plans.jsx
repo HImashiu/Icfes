@@ -1,3 +1,4 @@
+import ScreenHead from "../components/ScreenHead.jsx";
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -40,10 +41,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
 
   return (
     <section className="plans">
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver"><Icon name="left" /></button>
-        <h1>Planes</h1>
-      </header>
+      <ScreenHead title="Planes" pre="los" tone="sol" onBack={onBack} sub="Practicar es gratis. Aquí está lo que viene." />
       <div className="pl-grid">
         {PLANS.map((p) => {
           const price = priceOf(p);

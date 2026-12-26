@@ -1,3 +1,4 @@
+import ScreenHead from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import { areaColor } from "../lib/brand.js";
@@ -39,11 +40,7 @@ export default function CustomPractice({ bundle, slug, onStart, onBack, preset =
 
   return (
     <section className="setup cp">
-      <header className="screen-head">
-        <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver"><Icon name="left" /></button>
-        <h1>Práctica a medida</h1>
-      </header>
-      <p className="caption">Elige qué quieres practicar; las preguntas que comparten un texto salen juntas.</p>
+      <ScreenHead title="Práctica a medida" tone="lila" onBack={onBack} sub="Elige qué quieres practicar; las preguntas que comparten un texto salen juntas." />
 
       <div className="card cp-block">
         <span className="label">Áreas</span>
