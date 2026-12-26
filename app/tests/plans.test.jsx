@@ -1,0 +1,72 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import Plans from "../src/screens/Plans.jsx";
+import Setup from "../src/screens/Setup.jsx";
+import { PLANS, PRICES, isAllowed, planById, priceOf } from "../src/lib/plans.js";
+import { plansHtml } from "../scripts/plans-html.mjs";
+
+beforeEach(() => window.localStorage.clear());
+afterEach(() => cleanup());
+
+describe("plans", () => {
+  it("never sells ICFES questions, simulacros or answers", () => {
+    expect(PLANS.every(isAllowed)).toBe(true);
+    expect(isAllowed({ paid: true, items: ["Preguntas sin límite"] })).toBe(false);
+  });
+  it("shows no number for a paid plan until prices are published", () => {
+    expect(PRICES.published).toBe(false);
+    for (const p of PLANS.filter((x) => x.paid)) expect(priceOf(p).main).not.toMatch(/\d/);
+    expect(plansHtml()).not.toMatch(/\$\s?\d/);
+    expect(priceOf(planById("plus"), { ...PRICES, published: true }).main).toMatch(/^\$39[.,]900$/);
+  });
+  it("the landing gets one ticket per plan", () => {
+    expect(plansHtml().match(/<article/g)).toHaveLength(PLANS.length);
+  });
+});
+
+describe("reserving Plus", () => {
+  const fill = () => {
+    fireEvent.click(screen.getByRole("radio", { name: "$40.000" }));
+    fireEvent.change(screen.getByLabelText("Tu correo"), { target: { value: "ana@correo.com" } });
+  };
+  it("needs permission to write, then saves the email with the fair price", async () => {
+    const save = vi.fn().mockResolvedValue("ok");
+    render(<Plans onBack={() => {}} save={save} />);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/casilla/);
+    expect(save).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    await screen.findByText("¡Reservado!");
+    expect(save).toHaveBeenCalledWith("save_lead", expect.objectContaining({ p_email: "ana@correo.com", p_kind: "plan", p_consent: true, p_payload: { plan: "plus", precio_justo: 40000 } }));
+  });
+  it("says so when it could not be saved", async () => {
+    render(<Plans email="ana@correo.com" onBack={() => {}} save={vi.fn().mockRejectedValue(new Error("x"))} />);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/No pudimos/));
+    expect(screen.queryByText("¡Reservado!")).toBeNull();
+  });
+});
+
+describe("Practicar", () => {
+  const exam = { questions: [{ key: "a", section: "Matemáticas" }, { key: "b", section: "Lectura crítica" }], sections: [{ name: "Matemáticas", questions: [{ key: "a", section: "Matemáticas" }] }, { name: "Lectura crítica", questions: [{ key: "b", section: "Lectura crítica" }] }] };
+  const show = (over) => render(<Setup exam={exam} slug="S11-A_1ra" exams={[]} onStart={() => {}} onBack={() => {}} onPickExam={() => {}} {...over} />);
+  it("with today's questions used up, offers what is still open instead of a dead button", () => {
+    const onRepechaje = vi.fn();
+    show({ quota: { used: 40, limit: 40, remaining: 0 }, pendingKeys: ["a", "b"], onRepechaje });
+    expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Repasar 2 errores" }));
+    expect(onRepechaje).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro completo" }));
+    expect(screen.getByRole("heading", { name: "Simulacro" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Empezar · 2 preguntas" })).toBeTruthy();
+  });
+  it("starts a normal practice within the allowance", () => {
+    const onStart = vi.fn();
+    show({ quota: { used: 0, limit: 40, remaining: 40 }, onStart });
+    fireEvent.click(screen.getByRole("button", { name: /^Empezar/ }));
+    expect(onStart).toHaveBeenCalledWith("all", "practice", expect.any(Array));
+  });
+});

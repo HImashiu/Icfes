@@ -72,7 +72,9 @@ const verification = env.GOOGLE_SITE_VERIFICATION
   : "";
 
 const TEXT = /\.(html|css|js|txt|xml)$/;
+const { plansHtml } = await import(pathToFileURL(join(here, "plans-html.mjs")).href);
 const fill = (text) => fillOwls(text)
+  .replace("<!--PLANES-->", () => plansHtml())
   .replaceAll("__SUPABASE_URL__", supabaseUrl)
   .replaceAll("__SUPABASE_ANON_KEY__", supabaseKey)
   .replaceAll("__SITE_URL__", siteUrl)

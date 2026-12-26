@@ -265,18 +265,40 @@
 .panel .form { background: var(--ink); border-color: var(--ink); }
 .panel .school-shot { grid-area: auto; position: static; }
 
-/* 9 · Price ticket with scalloped edges */
+/* 9 · Plans: three tickets side by side (free on cream, Plus on lime, schools on owl green) and the Plus list. */
 .price-sec { padding: 60px 0 110px; }
-.price-grid { display: grid; gap: 40px; align-items: center; }
-@media (min-width: 960px) { .price-grid { grid-template-columns: 1fr 1fr; gap: 64px; } }
-.ticket { --r: 12px; padding: calc(2 * var(--r)); background: var(--g2); -webkit-mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round; mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round; rotate: -1.5deg; transform: perspective(900px) rotateX(calc(var(--ty, 0deg) * 0.5)) rotateY(calc(var(--tx, 0deg) * 0.5)); transition: rotate 0.6s var(--ease), transform 0.35s ease-out, opacity 0.6s ease-out; }
-.ticket:hover { rotate: 0deg; }
-.ticket-in { padding: 18px 14px 6px; color: #F2F5EF; }
-.ticket-kicker { font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 14px; opacity: 0.8; }
-.ticket-price { font: 800 clamp(64px, 9vw, 104px)/0.9 var(--display); text-transform: uppercase; letter-spacing: -0.04em; margin: 8px 0 22px; color: var(--accent); }
-.checks-sm li { color: #F2F5EF !important; }
-.checks-sm { margin-bottom: 22px; }
-.ticket .form input { background: var(--ink); border-color: transparent; }
+.plans-head { display: grid; gap: 14px; margin-bottom: 40px; }
+.plans-head .sub { max-width: 52ch; margin: 0; }
+.plans { display: grid; gap: 22px; align-items: stretch; }
+@media (min-width: 900px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.plan { --r: 11px; display: flex; flex-direction: column; gap: 8px; padding: 34px 30px 32px; color: var(--ink); background: var(--cream);
+  -webkit-mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round;
+  mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round; }
+.plan-plus { background: var(--accent); }
+.plan-colegio { background: #1E4421; color: #F2F5EF; }
+.plan-state { align-self: flex-start; padding: 5px 12px; border-radius: 999px; font: 800 13px/1.2 var(--ui); background: var(--ink); color: #F2F5EF; }
+.plan-colegio .plan-state { background: var(--accent); color: var(--ink); }
+.plan h3 { margin: 8px 0 0; font: 800 clamp(30px, 3vw, 40px)/0.96 var(--display); text-transform: uppercase; letter-spacing: -0.018em; color: inherit; }
+.plan p { margin: 0; color: inherit; }
+.plan-who { font-size: 16px; }
+.plan-price { display: grid; gap: 4px; padding: 12px 0 4px; }
+.plan-price b { font: 800 clamp(32px, 2.9vw, 42px)/1 var(--display); letter-spacing: -0.03em; }
+.plan-price span { font-weight: 600; font-size: 15px; }
+.plan ul { list-style: none; margin: 6px 0 0; padding: 18px 0 6px; border-top: 3px dashed color-mix(in srgb, currentColor 28%, transparent); display: grid; gap: 11px; font-weight: 600; font-size: 16px; line-height: 1.35; }
+.plan li { position: relative; padding-left: 26px; }
+.plan li::before { content: ""; position: absolute; left: 2px; top: 0.22em; width: 13px; height: 7px; border: solid currentColor; border-width: 0 0 3.5px 3.5px; transform: rotate(-48deg); }
+.plan-note { font-size: 14.5px; line-height: 1.4; padding-bottom: 6px; }
+.plan .btn { margin-top: auto; width: 100%; min-height: 54px; border-radius: 16px; font: 800 16px/1 var(--ui); justify-content: center; }
+.plan .btn-primary { box-shadow: 0 0 0 2px var(--ink), 0 5px 0 2px var(--ink); }
+@media (min-width: 900px) { .plan-price { min-height: 88px; align-content: start; } }
+.btn.btn-ink { background: var(--ink); color: var(--accent); }
+.btn.btn-cream { background: var(--cream); color: var(--ink); }
+.plus-list { margin-top: 30px; display: grid; gap: 12px; align-items: center; scroll-margin-top: 120px; }
+.plus-list > div { display: grid; gap: 4px; }
+.plus-list strong { font: 800 20px/1.15 var(--display); }
+.plus-list > div span { color: var(--text-2); }
+.plus-list .form-msg { margin: 0; }
+@media (min-width: 900px) { .plus-list { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; } .plus-list .form-msg { grid-column: 1 / -1; } }
 
 /* 10 · FAQ */
 .faq-sec { padding: 96px 0 0; }

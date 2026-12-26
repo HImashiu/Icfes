@@ -183,7 +183,7 @@ export function StudyPlan({ onPracticeArea, onSimulacro, onMix, onErrors, onGoal
         <span className="label">{plan.label}</span>
         <strong className="sy-big">{left == null ? "Sin fecha de examen" : left <= 0 ? "¡Es hoy!" : `Faltan ${left} días`}</strong>
         <span className="caption">{plan.help}</span>
-        <div className="progress thin" aria-label={`${plan.done} de ${plan.due} días cumplidos`}><span style={{ width: `${plan.due ? (plan.done / plan.due) * 100 : 0}%` }} /></div>
+        <div className="progress thin" role="img" aria-label={`${plan.done} de ${plan.due} días cumplidos`}><span style={{ width: `${plan.due ? (plan.done / plan.due) * 100 : 0}%` }} /></div>
         <span className="caption">{plan.due ? `Llevas ${plan.done} de ${plan.due} días cumplidos esta semana` : "La semana empieza hoy"} · unas {plan.perDay} preguntas al día según tu meta de XP.</span>
         {(left == null || !goal.examDate) && <button type="button" className="secondary" onClick={onGoal}>Poner la fecha de mi examen</button>}
       </div>

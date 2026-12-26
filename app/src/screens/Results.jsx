@@ -1,6 +1,6 @@
 import { isFullSession, nextSession, simulacros } from "../lib/simulacro.js";
 import { gradeAttempt, isAdjusted, itemFromAttempt } from "../lib/grading.js";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import CountUp from "../components/CountUp.jsx";
 import Saber11Report from "../components/Saber11Report.jsx";
 import { MIN_ACTIVITY_ITEMS, activityEstimate } from "../lib/saber11.js";
@@ -15,10 +15,14 @@ import { areaColor, fmtInt, fmtPct } from "../lib/brand.js";
 import { fmtSec, timeSummary } from "../lib/timing.js";
 import { missedKeys, rightKeys } from "../lib/repechaje.js";
 import { shareResultCard } from "../lib/shareCard.js";
+import { myReferralCode } from "../lib/growth/app.js";
+import { track } from "../lib/growth/events.js";
 
 // Students bring their classmates: a WhatsApp message with the site (and their own simulacro score, if any).
-const shareLink = (global) => {
-  const url = `${typeof window !== "undefined" ? window.location.origin : "https://condoricfes.com"}/?fuente=wa-resultado`;
+// Signed in, the link carries the invitation code, so both friends get their extra questions.
+const shareLink = (global, code) => {
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://condoricfes.com";
+  const url = `${origin}/?${code ? `ref=${encodeURIComponent(code)}&` : ""}fuente=wa-resultado`;
   const lead = global != null ? `Saqué ${Math.round(global)}/500 en un simulacro del ICFES con preguntas reales.` : "Estoy practicando para el ICFES con preguntas reales de exámenes anteriores.";
   return `https://wa.me/?text=${encodeURIComponent(`${lead} Tiene puntaje de 0 a 500 y corrección al instante: ${url}`)}`;
 };
@@ -26,13 +30,19 @@ const shareLink = (global) => {
 // Resultados: celebrating mascot, three stats, per-area bars, the preliminary-key notice and the next steps.
 // Phone: each area folds to one line; the areas with errors start open. Desktop shows every area.
 // The title follows the score, so 1 of 25 is not "¡Buen trabajo!".
-function headline(pct, answered) {
+// Under FEW answers a percentage says little ("1 de 1" is not "¡Excelente trabajo!").
+const FEW = 5;
+function headline(pct, answered, total) {
   if (pct === null) return answered ? "¡Sesión entregada!" : "Sin respuestas todavía";
+  if (answered < Math.min(FEW, total)) return "Buen comienzo";
   if (pct >= 70) return "¡Excelente trabajo!";
   if (pct >= 50) return "¡Buen trabajo!";
   if (pct >= 30) return "Vas por buen camino";
   return "Sigue practicando";
 }
+const WhatsAppMark = () => (
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.4-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.7 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.7-.4Z" /></svg>
+);
 const isPhone = typeof window !== "undefined" && !window.matchMedia?.("(min-width: 768px)").matches;
 
 export default function Results({ title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, grading = null, exams = [], onStartSession, retryLabel = null }) {
@@ -128,10 +138,17 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
       link: `${origin}/?fuente=img-resultado`,
     }, `${import.meta.env.BASE_URL}brand/favicon.svg`).catch(() => {});
   };
+  const [refCode, setRefCode] = useState(null);
+  useEffect(() => {
+    if (!delivered || attempt.readOnly) return undefined;
+    let on = true;
+    Promise.resolve().then(myReferralCode).then((c) => { if (on && typeof c === "string") setRefCode(c); }).catch(() => {});
+    return () => { on = false; };
+  }, [delivered, attempt.readOnly]);
   // A good result is celebrated once: confetti over the hero and a short fanfare.
   const heroRef = useRef(null);
   useEffect(() => {
-    if (!delivered || pct === null || pct < 50) return undefined;
+    if (!delivered || pct === null || pct < 50 || score.answered < Math.min(FEW, score.total)) return undefined;
     const t = setTimeout(() => { play("finish"); confetti(heroRef.current, { count: 60, spread: 1.6 }); }, 450);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,17 +170,16 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
         <div className="hero-row">
           <Mascot pose={pct === null ? "normal" : pct >= 50 ? "celebrating" : "thinking"} size={84} idle={pct === null} />
           <div className="hero-text">
-            <h1>{!delivered ? "Intento sin entregar" : headline(pct, score.answered)}</h1>
+            <h1>{!delivered ? "Intento sin entregar" : headline(pct, score.answered, score.total)}</h1>
             <span className="caption">{title}</span>
             {attempt.auto && <span className="caption">El tiempo se acabó y el examen se entregó automáticamente.</span>}
           </div>
+          <div className="res-score">
+            <strong className="res-stk">{pct !== null ? <CountUp value={pct} format={fmtPct} delay={250} /> : "—"}</strong>
+            <span className="caption">{score.keyed ? (outOf > 0 ? `${fmtInt(score.correct)} de ${fmtInt(outOf)} correctas` : "Sin respuestas") : "Clave pendiente"}</span>
+          </div>
         </div>
         <div className="stat-grid">
-          <div className="stat">
-            <span className="label">Correctas</span>
-            <strong className="display">{score.keyed ? <CountUp value={pct ?? 0} format={fmtPct} delay={250} /> : "—"}</strong>
-            <span className="caption">{score.keyed ? `${fmtInt(score.correct)} de ${fmtInt(outOf)}${attempt.mode === "timed" && score.answered < score.total ? " · en blanco cuentan como error" : ""}` : "Clave pendiente"}</span>
-          </div>
           {grade?.ok && (
             <div className="stat">
               <span className="label">Nota de tu docente</span>
@@ -213,24 +229,38 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
           <div className="stat">
             <span className="label">XP ganado</span>
             <strong className="display accent">+<CountUp value={xpEarned} format={(n) => fmtInt(Math.round(n))} delay={350} /></strong>
+            <span className="caption">para tu nivel</span>
           </div>
           <div className="stat">
             <span className="label">Respondidas</span>
             <strong className="display">{fmtInt(score.answered)}</strong>
-            <span className="caption">de {fmtInt(score.total)} preguntas</span>
+            <span className="caption">de {fmtInt(score.total)} preguntas{attempt.mode === "timed" && score.answered < score.total ? " · en blanco cuentan como error" : ""}</span>
           </div>
         </div>
         {delivered && !attempt.readOnly && (
-          <div className="share-row">
-            <span className="caption">¿Tu curso también presenta el ICFES? Compárteles Cóndor.</span>
+          <div className="share-row res-share">
+            <span><strong>¿Tu curso también presenta el ICFES?</strong><span className="caption">{refCode ? "Si entran con tu enlace, tú y ellos ganan preguntas extra." : "Compárteles Cóndor: practicar es gratis."}</span></span>
             <span className="share-btns">
-              {pct !== null && <button type="button" className="secondary small" onClick={shareImage}>Compartir imagen</button>}
-              <a className="secondary small" href={shareLink(sim?.complete ? sim.global : null)} target="_blank" rel="noreferrer">Compartir por WhatsApp</a>
+              <a className="res-wa" href={shareLink(sim?.complete ? sim.global : null, refCode)} target="_blank" rel="noreferrer" onClick={() => track("share:result", { via: "whatsapp" })}><WhatsAppMark /> Compartir por WhatsApp</a>
+              {pct !== null && <button type="button" className="secondary small" onClick={() => { track("share:result", { via: "image" }); shareImage(); }}>Compartir imagen</button>}
             </span>
           </div>
         )}
       </div>
 
+      <div className="results-actions">
+        {locked && <p className="notice">{lockedNote ?? "Tu docente mostrará las respuestas más adelante."}</p>}
+        {!locked && (score.keyed && wrong > 0 ? (
+          <button type="button" className="primary big" onClick={onReview}>Revisar {fmtInt(wrong)} {wrong === 1 ? "error" : "errores"}</button>
+        ) : (
+          <button type="button" className="primary big" onClick={onReview}>Revisar respuestas</button>
+        ))}
+        {onRetry && <button type="button" className={retryLabel ? "primary big" : "secondary big"} onClick={onRetry}>{retryLabel ?? (attempt.assignmentId ? "Otro intento" : "Practicar de nuevo")}</button>}
+        <button type="button" className="text-btn" onClick={onHome}>Volver al inicio</button>
+      </div>
+
+      <div className="res-cols">
+      <div className="res-col">
       <div className="card area-card">
         <span className="label">Por área</span>
         {score.perArea.map((a) => {
@@ -240,7 +270,7 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
             <div key={a.name} className="area-row">
               <div className="area-row-head">
                 <span><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}</span>
-                <span className="muted">{score.keyed ? `${a.correct} de ${areaOutOf} correctas` : `${a.answered} de ${a.total}`}</span>
+                <span className="muted">{!score.keyed ? `${a.answered} de ${a.total}` : areaOutOf > 0 ? `${a.correct} de ${areaOutOf} correctas` : "sin responder"}</span>
               </div>
               <div className="progress thin">
                 <span style={{ width: `${share}%`, background: areaColor(a.name) }} />
@@ -286,7 +316,8 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
         </div>
       )}
 
-      {flagged > 0 && <p className="caption">Marcó {fmtInt(flagged)} {flagged === 1 ? "pregunta" : "preguntas"} para revisar.</p>}
+      {flagged > 0 && <p className="caption">Marcaste {fmtInt(flagged)} {flagged === 1 ? "pregunta" : "preguntas"} para revisar.</p>}
+      </div>
 
       <div className="card answers-card">
         <div className="section-head">
@@ -324,16 +355,6 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
           );
         })}
       </div>
-
-      <div className="results-actions">
-        {locked && <p className="notice">{lockedNote ?? "Tu docente mostrará las respuestas más adelante."}</p>}
-        {!locked && (score.keyed && wrong > 0 ? (
-          <button type="button" className="primary big" onClick={onReview}>Revisar {fmtInt(wrong)} {wrong === 1 ? "error" : "errores"}</button>
-        ) : (
-          <button type="button" className="primary big" onClick={onReview}>Revisar respuestas</button>
-        ))}
-        {onRetry && <button type="button" className={retryLabel ? "primary big" : "secondary big"} onClick={onRetry}>{retryLabel ?? (attempt.assignmentId ? "Otro intento" : "Practicar de nuevo")}</button>}
-        <button type="button" className="text-btn" onClick={onHome}>Volver al inicio</button>
       </div>
     </section>
   );

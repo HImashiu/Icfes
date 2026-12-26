@@ -37,6 +37,7 @@ async function openWorkspace() {
   window.location.hash = "#docente/estudiantes/lista";
   render(<TeacherLive auth={auth(api)} exams={[]} fetchExam={vi.fn()} onExit={() => {}} />);
   await screen.findByRole("heading", { name: "Estudiantes" });
+  await screen.findByText("Ana Pérez"); // the heading shows before the list has loaded
   return api;
 }
 const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector(".ws-name strong")?.textContent).filter(Boolean);

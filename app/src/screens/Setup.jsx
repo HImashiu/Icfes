@@ -12,7 +12,7 @@ import { SESSION_HINT, bookletCode, groupBooklets, sessionOf } from "../lib/book
 import { DEFAULT_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import "./study.css";
 
-// Nuevo simulacro: booklet, scope (whole exam or one area), mode, and a sticky start button.
+// Practicar: how (practice or timed), what (everything or one area), the booklet, and a sticky start button.
 // 225 min reads as "3 h 45 min".
 function formatDuration(minutes) {
   const total = Math.round(minutes);
@@ -45,7 +45,11 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
   const full = mode === "timed" && scope === "all";
   const allowance = quota ? quota.remaining : DEFAULT_DAILY_QUESTIONS;
   const runSize = full ? scoped.length : Math.min(scoped.length, allowance);
+  const spent = !full && runSize === 0;
+  const wholeName = mode === "timed" ? "Examen completo" : "Todas las áreas";
   const minutes = (timedSeconds(scoped) / 60) * (scoped.length ? runSize / scoped.length : 1);
+  // What "Cronometrado" would take from here: the whole exam, or today's questions of one area.
+  const timedMinutes = scope === "all" ? timedSeconds(scoped) / 60 : minutes;
   const trimmed = !full && runSize < scoped.length;
   const ins = practiceInsights(loadHistory());
   const books = groupBooklets(exams ?? []);
@@ -63,41 +67,43 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
           <Icon name="left" />
         </button>
-        <h1>Nuevo simulacro</h1>
+        <h1>{full ? "Simulacro" : "Practicar"}</h1>
       </header>
 
       <div className="su-grid">
       <div className="su-col">
-      <div className="booklet card">
-        <span className="label">Preguntas</span>
-        <div className="su-booklet">
-          <strong>Preguntas oficiales ICFES</strong>
-          {book && book.sessions.length > 1 && (
-            <div className="segmented su-sessions" role="radiogroup" aria-label="Sesión">
-              {book.sessions.map((x) => (
-                <button key={x.slug} type="button" role="radio" aria-checked={x.slug === slug} className={x.slug === slug ? "seg active" : "seg"} disabled={x.status === "proximamente"} onClick={() => onPickExam(x.slug)}>
-                  Sesión {x.n}
-                </button>
-              ))}
-            </div>
-          )}
+      {spent && (
+        <div className="card su-spent">
+          <Mascot size={64} pose="happy" />
+          <div>
+            <strong>{quota ? `¡Hiciste tus ${fmtInt(quota.limit)} preguntas de hoy!` : "¡Hiciste tus preguntas de hoy!"}</strong>
+            <span className="caption">Mañana tienes otras nuevas. Mientras tanto, esto no gasta tu cupo:</span>
+          </div>
+          <div className="su-spent-go">
+            {pendingKeys.length > 0 && onRepechaje && <button type="button" className="primary" onClick={onRepechaje}>Repasar {fmtInt(pendingKeys.length)} {pendingKeys.length === 1 ? "error" : "errores"}</button>}
+            <button type="button" className={pendingKeys.length > 0 && onRepechaje ? "secondary" : "primary"} onClick={() => { setMode("timed"); setScope("all"); }}>Hacer un simulacro completo</button>
+            {onInvite && <button type="button" className="secondary" onClick={onInvite}>Invitar amigos y ganar más</button>}
+          </div>
         </div>
-        <span className="caption">
-          Las preguntas salen mezcladas al azar. Fuente: ICFES, Saber 11 · {exam.questions.length} preguntas
-        </span>
-      </div>
-
-      {onCustom && (
-        <button type="button" className="card su-custom" onClick={onCustom}>
-          <Icon name="pencil" />
-          <span><strong>Práctica a medida</strong><span className="caption">Elige competencias, dificultad, cuántas y solo las nuevas, las que fallaste o las que marcaste.</span></span>
-          <Icon name="right" />
-        </button>
       )}
 
+      <div className="mode-cards" role="radiogroup" aria-label="Modo">
+        <button type="button" role="radio" aria-checked={mode === "practice"} className={mode === "practice" ? "mode-card on" : "mode-card"} onClick={() => setMode("practice")}>
+          <Icon name="bolt" />
+          <strong>Práctica</strong>
+          <span className="caption">Respuesta inmediata, sin tiempo</span>
+        </button>
+        <button type="button" role="radio" aria-checked={mode === "timed"} className={mode === "timed" ? "mode-card on" : "mode-card"} onClick={() => setMode("timed")}>
+          <Icon name="clock" />
+          <strong>Cronometrado</strong>
+          <span className="caption">Resultados al entregar{timedMinutes > 0 ? ` · ${formatDuration(timedMinutes)}` : ""}</span>
+        </button>
+      </div>
+
+      <span className="label su-what">Qué practicar</span>
       <div className="chips scope-chips" role="radiogroup" aria-label="Qué practicar">
         <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "chip on" : "chip"} onClick={() => setScope("all")}>
-          Examen completo <span className="muted">{fmtInt(exam.questions.length)}</span>
+          {wholeName} <span className="muted">{fmtInt(exam.questions.length)}</span>
         </button>
         {exam.sections.map((s) => (
           <button
@@ -119,8 +125,8 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
       )}
 
       {scope === "all" && shown.length > 1 && (
-        <div className="card order-card">
-          <span className="label">Orden de las áreas</span>
+        <details className="card order-card">
+          <summary><span><strong>Orden de las áreas</strong><span className="caption">Empiezas por {shown[0]}</span></span></summary>
           <ol className="order-list">
             {shown.map((name, i) => (
               <li key={name} className="order-row">
@@ -133,23 +139,10 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
             ))}
           </ol>
           <span className="caption">Empieza por la que prefieras, por ejemplo Inglés y luego Lectura crítica.</span>
-        </div>
+        </details>
       )}
 
-      <div className="mode-cards" role="radiogroup" aria-label="Modo">
-        <button type="button" role="radio" aria-checked={mode === "practice"} className={mode === "practice" ? "mode-card on" : "mode-card"} onClick={() => setMode("practice")}>
-          <Icon name="bolt" />
-          <strong>Práctica</strong>
-          <span className="caption">Respuesta inmediata, sin tiempo</span>
-        </button>
-        <button type="button" role="radio" aria-checked={mode === "timed"} className={mode === "timed" ? "mode-card on" : "mode-card"} onClick={() => setMode("timed")}>
-          <Icon name="clock" />
-          <strong>Cronometrado</strong>
-          <span className="caption">Resultados al entregar · {formatDuration(minutes)}</span>
-        </button>
-      </div>
-
-      {pendingKeys.length > 0 && onRepechaje && (
+      {pendingKeys.length > 0 && onRepechaje && !spent && (
         <div className="card repechaje-card">
           <Mascot size={48} />
           <div>
@@ -160,16 +153,42 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         </div>
       )}
 
+      {onCustom && (
+        <button type="button" className="card su-custom" onClick={onCustom}>
+          <Icon name="pencil" />
+          <span><strong>Práctica a medida</strong><span className="caption">Elige competencias, dificultad, cuántas y solo las nuevas, las que fallaste o las que marcaste.</span></span>
+          <Icon name="right" />
+        </button>
+      )}
+
+      <div className="booklet card">
+        <span className="label">Preguntas</span>
+        <div className="su-booklet">
+          <strong>Preguntas oficiales ICFES</strong>
+          {book && book.sessions.length > 1 && (
+            <div className="segmented su-sessions" role="radiogroup" aria-label="Sesión">
+              {book.sessions.map((x) => (
+                <button key={x.slug} type="button" role="radio" aria-checked={x.slug === slug} className={x.slug === slug ? "seg active" : "seg"} disabled={x.status === "proximamente"} onClick={() => onPickExam(x.slug)}>
+                  Sesión {x.n}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <span className="caption">
+          Las preguntas salen mezcladas al azar. Fuente: ICFES, Saber 11 · {exam.questions.length} preguntas
+        </span>
+      </div>
       </div>
       <aside className="su-col">
         <div className="card su-summary">
           <span className="label">Lo que vas a hacer</span>
-          <strong className="su-title">{scope === "all" ? "Examen completo" : scope}</strong>
-          <div className="su-facts">
+          <strong className="su-title">{scope === "all" ? wholeName : scope}</strong>
+          {!spent && <div className="su-facts">
             <span><b>{fmtInt(runSize)}</b><span className="caption">preguntas</span></span>
-            <span><b>{formatDuration(minutes)}</b><span className="caption">{mode === "timed" ? "con tiempo" : "tiempo del examen"}</span></span>
+            <span><b>{formatDuration(minutes)}</b><span className="caption">{mode === "timed" ? "con tiempo" : "a ritmo de examen"}</span></span>
             <span><b>{mode === "timed" ? "Al final" : "Inmediata"}</b><span className="caption">corrección</span></span>
-          </div>
+          </div>}
           <div className="su-parts">
             {parts.map((x) => {
               const m = mine[x.name];
@@ -182,9 +201,8 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
               );
             })}
           </div>
-          {!full && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>Práctica de hoy: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</>}{onInvite && !quota.pass && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
+          {!full && !spent && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>Práctica de hoy: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</>}{onInvite && !quota.pass && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
           {trimmed && runSize > 0 && <span className="caption">Salen al azar: {fmtInt(runSize)} de {fmtInt(scoped.length)} preguntas.</span>}
-          {runSize === 0 && <span className="caption">Llegaste al límite de hoy. Vuelve mañana: las preguntas de práctica se renuevan cada día.{onInvite && <> <button type="button" className="link" onClick={onInvite}>Invita amigos y estudia más</button></>}</span>}
           {lastHere && <span className="caption">La última vez aquí: {Math.round(lastHere.percent)} % · {new Date(lastHere.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</span>}
           {pendingKeys.length > 0 && <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta fallada espera" : "preguntas falladas esperan"} repechaje.</span>}
         </div>
@@ -198,12 +216,12 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
       </aside>
       </div>
 
-      <div className="sticky-cta">
-        <button type="button" className="primary big" disabled={runSize === 0} onClick={() => onStart(scope, mode, shown)}>
+      {!spent && <div className="sticky-cta">
+        <button type="button" className="primary big" onClick={() => onStart(scope, mode, shown)}>
           Empezar · {fmtInt(runSize)} preguntas
         </button>
         <span className="caption">{hint}</span>
-      </div>
+      </div>}
     </section>
   );
 }

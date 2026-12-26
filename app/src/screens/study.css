@@ -42,7 +42,7 @@
 .sy-day { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: center; }
 .sy-day.today { border-color: var(--accent-ink); }
 .sy-day.done .sy-check { color: var(--ok); }
-.sy-day.missed { opacity: .8; }
+.sy-day.missed { border-style: dashed; }
 .sy-check { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); font-weight: 800; }
 .sy-day.done .sy-check { border-color: var(--ok); }
 .sy-day.today .sy-check { border-color: var(--accent-ink); color: var(--accent-ink); }
@@ -61,7 +61,7 @@
 .eb-row:hover { background: var(--surface-2); }
 .eb-state { justify-self: start; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .eb-state b { font-weight: 800; }
-.eb-state.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.eb-state.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: color-mix(in srgb, var(--bad) 80%, var(--text)); }
 .eb-state.blank { background: var(--surface-2); color: var(--text-2); }
 .eb-state.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .eb-text { display: grid; gap: 2px; min-width: 0; }
@@ -80,3 +80,14 @@
 }
 .eb-chev { display: inline-grid; transition: transform .15s; color: var(--text-2); }
 .eb-item.open .eb-chev { transform: rotate(90deg); }
+
+/* Practicar: the area order folds away, and a spent allowance offers what is still free to do. */
+.order-card > summary { justify-content: flex-start; }
+.order-card > summary > span { display: grid; gap: 2px; }
+.order-card[open] > .order-list { margin-top: 12px; }
+.su-what { margin-top: 4px; margin-bottom: -4px; }
+.su-spent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 16px; align-items: center; border: 2px solid var(--accent); background: var(--accent-soft); }
+.su-spent > div:nth-child(2) { display: grid; gap: 4px; }
+.su-spent strong { font: 800 clamp(20px, 2.4vw, 26px)/1.05 "Bricolage Grotesque", sans-serif; letter-spacing: -0.01em; }
+.su-spent-go { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 560px) { .su-spent-go > button { width: 100%; } }

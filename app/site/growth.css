@@ -2,11 +2,16 @@
    (site.css, landing.css): ink, lime, cream paper, chunky buttons, stickers. */
 
 /* Banners at the top of the page (notices, invitations, sign-up recovery). */
-.g-banner { position: relative; z-index: 5; background: var(--accent, #C8F04A); color: var(--ink, #0D110F); border-bottom: 2px solid var(--ink, #0D110F); }
-.g-banner.ink { background: var(--ink, #0D110F); color: #F2F5EF; border-bottom-color: var(--accent, #C8F04A); }
+/* A notice arrives after the page is drawn, so it floats: pushing the content down would move what is being read. */
+.g-banner { position: fixed; z-index: 29; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(760px, calc(100% - 24px)); border-radius: 18px; background: var(--accent, #C8F04A); color: var(--ink, #0D110F); box-shadow: 0 0 0 2px var(--ink, #0D110F), 0 10px 30px rgba(0, 0, 0, 0.28); animation: g-toast 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes g-toast { from { opacity: 0; transform: translate(-50%, 16px); } }
+@media (prefers-reduced-motion: reduce) { .g-banner { animation: none; } }
+body:has(.g-sticky:not([hidden])) .g-banner { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 76px); }
+.g-banner.ink { background: var(--ink, #0D110F); color: #F2F5EF; box-shadow: 0 0 0 2px var(--accent, #C8F04A), 0 10px 30px rgba(0, 0, 0, 0.28); }
 .g-banner.warm { background: #FFB547; }
-.g-banner-in { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font: 600 15px/1.35 var(--ui, system-ui); }
+.g-banner-in { position: relative; padding: 12px 52px 12px 18px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font: 600 15px/1.35 var(--ui, system-ui); }
 .g-banner-in > span { flex: 1 1 260px; }
+.g-banner .g-x { position: absolute; top: 6px; right: 8px; }
 .g-banner .btn-sm { padding: 8px 14px; }
 .g-x { border: 0; background: transparent; color: inherit; font: 700 22px/1 var(--ui, system-ui); width: 36px; height: 36px; border-radius: 50%; cursor: pointer; flex: none; }
 .g-x:hover { background: rgba(0, 0, 0, 0.1); }

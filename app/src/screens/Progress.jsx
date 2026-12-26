@@ -98,7 +98,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
         </div>
 
         <div className="card sp-card">
-          <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento · toca un área para practicarla</span></div>
+          <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
           <div className="sp-table" role="table" aria-label="Análisis por área">
             <div className="sp-row head" role="row"><span role="columnheader">Área</span><span role="columnheader">Aciertos</span><span role="columnheader">Cambio</span><span role="columnheader">Últimos</span><span role="columnheader">Practicaste</span></div>
             {[...ins.areas].reverse().map((a) => (
@@ -106,7 +106,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
                 <span role="cell"><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>
                 {a.enough
                   ? <span role="cell" className="sp-pct"><span className="td-track"><span style={{ width: `${a.pct}%`, background: a.color }} /></span><b>{a.pct} %</b></span>
-                  : <span role="cell" className="caption">Faltan datos: {a.answered} de {MIN_AREA_ANSWERS} preguntas nuevas</span>}
+                  : <span role="cell" className="sp-pct sp-wait" title={`Faltan datos: ${a.answered} de ${MIN_AREA_ANSWERS} preguntas nuevas`}><span className="td-track"><span style={{ width: `${(100 * a.answered) / MIN_AREA_ANSWERS}%` }} /></span><span className="caption">{a.answered}/{MIN_AREA_ANSWERS}</span></span>}
                 <span role="cell" className={a.trend > 0 ? "sp-up" : a.trend < 0 ? "sp-down" : "caption"}>{a.trend == null || !a.enough ? "—" : `${a.trend > 0 ? "▲ +" : a.trend < 0 ? "▼ " : ""}${a.trend}`}</span>
                 <span role="cell" className="td-spark sp-spark" aria-hidden="true">{a.series.map((v, i) => <span key={i} style={{ height: `${Math.max(8, v)}%`, background: a.color, opacity: i === a.series.length - 1 ? 1 : 0.45 }} />)}</span>
                 <span role="cell" className="caption">{a.sessions} {a.sessions === 1 ? "vez" : "veces"} · {ago(a.last)}</span>

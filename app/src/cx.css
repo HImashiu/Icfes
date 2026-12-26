@@ -122,7 +122,7 @@
 }
 
 /* 7 · Student home. The next task is a big owl-green card; subjects are the landing's coloured cards, slightly tilted. */
-#root .sh-hero { background: var(--cx-g2); border: 0; color: #F2F5EF; border-radius: 28px; padding: 22px 24px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
+#root .sh-hero { background: #306B33; border: 0; color: #F2F5EF; border-radius: 28px; padding: 22px 24px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
 #root .sh-hero .label { color: var(--accent); }
 #root .sh-hero .caption { color: #DDEBD5; }
 #root .sh-hero-text strong { font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.6vw, 36px); line-height: 0.98; letter-spacing: -0.01em; }
@@ -143,12 +143,13 @@
 
 /* 9 · The verdict: a solid sheet that slides up, green or coral, with the owl and ink text (Duolingo-like). */
 #root .test-bottom.verdict-ok, #root .test-bottom.verdict-bad { border-top: 0; border-radius: 26px 26px 0 0; color: var(--cx-ink); }
-#root .test-bottom.verdict-ok { background: var(--ok); }
-#root .test-bottom.verdict-bad { background: var(--bad); }
+#root .test-bottom.verdict-ok { background: #5FD48A; }
+#root .test-bottom.verdict-bad { background: #FF7F6E; } /* the same coral in both themes: ink text needs a light ground */
 #root .test-bottom.verdict-ok .verdict strong, #root .test-bottom.verdict-bad .verdict strong { color: var(--cx-ink); font-size: clamp(22px, 3vw, 28px); text-transform: uppercase; letter-spacing: -0.01em; }
 #root .test-bottom.verdict-ok .verdict span, #root .test-bottom.verdict-bad .verdict span { color: var(--cx-ink); font-weight: 600; }
 #root .test-bottom.verdict-ok .primary, #root .test-bottom.verdict-bad .primary { background: var(--cx-ink); color: var(--accent); border-color: var(--cx-ink); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35); }
 #root .test-bottom.verdict-ok .submit-link, #root .test-bottom.verdict-bad .submit-link, #root .test-bottom.verdict-ok .secondary, #root .test-bottom.verdict-bad .secondary { color: var(--cx-ink); border-color: var(--cx-ink); }
+#root .test-bottom.verdict-ok .secondary, #root .test-bottom.verdict-bad .secondary { background: rgba(255, 255, 255, 0.38); }
 #root .verdict-owl .mascot { width: 64px; height: 64px; }
 #root .verdict-owl { animation: cx-hop 0.6s var(--cx-spring); }
 #root .verdict-share { background: rgba(255, 255, 255, 0.35); border-color: transparent; color: var(--cx-ink); }
@@ -161,13 +162,43 @@
   background-image: linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.08) 1px, transparent 1px); background-size: 28px 28px; }
 #root .results-hero .caption, #root .results-hero .label { color: #4C5650; }
 #root .results-hero .stat { background: #fff; border: 0; color: var(--cx-ink); box-shadow: 0 4px 0 #E2DCCB; }
-#root .results-hero .stat:first-child .display { display: inline-block; background: var(--accent); color: var(--cx-ink); padding: 2px 12px 6px; border-radius: 12px; transform: rotate(-3deg);
-  box-shadow: 0 0 0 3px var(--cx-ink), 0 6px 0 3px rgba(0, 0, 0, 0.2); }
 #root .results-hero .stat .display { color: var(--cx-ink); }
 #root .results-hero .mascot { animation: cx-hop 0.7s var(--cx-spring); }
+/* The card is cream paper in both themes, so everything inside it (the Saber 11 report too) reads the light tokens. */
+#root .results-hero { --bg: #F3F5EF; --surface: #fff; --surface-2: #EFF1EA; --line: #DCE0D6; --text: #0D110F; --text-2: #4C5650; --accent-ink: #4A6600; --accent-soft: #EDF7CF; --ok: #1B7F45; --bad: #C2372B; --flame: #C25A00; }
+#root .results-hero { gap: 20px; padding: clamp(18px, 2.4vw, 30px); }
+#root .results-hero h1 { font-size: clamp(28px, 4vw, 52px); text-wrap: balance; }
+#root .results-hero .hero-text { flex: 1; }
+/* The score: one big sticker, the caption under it clear of the tilt. */
+#root .res-score { display: grid; justify-items: center; gap: 14px; flex: none; padding: 6px 8px 0; }
+#root .res-stk { display: inline-block; white-space: nowrap; font: 800 clamp(44px, 6vw, 80px)/1 var(--cx-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; background: var(--accent); color: var(--cx-ink); padding: 4px 16px 10px; border-radius: 16px; transform: rotate(-3deg);
+  box-shadow: 0 0 0 3px var(--cx-ink), 0 6px 0 3px rgba(0, 0, 0, 0.2); }
+#root .res-score .caption { font-weight: 700; font-size: 14px; }
+/* Rows always fill: whatever numbers there are share the width. */
+#root .results-hero .stat-grid { display: flex; flex-wrap: wrap; gap: 12px; }
+#root .results-hero .stat { flex: 1 1 150px; align-content: start; }
+#root .results-hero .stat-score { flex-basis: 100%; }
+#root .results-hero .stat-score .secondary, #root .results-hero .muted { color: #4C5650; }
+/* Sharing sits on the cream card, so its buttons carry their own ink in both themes. */
+#root .res-share { border-top: 2.5px dashed #CFC8B4; padding-top: 16px; }
+#root .res-share > span:first-child { display: grid; gap: 2px; }
+#root .res-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; background: var(--cx-ink); color: var(--accent); font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 rgba(13, 17, 15, 0.3); transition: transform 0.12s var(--cx-ease), box-shadow 0.12s var(--cx-ease); }
+#root .res-wa:hover { transform: translateY(-1px); box-shadow: 0 5px 0 rgba(13, 17, 15, 0.3); }
+#root .res-wa:active { transform: translateY(4px); box-shadow: none; }
+#root .res-share .secondary { min-height: 46px; background: #fff; color: var(--cx-ink); border-color: #CFC8B4; box-shadow: 0 3px 0 #CFC8B4; }
+#root .results > .results-hero, #root .results > .res-cols, #root .results > .results-actions { grid-column: 1 / -1; }
+#root .res-cols { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+#root .res-col { display: grid; gap: 16px; min-width: 0; }
+@media (min-width: 900px) { #root .res-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 640px) {
+  #root .results-hero .hero-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+  #root .res-score { grid-column: 1 / -1; grid-auto-flow: column; justify-self: start; align-items: center; gap: 20px; }
+  #root .res-share .share-btns, #root .res-share .share-btns > * { width: 100%; justify-content: center; }
+  #root .results-hero .stat:not(.stat-score) { flex-basis: 120px; }
+}
 
 /* 11 · Teacher «Hoy»: an owl-green hero and the four numbers on one cream ticket with dashed seams. */
-#root .td-hero { background: var(--cx-g2); border: 0; color: #F2F5EF; border-radius: 28px; }
+#root .td-hero { background: #306B33; border: 0; color: #F2F5EF; border-radius: 28px; }
 #root .td-hero .caption, #root .td-hello p { color: #DDEBD5; }
 #root .td-hero .secondary { color: #F2F5EF; border-color: rgba(255, 255, 255, 0.35); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); }
 #root .td-kpis { gap: 0; background: var(--cx-cream); border-radius: 22px; padding: 6px;
@@ -295,7 +326,7 @@
 
 /* Titles with the landing's accent line: serif italic word + tilted lime sticker («hoy hay 14 cosas», «esto es lo de hoy»). */
 #root .cx-sub { display: block; margin-top: 0.08em; font-size: 0.86em; }
-#root .cx-sub .cx-script { color: var(--accent); font-size: 1.05em; }
+#root .cx-sub .cx-script { color: var(--accent-ink); font-size: 1.05em; }
 #root .td-hero .cx-sub .cx-script { color: var(--accent); }
 #root .cx-sub .cx-stk { --t: -3deg; }
 @media (max-width: 600px) { #root .home-head .greet strong .cx-sub { font-size: 0.8em; } }
@@ -337,6 +368,7 @@
 /* Chips and pills: chunky, lime when on. */
 #root .chip { min-height: 40px; border: 1.5px solid var(--line); box-shadow: 0 3px 0 var(--line); font-weight: 700; transition: transform 0.15s var(--cx-spring), background-color 0.15s; }
 #root .chip:active { transform: translateY(2px); box-shadow: none; }
+#root .chip.on .muted, #root .chip.on .su-mine { color: var(--cx-ink); opacity: 0.78; }
 #root .chip.on { background: var(--accent); color: var(--cx-ink); border: 1.5px solid var(--cx-ink); box-shadow: 0 3px 0 var(--accent-shadow); }
 #root .badge { border-radius: 999px; font-weight: 800; padding: 4px 10px; }
 /* Segmented controls and tab strips: the current one is a lime tile. */
@@ -506,3 +538,52 @@
   #root .nav-brand .beta-pill { flex: none; align-self: center; height: 20px; padding: 0 7px; line-height: 1; font-size: 10px; }
   #root .nav-brand .ob-help { flex: none; align-self: center; width: 26px; height: 26px; margin: 0; box-shadow: none; }
 }
+
+/* Notes live on the question's white paper in both themes. */
+#root .add-note { color: var(--cx-g1); }
+/* An area without enough answers yet: how far it is, not a sentence. */
+#root .sp-wait .td-track > span { background: var(--text-2); opacity: 0.55; }
+#root .sp-wait .caption { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Practice or timed: side by side on a phone too, so the first choice and the areas fit on one screen. */
+#root .setup .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* Planes: three tickets. Free is the notebook green, Plus is the lime one, schools are ink. */
+.plans { display: grid; gap: 18px; max-width: 1120px; margin: 0 auto; padding-bottom: 28px; }
+.pl-grid { display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.pl-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 26px 22px 22px; border-radius: 26px; color: var(--cx-ink); background: var(--cx-cream); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22); }
+.pl-plus { background: var(--accent); }
+.pl-colegio { background: #1E4421; color: #F2F5EF; }
+.pl-card h2 { margin: 0; font: 800 clamp(24px, 2.6vw, 32px)/0.98 var(--cx-display); text-transform: uppercase; letter-spacing: -0.015em; }
+.pl-state { align-self: flex-start; padding: 4px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 800; background: var(--cx-ink); color: #F2F5EF; }
+.pl-colegio .pl-state { background: var(--accent); color: var(--cx-ink); }
+.pl-who { margin: 0; font-size: 15px; }
+.pl-price { margin: 8px 0 4px; display: grid; gap: 2px; }
+.pl-price b { font: 800 clamp(30px, 2.8vw, 40px)/1 var(--cx-display); letter-spacing: -0.03em; }
+.pl-price span { font-size: 13.5px; font-weight: 600; }
+.pl-card ul { list-style: none; margin: 0; padding: 14px 0 0; border-top: 2.5px dashed color-mix(in srgb, currentColor 28%, transparent); display: grid; gap: 9px; font-weight: 600; font-size: 15px; line-height: 1.35; }
+.pl-card li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; }
+.pl-card li svg { margin-top: 2px; }
+.pl-foot { margin: auto 0 0; padding-top: 14px; font-size: 14.5px; font-weight: 600; }
+#root .pl-foot .btn-like { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; text-decoration: none; }
+#root .pl-plus .primary { background: var(--cx-ink); color: var(--accent); }
+#root .pl-colegio .secondary { background: #F2F5EF; color: var(--cx-ink); border-color: transparent; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
+#root .pl-libre .link { color: var(--cx-g1); padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+.pl-reserve { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; padding: 24px; scroll-margin: 90px; }
+.pl-reserve h2 { margin: 0; font: 800 clamp(20px, 2.2vw, 26px)/1.05 var(--cx-display); }
+.pl-reserve p { margin: 6px 0 0; color: var(--text-2); max-width: 62ch; }
+.pl-reserve form { display: grid; gap: 8px; }
+.pl-reserve fieldset { border: 0; margin: 8px 0 4px; padding: 0; min-width: 0; }
+.pl-reserve legend, .pl-reserve form > label:not(.pl-check) { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.pl-reserve form > label:not(.pl-check) { margin: 4px 0 0; }
+.pl-reserve .chips { flex-wrap: wrap; }
+.pl-row { display: flex; gap: 10px; max-width: 520px; }
+.pl-row input { flex: 1; min-width: 0; min-height: 48px; }
+.pl-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--text-2); }
+.pl-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--cx-g3); }
+#root .pl-check a { color: var(--accent-ink); }
+#root .pl-reserve .notice.error { color: var(--text); }
+@media (max-width: 860px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .pl-reserve { grid-template-columns: minmax(0, 1fr); padding: 20px 18px; } .pl-reserve .mascot { width: 64px; height: 64px; } .pl-row { flex-direction: column; } }
+
+#root .t-trial-go { font-weight: 700; font-size: 13px; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }

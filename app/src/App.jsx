@@ -1,20 +1,7 @@
-import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Home from "./screens/Home.jsx";
-import Setup from "./screens/Setup.jsx";
-import Test from "./screens/Test.jsx";
-import Results from "./screens/Results.jsx";
-import Review from "./screens/Review.jsx";
-import Profile from "./screens/Profile.jsx";
-import Subjects from "./screens/Subjects.jsx";
-import Progress from "./screens/Progress.jsx";
 import { classesFrom, studentCourses } from "./lib/student.js";
-import TeacherLive from "./screens/TeacherLive.jsx";
 import Login from "./screens/Login.jsx";
-import History from "./screens/History.jsx";
-import Reports from "./screens/Reports.jsx";
-import FigureCheck from "./screens/FigureCheck.jsx";
-import FigureReview from "./screens/FigureReview.jsx";
-import Presentation from "./screens/Presentation.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import { ExamContext } from "./lib/exam-context.js";
 import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds } from "./lib/exam.js";
@@ -30,12 +17,9 @@ import TeacherCode from "./components/TeacherCode.jsx";
 import LaunchNotice from "./components/LaunchNotice.jsx";
 import Consent from "./screens/Consent.jsx";
 import Mascot from "./components/Mascot.jsx";
-import FamilyReport from "./screens/FamilyReport.jsx";
 import { tokenFromHash } from "./lib/family.js";
 import { applyOverrides } from "./lib/overrides.js";
 import { TEACHER_SLUG, teacherExam } from "./lib/teacherExam.js";
-import LivePlay, { LiveJoin } from "./screens/LivePlay.jsx";
-import CustomPractice from "./screens/CustomPractice.jsx";
 import { joinCodeFromHash } from "./lib/joinLink.js";
 import { CONSENT_VERSION, needsTerms } from "./lib/consent.js";
 import { AnnotationProvider } from "./components/Annotations.jsx";
@@ -51,10 +35,7 @@ import { hiddenFor, withoutHidden } from "./lib/questionUse.js";
 import { orderQuestions } from "./lib/order.js";
 import { answerChanges, logAnswer, trackVisit } from "./lib/usage.js";
 import { clearQuickStart, readQuickArea, readQuickExam, readQuickQuestion, readQuickStart } from "./lib/quickStart.js";
-import Founder from "./screens/Founder.jsx";
-import AdminGrowth from "./screens/AdminGrowth.jsx";
 import GrowthHome from "./screens/growth/GrowthHome.jsx";
-import GrowthProfile from "./screens/growth/GrowthProfile.jsx";
 import InvitePanel, { InviteNudge } from "./screens/growth/Rewards.jsx";
 import GrowthSurvey from "./screens/growth/GrowthSurvey.jsx";
 import Friends, { FriendsPulse } from "./screens/Friends.jsx";
@@ -70,14 +51,41 @@ import { bankItems } from "./lib/bank.js";
 import { daysUntil, loadGoal } from "./lib/goal.js";
 import { bookletsFor, condorDay, condorKeys, condorTaskRows } from "./lib/condorTeacher.js";
 import Loading from "./components/Loading.jsx";
+import lazyScreen, { isChunkError, preloadWhenIdle } from "./lib/lazyScreen.js";
+
+const Test = lazyScreen(() => import("./screens/Test.jsx"));
+const Results = lazyScreen(() => import("./screens/Results.jsx"));
+const Review = lazyScreen(() => import("./screens/Review.jsx"));
+const Setup = lazyScreen(() => import("./screens/Setup.jsx"));
+const CustomPractice = lazyScreen(() => import("./screens/CustomPractice.jsx"));
+const Subjects = lazyScreen(() => import("./screens/Subjects.jsx"));
+const Progress = lazyScreen(() => import("./screens/Progress.jsx"));
+const Profile = lazyScreen(() => import("./screens/Profile.jsx"));
+const History = lazyScreen(() => import("./screens/History.jsx"));
+const Reports = lazyScreen(() => import("./screens/Reports.jsx"));
+const TeacherLive = lazyScreen(() => import("./screens/TeacherLive.jsx"));
+const FigureCheck = lazyScreen(() => import("./screens/FigureCheck.jsx"));
+const FigureReview = lazyScreen(() => import("./screens/FigureReview.jsx"));
+const Presentation = lazyScreen(() => import("./screens/Presentation.jsx"));
+const FamilyReport = lazyScreen(() => import("./screens/FamilyReport.jsx"));
+const Founder = lazyScreen(() => import("./screens/Founder.jsx"));
+const AdminGrowth = lazyScreen(() => import("./screens/AdminGrowth.jsx"));
+const GrowthProfile = lazyScreen(() => import("./screens/growth/GrowthProfile.jsx"));
+const LivePlay = lazyScreen(() => import("./screens/LivePlay.jsx"));
+const Plans = lazyScreen(() => import("./screens/Plans.jsx"));
+const LiveJoin = lazyScreen(() => import("./screens/LivePlay.jsx"), "LiveJoin");
+const STUDENT_SCREENS = [Setup, Test, Results, Review, Progress, Subjects, Profile, CustomPractice];
 
 // Screens where the public-demo notice shows (never inside an exam, a live game or the school tools).
 const LAUNCH_VIEWS = new Set(["home", "subjects", "setup", "progress", "friends", "profile", "login", "history", "results"]);
 
+// A lazy screen shown instead of the app (admin, presentation, family report).
+const whole = (screen) => <Suspense fallback={<Loading page label="Cargando…" />}>{screen}</Suspense>;
+
 // A screen that throws must never leave a blank page: show a way back instead.
 class ScreenBoundary extends Component {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
+  state = { failed: false, chunk: false };
+  static getDerivedStateFromError(e) { return { failed: true, chunk: isChunkError(e) }; }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
@@ -87,7 +95,7 @@ class ScreenBoundary extends Component {
           <strong>No pudimos mostrar esta pantalla</strong>
           <span className="caption">Lo que ya respondiste está guardado en este dispositivo. Puede ser la conexión: prueba otra vez.</span>
           <div className="cx-state-actions">
-            <button type="button" className="primary" onClick={() => this.setState({ failed: false })}>Intentar otra vez</button>
+            <button type="button" className="primary" onClick={() => (this.state.chunk ? window.location.reload() : this.setState({ failed: false }))}>Intentar otra vez</button>
             <button type="button" className="secondary" onClick={this.props.onHome}>Volver al inicio</button>
           </div>
         </div>
@@ -175,6 +183,7 @@ export default function App() {
   const demoStudent = rootAuth.demoStudent;
   const auth = useMemo(() => (demoStudent ? { ...rootAuth, profile: demoStudent.profile, user: { id: demoStudent.profile.id }, api: demoStudent.api } : rootAuth), [rootAuth, demoStudent]);
   const signedIn = auth.status === "ready";
+  useEffect(() => preloadWhenIdle(STUDENT_SCREENS), []);
   const [assigned, setAssigned] = useState({ assignments: [], attempts: [], models: [] });
   const [myClasses, setMyClasses] = useState(null);
   const [announcements, setAnnouncements] = useState([]);
@@ -224,7 +233,7 @@ export default function App() {
     return { tab: parts[1] === "parches" ? "parches" : "amigos" };
   })();
   // #invitar: «Invita y estudia más» (migration 0053).
-  useEffect(() => { if (hashNow === "#invitar") setView("invite"); }, [hashNow]);
+  useEffect(() => { if (hashNow === "#invitar") setView("invite"); else if (hashNow === "#planes") setView("plans"); }, [hashNow]);
   useEffect(() => {
     if (!friendsRoute) return;
     setFriendsTab(friendsRoute.tab);
@@ -816,15 +825,15 @@ export default function App() {
 
   // Presentation for schools (not in the navigation): open the app with #presentacion.
   if (typeof window !== "undefined" && window.location.hash.startsWith("#presentacion")) {
-    return <Presentation onExit={() => { window.location.hash = ""; window.location.reload(); }} />;
+    return whole(<Presentation onExit={() => { window.location.hash = ""; window.location.reload(); }} />);
   }
   // Dev check of the figure engine kinds (not in the navigation): open the app with #figuras.
-  if (typeof window !== "undefined" && window.location.hash === "#figuras") return <FigureCheck />;
+  if (typeof window !== "undefined" && window.location.hash === "#figuras") return whole(<FigureCheck />);
   // A family opens a report link with no account: only the report is shown, nothing else loads.
   const familyToken = typeof window !== "undefined" ? tokenFromHash(window.location.hash) : null;
-  if (familyToken && auth.api) return <FamilyReport api={auth.api} token={familyToken} />;
+  if (familyToken && auth.api) return whole(<FamilyReport api={auth.api} token={familyToken} />);
   // Internal review of every figure spec (not in the student navigation).
-  if (typeof window !== "undefined" && window.location.hash === "#revision-figuras") return <FigureReview />;
+  if (typeof window !== "undefined" && window.location.hash === "#revision-figuras") return whole(<FigureReview />);
   if (signedIn && consents === null) return <Loading page label="Cargando…" />;
   if (signedIn && needsTerms(consents)) {
     return (
@@ -839,8 +848,8 @@ export default function App() {
       />
     );
   }
-  if (adminPage && signedIn && !demoEnabled && hashNow.startsWith("#admin/crecimiento")) return <AdminGrowth onExit={() => { history.replaceState(null, "", window.location.pathname); setAdminPage(false); }} />;
-  if (adminPage && signedIn && !demoEnabled) return <Founder onExit={() => { history.replaceState(null, "", window.location.pathname); setAdminPage(false); }} />;
+  if (adminPage && signedIn && !demoEnabled && hashNow.startsWith("#admin/crecimiento")) return whole(<AdminGrowth onExit={() => { history.replaceState(null, "", window.location.pathname); setAdminPage(false); }} />);
+  if (adminPage && signedIn && !demoEnabled) return whole(<Founder onExit={() => { history.replaceState(null, "", window.location.pathname); setAdminPage(false); }} />);
   if (exams === null) return <Loading page label="Cargando…" />;
 
   const questions = selected && attempt ? questionsForAttempt(selected.exam, attempt) : [];
@@ -863,11 +872,11 @@ export default function App() {
   const locked = Boolean(attempt?.assignmentId) && !revealAllowed(attempt.reveal, assignedOf);
   const usedOf = attempt?.assignmentId ? assigned.attempts.filter((x) => x.assignment_id === attempt.assignmentId && x.submitted_at).length : 0;
   const retryAssigned = assignedOf && attemptsLeft(assignedOf, usedOf) > 0 ? () => startAssigned(assignedOf) : null;
-  const scopeTitle = attempt?.custom ? attempt.custom.label : attempt?.repechaje ? "Repechaje" : attempt && attempt.scope !== "all" ? attempt.scope : "Examen completo";
+  const scopeTitle = attempt?.custom ? attempt.custom.label : attempt?.repechaje ? "Repechaje" : attempt && attempt.scope !== "all" ? attempt.scope : attempt?.mode === "practice" ? "Práctica de todas las áreas" : "Examen completo";
   // The run is named by its area, not by the booklet it was drawn from.
   const examTitle = selected ? scopeTitle : "";
   // The sidebar stays on every screen except the test; results and review belong to Practicar, reports to Perfil.
-  const navView = { home: "home", subjects: "subjects", setup: "setup", results: "setup", review: "setup", custom: "setup", history: "progress", progress: "progress", friends: "home", invite: "profile", profile: "profile", login: "profile", reports: "profile" }[view] ?? null;
+  const navView = { home: "home", subjects: "subjects", setup: "setup", results: "setup", review: "setup", custom: "setup", history: "progress", progress: "progress", friends: "home", invite: "profile", plans: "profile", profile: "profile", login: "profile", reports: "profile" }[view] ?? null;
   // A teacher or coordinator previewing the student app is not "in" the classes they teach: no course label.
   const staffView = signedIn && auth.profile?.role && auth.profile.role !== "student";
   const course = staffView ? null : studentCourses(classesFrom({ classes: myClasses, assignments: signedIn ? assigned.assignments : [] })).join(", ") || null;
@@ -919,6 +928,7 @@ export default function App() {
     {demoEnabled && <DemoBanner side={view === "teacher" ? "teacher" : "student"} onSide={(side) => setView(side === "teacher" ? "teacher" : "home")} />}
     <div className={view === "test" || view === "teacher" ? "app wide" : "app"}>
       <ScreenBoundary key={view} onHome={goHome}>
+      <Suspense fallback={<Loading page label="Cargando…" />}>
       {!demoEnabled && auth.status !== "ready" && LAUNCH_VIEWS.has(view) && <LaunchNotice />}
       <OfflineStrip />
       {loadError && <p className="notice error">{loadError}</p>}
@@ -1009,7 +1019,7 @@ export default function App() {
       )}
 
       {view === "results" && attempt && selected && selected.serverGraded && !attempt.readOnly && !attempt.graded && (
-        <main className="frame"><p className="muted">Calificando…</p></main>
+        <Loading page label="Calificando…" />
       )}
       {view === "results" && attempt && selected && !(selected.serverGraded && !attempt.readOnly && !attempt.graded) && (
         <Results
@@ -1082,6 +1092,8 @@ export default function App() {
         ? <InvitePanel profile={auth.profile} onBack={() => { if (window.location.hash === "#invitar") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("home"); }} />
         : <FriendsSignIn onLogin={() => setView("login")} />)}
       {view === "login" && <Login onBack={() => setView("home")} />}
+      {view === "plans" && <Plans email={signedIn ? auth.profile?.email ?? "" : ""} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
+        onBack={() => { if (window.location.hash === "#planes") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />}
       {view === "history" && <History onBack={() => setView("home")} onNew={() => setView("setup")} onOpen={openFromHistory} />}
       {view === "reports" && <Reports onBack={() => setView("profile")} onPractice={() => setView("setup")} onOpen={openFromReport} />}
       {view === "teacher" && (rootAuth.status === "ready" && rootAuth.profile.role !== "student"
@@ -1101,6 +1113,7 @@ export default function App() {
         : <Login onBack={() => setView("home")} />)}
 
       {needsAttempt && !attempt && <main className="frame"><p className="muted">Esta actividad ya no está abierta.</p><button type="button" className="primary" onClick={goHome}>Volver al inicio</button></main>}
+      </Suspense>
       </ScreenBoundary>
 
       {studentHelp && view !== "teacher" && (

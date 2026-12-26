@@ -36,7 +36,7 @@ export default function MonthCalendar({ events = [], now = new Date(), upcoming 
           <button type="button" className="icon-btn" aria-label="Mes siguiente" onClick={() => setOffset(offset + 1)}><Icon name="right" size={16} strokeWidth={3} /></button>
         </div>
       </div>
-      <div className="mc-grid" role="grid" aria-label={title}>
+      <div className="mc-grid" role="group" aria-label={title}>
         {WEEK.map((d, i) => <span key={`h${i}`} className="mc-wd" aria-hidden="true">{d}</span>)}
         {Array.from({ length: lead }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length: days }, (_, i) => {
@@ -46,7 +46,7 @@ export default function MonthCalendar({ events = [], now = new Date(), upcoming 
           const isToday = k === todayKey;
           const label = `${i + 1}${evs.length ? `: ${evs.map((e) => e.label).join(", ")}` : ""}`;
           return (
-            <span key={k} role="gridcell" aria-label={label} title={evs.map((e) => e.label).join("\n") || undefined}
+            <span key={k} {...(evs.length ? { role: "img", "aria-label": label } : isToday ? { "aria-current": "date" } : {})} title={evs.map((e) => e.label).join("\n") || undefined}
               className={["mc-day", isToday && "today", evs.length && "has"].filter(Boolean).join(" ")}
               style={evs.length && !isToday ? { "--mc-c": evs[0].color } : undefined}>
               {i + 1}

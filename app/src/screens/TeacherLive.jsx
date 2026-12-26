@@ -270,6 +270,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
           <div className={trialDays <= 3 ? "t-trial soon" : "t-trial"} title={trialLine}>
             <span className="label">Prueba gratis</span>
             <span className="caption">{trialLine}</span>
+            <a className="t-trial-go" href="../propuesta-colegios/?fuente=prueba-app" target="_blank" rel="noopener noreferrer">Seguir con todo el colegio</a>
           </div>
         )}
         <div className={help ? "t-help cx-help open" : "t-help cx-help"} data-tour="side-help">

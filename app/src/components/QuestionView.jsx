@@ -258,7 +258,7 @@ export default function QuestionView({
             );
             const disabled = !onAnswer;
             return (
-              <li key={opt.letter}>
+              <li key={opt.letter} role="none">
                 <button
                   type="button"
                   role="radio"
