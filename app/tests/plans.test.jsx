@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Plans from "../src/screens/Plans.jsx";
 import Setup from "../src/screens/Setup.jsx";
-import { PLANS, PRICES, isAllowed, planById, priceOf } from "../src/lib/plans.js";
+import { PLANS, PRICES, isAllowed, planById, priceOf, schoolRate } from "../src/lib/plans.js";
 import { plansHtml } from "../scripts/plans-html.mjs";
 
 beforeEach(() => window.localStorage.clear());
@@ -17,6 +17,8 @@ describe("plans", () => {
     expect(PRICES.published).toBe(false);
     for (const p of PLANS.filter((x) => x.paid)) expect(priceOf(p).main).not.toMatch(/\d/);
     expect(plansHtml()).not.toMatch(/\$\s?\d/);
+    expect(priceOf(planById("colegio"), { ...PRICES, published: true }).main).toMatch(/^Desde \$55[.,]000$/);
+    expect([10, 49, 50, 149, 150, 900].map((n) => schoolRate(n))).toEqual([90000, 90000, 70000, 70000, 55000, 55000]);
     expect(priceOf(planById("plus"), { ...PRICES, published: true }).main).toMatch(/^\$39[.,]900$/);
   });
   it("the landing gets one ticket per plan", () => {
