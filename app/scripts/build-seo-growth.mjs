@@ -18,15 +18,17 @@
 //   buscar/ (noindex) + index.json      F22 site search, zero-result searches recorded
 //   verificar/, cartel/ (noindex)       F39 certificate check, F14 printable poster with a personal QR code
 // The pages' behaviour is site-src/tools.js, bundled here with esbuild into site-dist/tools.js.
+import { buildJugar } from "./build-jugar.mjs";
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildScoreTables, icsCalendar, REAL_COUNTS, TEST_IDS, TEST_NAMES } from "../src/lib/growth/tools-core.js";
-import { CAL_2026, CAL_2027 } from "./seo-data/icfes-tramites.mjs";
+import { CAL_2027, CHECKED_2027 } from "./seo-data/icfes-tramites.mjs";
 
 // Pages written outside the sitemap (noindex); build-site.mjs fills their placeholders like the others.
 export const RAW_PAGES = [];
 
 export const GROWTH_TOOLS = [
+  { path: "jugar/", name: "5 preguntas para jugar", short: "Una por prueba, sin cuenta, y un enlace para retar a tus amigos." },
   { path: "diagnostico-icfes/", name: "Diagnóstico ICFES", short: "¿Cuánto sacarías hoy? 20 preguntas reales y tu puntaje estimado por prueba." },
   { path: "cuantas-preguntas-acertar-icfes/", name: "¿Cuántas preguntas debo acertar?", short: "Las respuestas correctas que necesitas en cada prueba para tu puntaje meta." },
   { path: "plan-de-estudio-icfes/", name: "Plan de estudio ICFES", short: "Semana a semana hasta tu examen, para imprimir o llevar al calendario." },
@@ -40,11 +42,11 @@ export const GROWTH_TOOLS = [
 const CHECKED = "2026-11-13";
 // The national mock day (F30). Session 1 in the morning, session 2 after lunch, a real past exam.
 export const NACIONAL = { key: "nacional-2026-12", date: "2026-12-05", s1: "08:00", s2: "14:00", exam1: "ICFES-2019-1_1ra", exam2: "ICFES-2019-1_2da", examName: "ICFES 2019-1" };
-// 2027 exam dates: the official ones when CAL_2027 has them, otherwise an estimate from 2026 (same Sunday of the month).
+// 2027 exam dates, published by the ICFES.
 export const EXAM_2027 = {
-  B: CAL_2027.B?.exam ?? "2027-03-14",
-  A: CAL_2027.A?.exam ?? "2027-07-25",
-  official: !!(CAL_2027.B?.exam || CAL_2027.A?.exam),
+  B: CAL_2027.B.exam,
+  A: CAL_2027.A.exam,
+  official: true,
 };
 
 const FORMULAS = {
@@ -129,6 +131,13 @@ export async function buildGrowthPages(ctx) {
       }
     }
     return items;
+  };
+  // One question by its id (S11-A_1ra-38), if it can be shown.
+  const findItem = (areaName, id) => {
+    const at = id.lastIndexOf("-");
+    const b = bank.find((x) => x.name.toLowerCase() === id.slice(0, at).toLowerCase());
+    const q = b?.exam.questions.find((x) => String(x.number) === id.slice(at + 1));
+    return q && usable(b, q, areaName) ? { b, q, g: q.group_id ? b.groups.get(q.group_id) : null } : null;
   };
   // n questions of an area: standalone ones first; reading areas keep a passage with its questions together.
   const pick = (areaName, n, offset = 0) => {
@@ -409,7 +418,7 @@ ${cta(up, "Empieza la semana 1 hoy")}`;
     mkdirSync(join(out, "calendario"), { recursive: true });
     writeFileSync(join(out, "calendario", "fechas-icfes.ics"), icsCalendar("Fechas ICFES · Cóndor", events));
     const faq = [
-      ["¿Cuánto falta para el ICFES 2027?", `Para calendario B, el examen sería el ${d(EXAM_2027.B)} y para calendario A el ${d(EXAM_2027.A)} (${est}). La cuenta regresiva de arriba se actualiza sola.`],
+      ["¿Cuánto falta para el ICFES 2027?", `Para calendario B, el examen es el ${d(EXAM_2027.B)} y para calendario A el ${d(EXAM_2027.A)} (${est}). La cuenta regresiva de arriba se actualiza sola.`],
       ["¿Cómo agrego las fechas a mi calendario?", "Toca «Agregar a mi calendario»: el archivo abre en Google Calendar, el calendario del iPhone u Outlook. Si te suscribes al enlace, las fechas se actualizan cuando el ICFES publique cambios."],
       ["¿Dónde veo la fecha oficial?", "En icfes.gov.co y en tu citación, que se publica unas dos semanas antes del examen."],
     ];
@@ -435,7 +444,7 @@ ${cta(up, "Empieza la semana 1 hoy")}`;
   <h2>Qué hacer con el tiempo que queda</h2>
   <ul class="checks"><li><b>Más de 3 meses:</b> practica por prueba, sin reloj, y entiende cada error.</li><li><b>De 1 a 3 meses:</b> preguntas con tiempo y un simulacro cada dos semanas.</li><li><b>El último mes:</b> simulacros completos, repaso de errores y descanso antes del día.</li></ul>
   <p class="prose">Arma tu <a href="${up}plan-de-estudio-icfes/">plan de estudio semana a semana</a> con la fecha de tu examen, o mira el calendario completo (inscripción, citación y resultados) en <a href="${up}fechas-icfes-2027/">fechas ICFES 2027</a>. Otras herramientas: ${toolLinks(up, path)}.</p>
-  <p class="source">Fechas de 2026 como referencia: calendario B el ${d(CAL_2026.B.exam)} y calendario A el ${d(CAL_2026.A.exam)}, según el ICFES. Revisado el ${CHECKED}.</p>
+  <p class="source">Fechas publicadas por el ICFES el 23 de noviembre de 2026. Revisado el ${d(CHECKED_2027)}.</p>
   <h2>Preguntas frecuentes</h2>
   ${faqBlock(faq)}
 </section>
@@ -855,6 +864,8 @@ ${items.slice(0, 30).map((it) => `  <entry>
     outfile: join(out, "tools.js"), legalComments: "none", logLevel: "error",
   });
 
+  // ------------------------------------------------------------------ /jugar/: five questions, no account
+  if (buildJugar({ siteUrl, write, esc, renderRich, areaOf, publicItems, find: findItem, icons: ctx.icons, brand: ctx.brand })) pages.push("jugar/");
   return pages;
 }
 

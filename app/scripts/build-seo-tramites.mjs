@@ -2,9 +2,10 @@
 // pages answer with the official facts (scripts/seo-data/icfes-tramites.mjs, read on icfes.gov.co), send people to the
 // ICFES site for the paperwork itself, and offer practice. Cóndor is not the ICFES and every page says so.
 //   que-es-el-saber-11/  inscripcion-icfes/  citacion-icfes/  numero-de-registro-icfes/  certificado-icfes/
-//   fechas-icfes-2027/   (2026 dates as reference until the ICFES publishes 2027; Event schema once CAL_2027 is filled)
+//   fechas-icfes-2027/   (the 2027 calendar with Event schema, 2026 as a reference)
 // Called from build-seo.mjs with the shared helpers.
-import { CAL_2026, CAL_2027, CHECKED, EXAM_DAY, OFFICIAL, TARIFAS_2026 } from "./seo-data/icfes-tramites.mjs";
+import { jugarStrip } from "./build-jugar.mjs";
+import { CAL_2026, CAL_2027, CHECKED, CHECKED_2027, EXAM_DAY, OFFICIAL, TARIFAS_2026 } from "./seo-data/icfes-tramites.mjs";
 
 const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const DAYS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
@@ -35,6 +36,7 @@ export function buildTramitePages({ siteUrl, write, page, esc, faqBlock, faqLd, 
 </div></section>`;
   const emit = ({ path, title, desc, tag, h1, intro, main, faq, sources, ctaText, extraLd = [] }) => {
     const body = `${head(tag, h1, intro)}
+${jugarStrip(up)}
 <section class="wrap narrow guide-body">
   <style>.guide-body .source a{color:#2B5F2E;font-weight:700}</style>
   ${main}
@@ -47,7 +49,7 @@ ${cta(up, ctaText)}`;
     write(path, page({ siteUrl, path, title, desc, body, crumbs: [{ name: PAGES.find((p) => p.path === path).short, path }], jsonLd: [faqLd(faq), art(path, h1, desc, sources), ...extraLd] }));
   };
   const calRows = (cal) => [
-    ["Registro ordinario", cal.B ? `hasta el ${d(cal.B.ordinaryUntil)}` : "–", cal.A ? `hasta el ${d(cal.A.ordinaryUntil)}` : "–"],
+    ["Registro ordinario", ...[cal.B, cal.A].map((c) => (c.ordinaryFrom ? `${d(c.ordinaryFrom)} al ${d(c.ordinaryUntil)}` : `hasta el ${d(c.ordinaryUntil)}`))],
     ["Registro extraordinario", cal.B ? `${d(cal.B.extra[0])} al ${d(cal.B.extra[1])}` : "–", cal.A ? `${d(cal.A.extra[0])} al ${d(cal.A.extra[1])}` : "–"],
     ["Citaciones", cal.B ? d(cal.B.citacion) : "–", cal.A ? d(cal.A.citacion) : "–"],
     ["Examen", cal.B ? `<b>${d(cal.B.exam, true)}</b>` : "–", cal.A ? `<b>${d(cal.A.exam, true)}</b>` : "–"],
@@ -55,6 +57,8 @@ ${cta(up, ctaText)}`;
   ];
   const calTable = (cal, caption) => `<div class="tbl"><table><caption class="source" style="caption-side:bottom;text-align:left;padding-top:6px">${caption}</caption><thead><tr><th>Etapa</th><th>Calendario B</th><th>Calendario A</th></tr></thead><tbody>${calRows(cal).map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("")}</tbody></table></div>`;
   const cal2026Caption = `Fuente: ICFES, ${ext(OFFICIAL.calB2026, "calendario B 2026")} y ${ext(OFFICIAL.calA2026, "calendario A 2026")}.`;
+
+  const cal2027Caption = `Fuente: ${ext(CAL_2027.B.sourceUrl, "ICFES, calendario de pruebas de Estado 2027")}. Revisado el ${d(CHECKED_2027)}. El ICFES puede cambiar una fecha: confírmala siempre en icfes.gov.co.`;
 
   // ---------------------------------------------------------------- qué es el Saber 11
   emit({
@@ -70,7 +74,7 @@ ${cta(up, ctaText)}`;
   <h2>Cómo se califica</h2>
   <p class="prose">Cada prueba tiene un puntaje de 0 a 100 y un nivel de desempeño. El puntaje global va de 0 a 500: Lectura crítica, Matemáticas, Sociales y Ciencias pesan 3 cada una e Inglés pesa 1; se suman, se dividen entre 13 y se multiplican por 5. Pruébalo con la <a href="${up}calculadora-puntaje-icfes/">calculadora del puntaje ICFES</a> y mira los <a href="${up}niveles-de-desempeno-icfes/">niveles de desempeño</a>.</p>
   <h2>Cuándo se presenta</h2>
-  <p class="prose">Hay dos aplicaciones al año. Los colegios de <b>calendario B</b> presentan en marzo y los de <b>calendario A</b> en julio o agosto. En 2026 fueron el ${d(CAL_2026.B.exam, true)} (B) y el ${d(CAL_2026.A.exam, true)} (A). Las fechas del próximo año están en <a href="${up}fechas-icfes-2027/">fechas ICFES 2027</a>.</p>
+  <p class="prose">Hay dos aplicaciones al año. Los colegios de <b>calendario B</b> presentan en el primer semestre y los de <b>calendario A</b> en el segundo. En 2027 son el ${d(CAL_2027.B.exam, true)} (B) y el ${d(CAL_2027.A.exam, true)} (A). La inscripción y los resultados están en <a href="${up}fechas-icfes-2027/">fechas ICFES 2027</a>.</p>
   <h2>Quién lo presenta y cuánto cuesta</h2>
   <p class="prose">Si estás en grado once, tu colegio te inscribe. Si ya te graduaste, te inscribes tú mismo como «individual». El valor depende del tipo de colegio y de si es registro ordinario o extraordinario: en 2026 iba de ${money(TARIFAS_2026[0][1])} a ${money(TARIFAS_2026[5][1])} para estudiantes. Todo el proceso está en <a href="${up}inscripcion-icfes/">inscripción al ICFES</a>.</p>
   <h2>Para qué sirve el puntaje</h2>
@@ -105,9 +109,8 @@ ${cta(up, ctaText)}`;
   <h2>Cómo se paga</h2>
   <p class="prose">Según el ICFES, por PSE, en Davivienda, Banco de Bogotá, Daviplata o corresponsales bancarios. Paga solo con la referencia que te da el sistema del ICFES o tu colegio.</p>
   <h2>Fechas de inscripción</h2>
-  <p class="prose">Así fue el registro en 2026. El ICFES publica cada año su calendario; mira el estado de las <a href="${up}fechas-icfes-2027/">fechas ICFES 2027</a>.</p>
-  ${calTable(CAL_2026, cal2026Caption)}
-  <p class="prose">${esc(CAL_2026.A.note)}</p>`,
+  <p class="prose">Este es el registro para 2027. El detalle está en <a href="${up}fechas-icfes-2027/">fechas ICFES 2027</a>.</p>
+  ${calTable(CAL_2027, cal2027Caption)}`,
     faq: [
       ["¿Cuánto cuesta el ICFES 2026?", `En registro ordinario, ${money(TARIFAS_2026[0][1])} para colegios públicos y privados de rango I, hasta ${money(TARIFAS_2026[5][1])} para rango VI; los graduados pagan ${money(TARIFAS_2026[6][1])} hasta su cuarta inscripción. El extraordinario cuesta más.`],
       ["¿Me puedo inscribir solo si ya me gradué?", "Sí. Los graduados se registran como aspirantes individuales en el sistema PRISMA del ICFES y pagan la tarifa de graduados."],
@@ -131,7 +134,7 @@ ${cta(up, ctaText)}`;
     <li>Escoge la aplicación (por ejemplo, «SABER 11 20262 CAL A») y el examen.</li>
     <li>Escribe tu tipo y número de documento. El <a href="${up}numero-de-registro-icfes/">número de registro</a> es opcional.</li>
   </ul>
-  <p class="prose">La citación trae tu nombre y documento, el lugar exacto donde presentas, la fecha, la hora y la duración de las sesiones, y las condiciones del examen. Se publica unas dos semanas antes: en 2026 fue el ${d(CAL_2026.B.citacion)} para calendario B y el ${d(CAL_2026.A.citacion)} para calendario A.</p>
+  <p class="prose">La citación trae tu nombre y documento, el lugar exacto donde presentas, la fecha, la hora y la duración de las sesiones, y las condiciones del examen. Se publica unas dos semanas antes: en 2027 sale el ${d(CAL_2027.B.citacion)} para calendario B y el ${d(CAL_2027.A.citacion)} para calendario A.</p>
   <h2>El día del examen</h2>
   <p class="prose">Según el ICFES, la jornada empieza a las ${EXAM_DAY.start} y debes llegar ${EXAM_DAY.arriveBefore} antes. La segunda sesión empieza a la ${EXAM_DAY.session2.start}.</p>
   <h3>Qué llevar</h3>
@@ -210,44 +213,51 @@ ${cta(up, ctaText)}`;
 
   // ---------------------------------------------------------------- fechas 2027
   {
-    const has2027 = !!(CAL_2027.A || CAL_2027.B);
     const events = ["B", "A"].filter((k) => CAL_2027[k]).map((k) => ({
       "@type": "Event", name: `Examen Saber 11 calendario ${k} 2027`, startDate: CAL_2027[k].exam, eventStatus: "https://schema.org/EventScheduled",
       eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", location: { "@type": "Place", name: "Sitios de aplicación asignados por el ICFES", address: { "@type": "PostalAddress", addressCountry: "CO" } },
       organizer: { "@type": "Organization", name: "ICFES", url: OFFICIAL.icfes }, url: CAL_2027[k].sourceUrl,
       description: `Aplicación del examen de Estado Saber 11 para colegios de calendario ${k}. Fecha publicada por el ICFES.`,
     }));
-    const status = has2027
-      ? `<p class="prose">El ICFES ya publicó estas fechas para 2027:</p>${calTable(CAL_2027, `Fuente: ${["B", "A"].filter((k) => CAL_2027[k]).map((k) => ext(CAL_2027[k].sourceUrl, `ICFES, calendario ${k} 2027`)).join(" y ")}.`)}`
-      : `<div class="card" style="padding:18px 20px;margin:8px 0 18px"><p class="prose" style="margin:0"><b>Estado al ${d(CHECKED)}:</b> el ICFES todavía no ha publicado en icfes.gov.co el calendario del Saber 11 para 2027. Cuando lo publique, actualizamos esta página con las fechas oficiales. Mientras tanto, abajo están las fechas de 2026 como referencia.</p></div>`;
+    const B = CAL_2027.B, A = CAL_2027.A;
     emit({
       path: "fechas-icfes-2027/",
       title: "Fechas ICFES 2027: calendario B y A del Saber 11",
-      desc: has2027 ? "Fechas oficiales del ICFES Saber 11 2027: inscripción, citación, examen y resultados para calendario A y B." : "Fechas del ICFES Saber 11 2027: estado del calendario oficial y las fechas de 2026 como referencia para inscripción, examen y resultados.",
+      desc: `ICFES 2027: calendario B presenta el ${d(B.exam)} y calendario A el ${d(A.exam)}. Fechas de inscripción, citación y resultados del Saber 11.`,
       tag: "Fechas 2027", h1: "Fechas ICFES 2027 (Saber 11)",
-      intro: "Cuándo es la inscripción, la citación, el examen y los resultados del Saber 11 en 2027, para calendario A y calendario B, según lo que publica el ICFES.",
-      main: `${status}
-  <h2>Calendario 2026 como referencia</h2>
-  <p class="prose">El ICFES suele repetir el patrón cada año: calendario B presenta en marzo y calendario A entre julio y agosto, y el registro abre varios meses antes.</p>
-  ${calTable(CAL_2026, cal2026Caption)}
+      intro: `Calendario B presenta el <b>${d(B.exam, true)}</b> y calendario A el <b>${d(A.exam, true)}</b>. Son las fechas que publicó el ICFES, con la inscripción, la citación y los resultados.`,
+      main: `<h2>Calendario 2027</h2>
+  ${calTable(CAL_2027, cal2027Caption)}
   <h2>Calendario B 2027</h2>
-  <p class="prose">Si tu colegio es de calendario B, tu Saber 11 es el primero del año. En 2026 el examen de calendario B fue el ${d(CAL_2026.B.exam, true)} y el registro ordinario cerró el ${d(CAL_2026.B.ordinaryUntil)}, así que para 2027 la inscripción se mueve entre diciembre y enero. Cuando el ICFES publique las fechas oficiales, aparecen arriba.</p>
+  <ul class="checks">
+    <li>La <b>inscripción ordinaria</b> va del ${d(B.ordinaryFrom)} al ${d(B.ordinaryUntil)}.</li>
+    <li>La <b>extraordinaria</b>, que cuesta más, va del ${d(B.extra[0])} al ${d(B.extra[1])}.</li>
+    <li>La <a href="${up}citacion-icfes/">citación</a> sale el ${d(B.citacion)}, y los resultados el ${d(B.results)}.</li>
+  </ul>
+  <h2>Calendario A 2027</h2>
+  <ul class="checks">
+    <li>La <b>inscripción ordinaria</b> va del ${d(A.ordinaryFrom)} al ${d(A.ordinaryUntil)}.</li>
+    <li>La <b>extraordinaria</b> va del ${d(A.extra[0])} al ${d(A.extra[1])}.</li>
+    <li>La <a href="${up}citacion-icfes/">citación</a> sale el ${d(A.citacion)}, y los resultados el ${d(A.results)}.</li>
+  </ul>
   <h2>Qué hacer mientras tanto</h2>
   <ul class="checks">
-    <li>Si eres de <b>calendario B</b>, tu examen sería alrededor de marzo de 2027: en 2026 el registro ordinario cerró el ${d(CAL_2026.B.ordinaryUntil)}. Pregunta en tu colegio por la inscripción.</li>
-    <li>Si eres de <b>calendario A</b>, en 2026 el examen fue el ${d(CAL_2026.A.exam)}: tienes tiempo para un plan de estudio completo.</li>
-    <li>Mira <a href="${up}inscripcion-icfes/">cómo es la inscripción y cuánto cuesta</a>.</li>
-    <li>Empieza con el <a href="${up}como-prepararse-para-el-icfes/">plan para prepararte</a> y un <a href="${up}simulacro-icfes/">simulacro</a> para saber dónde estás.</li>
+    <li>Mira <a href="${up}cuanto-falta-para-el-icfes/">cuánto falta para tu examen</a> y pasa la fecha a tu calendario.</li>
+    <li>Revisa <a href="${up}inscripcion-icfes/">cómo es la inscripción y cuánto cuesta</a>.</li>
+    <li>Arma tu <a href="${up}plan-de-estudio-icfes/">plan de estudio</a> y haz un <a href="${up}simulacro-icfes/">simulacro</a> para saber dónde estás.</li>
   </ul>
+  <h2>Cómo fue en 2026</h2>
+  ${calTable(CAL_2026, cal2026Caption)}
+  <p class="prose">${esc(CAL_2026.A.note)} Puede volver a pasar, así que revisa icfes.gov.co antes de pagar.</p>
   <h2>Fechas de las universidades</h2>
-  <p class="prose">Las admisiones también tienen calendario: por ejemplo, la UIS publica resultados para 2027-1 el 25 de noviembre de 2026. Mira las de cada universidad en <a href="${up}puntaje-icfes/">puntaje ICFES para entrar a la universidad</a>.</p>`,
+  <p class="prose">Las admisiones también tienen calendario. Mira el de cada una en <a href="${up}puntaje-icfes/">puntaje ICFES para entrar a la universidad</a>.</p>`,
       faq: [
-        ["¿Cuándo es el ICFES 2027?", has2027 ? "Mira la tabla de arriba: son las fechas que publicó el ICFES." : `El ICFES aún no publica el calendario 2027 (revisado el ${d(CHECKED)}). En 2026 calendario B presentó el ${d(CAL_2026.B.exam)} y calendario A el ${d(CAL_2026.A.exam)}.`],
-        ["¿Cuándo es el ICFES calendario B 2027?", has2027 && CAL_2027.B ? `El ${d(CAL_2027.B.exam, true)}, según el ICFES.` : `El ICFES aún no lo publica (revisado el ${d(CHECKED)}). Como referencia, en 2026 calendario B presentó el ${d(CAL_2026.B.exam)} y el registro ordinario cerró el ${d(CAL_2026.B.ordinaryUntil)}.`],
-        ["¿Cuándo salen los resultados del ICFES?", `En 2026 salieron el ${d(CAL_2026.B.results)} para calendario B y el ${d(CAL_2026.A.results)} para calendario A, unos dos meses después del examen.`],
-        ["¿Cuándo se inscribe uno al ICFES?", `Varios meses antes del examen. En 2026, calendario A tuvo registro ordinario hasta el ${d(CAL_2026.A.ordinaryUntil)} y extraordinario del ${d(CAL_2026.A.extra[0])} al ${d(CAL_2026.A.extra[1])}.`],
+        ["¿Cuándo es el ICFES 2027?", `Calendario B presenta el ${d(B.exam, true)} y calendario A el ${d(A.exam, true)}, según el calendario del ICFES.`],
+        ["¿Cuándo es el ICFES calendario B 2027?", `El ${d(B.exam, true)}. La inscripción ordinaria va hasta el ${d(B.ordinaryUntil)} y la extraordinaria hasta el ${d(B.extra[1])}.`],
+        ["¿Cuándo es el ICFES calendario A 2027?", `El ${d(A.exam, true)}. La inscripción ordinaria va del ${d(A.ordinaryFrom)} al ${d(A.ordinaryUntil)}.`],
+        ["¿Cuándo salen los resultados del ICFES 2027?", `El ${d(B.results)} para calendario B y el ${d(A.results)} para calendario A.`],
       ],
-      sources: [OFFICIAL.calB2026, OFFICIAL.calA2026, ...["A", "B"].filter((k) => CAL_2027[k]).map((k) => CAL_2027[k].sourceUrl)],
+      sources: [B.sourceUrl, OFFICIAL.calB2026, OFFICIAL.calA2026],
       ctaText: "Empieza a prepararte para 2027",
       extraLd: events,
     });

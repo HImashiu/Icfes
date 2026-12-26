@@ -82,6 +82,8 @@ no message goes out in Juan's name (lead emails are stored with consent, nothing
 | 44 | School proposal | Teachers can't sell Cóndor internally | proposals made | /propuesta-colegios/ (printable) | browser |
 | 45 | School demand | Unknown which schools to approach | students per school | "Mi colegio" on Perfil, control room list | SQL |
 | 46 | Sign-up recovery | Google sign-in abandoned silently | recovered sign-ins | site banner after an unfinished sign-in | browser |
+| 47 | Five questions without an account (/jugar/) | Of 96 visitors from Instagram, TikTok and Facebook, 0 started the sign-in: they landed on a poster | `jugar:start` → `jugar:done` → accounts from `fuente=jugar`, `share:jugar` | /jugar/, social visitors sent there from `/`, strip on the exam-date pages, preview with the friend's score | unit, browser |
+| 48 | Official 2027 calendar | /fechas-icfes-2027/ (65 visitors, 1 account) said there were no dates | visits and strip clicks on that page | `CAL_2027`, dates from the ICFES calendars published 2026-11-23; Event schema; countdown and plan use them | read against the two ICFES PDFs |
 
 ## Not built (4)
 

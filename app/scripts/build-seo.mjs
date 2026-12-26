@@ -536,6 +536,7 @@ ${cta("../", "Empieza tu simulacro ahora")}`;
   await buildGrowthPages({
     siteUrl, write, page, esc, faqBlock, faqLd, cta, renderRich, AREAS, bank, used, usable: (b, q, a) => usable(b, q, a, true), questionHtml, saber11, appRoot, out,
     markKatex: () => { usesKatex = true; },
+    icons: rebase(BRAND.icons, "../"), brand: rebase(BRAND.header, "../"),
   });
 
   // KaTeX stylesheet and fonts for the math on the question pages.

@@ -10,7 +10,19 @@
       var s = location.search, h = location.hash;
       var forApp = /[?&](code|codigo|error|error_description|demo|join)=/.test(s) ||
         /^#(en-vivo=|presentacion|informe|\/informe|docente|access_token=|error=|revision-figuras|figuras)/.test(h);
-      if (forApp) location.replace("app/" + s + h);
+      if (forApp) { location.replace("app/" + s + h); return; }
+      // From Instagram, TikTok or Facebook: straight to five questions (/jugar/), once per tab and only for people who
+      // have not signed in on this browser. Their address and where they came from travel along.
+      try {
+        var q = new URLSearchParams(s), src = (q.get("utm_source") || q.get("fuente") || "").toLowerCase(), host = "";
+        try { host = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) { /* none */ }
+        var social = /^(ig|instagram|tiktok|tiktok\.com|fb|facebook|facebook\.com|threads)$/.test(src) || (!src && /(^|\.)(instagram|tiktok|facebook|threads)\.(com|net)$/.test(host));
+        if (social && !h && !localStorage.getItem("condor:signed") && !sessionStorage.getItem("condor:jugar-visto")) {
+          sessionStorage.setItem("condor:jugar-visto", "1");
+          if (!src) q.set("fuente", host.replace(/^(www|m|l|lm)\./, ""));
+          location.replace("jugar/?" + q.toString());
+        }
+      } catch (e) { /* storage blocked: they see this page */ }
     })();
   </script>
   <title>Cóndor · Preguntas del Saber 11 y simulacros ICFES gratis</title>
@@ -173,6 +185,7 @@
             <li><b>2</b>Ves si acertaste y por qué</li>
             <li><b>3</b>Sigues con 5 preguntas más</li>
           </ol>
+          <p class="try-play"><a class="btn btn-ink" href="jugar/">Jugar 5 sin cuenta</a></p>
         </div>
         <div class="try reveal">
           <div class="peek" id="peek" aria-hidden="true">

@@ -2,6 +2,8 @@
 // official ICFES sub-sites) on CHECKED; see universidades-research-notes.md. Cóndor is not the ICFES: every page
 // sends people to the official site for the actual paperwork.
 
+import { EXAM_DATES } from "../../src/lib/goal.js";
+
 export const CHECKED = "2026-11-13";
 
 export const OFFICIAL = {
@@ -35,11 +37,14 @@ export const CAL_2026 = {
   A: { exam: "2026-07-26", ordinaryUntil: "2026-05-12", extra: ["2026-05-14", "2026-05-22"], citacion: "2026-07-10", results: "2026-09-25", source: "calA2026", note: "El registro ordinario iba hasta el 1 de mayo y el ICFES lo amplió hasta el 12 de mayo." },
 };
 
-// 2027: fill in when the ICFES publishes the calendar. With an exam date here, /fechas-icfes-2027/ shows the table
-// and emits Event schema for it. Keep `source` = the ICFES page that announced it.
+// 2027: published by the ICFES on 2026-11-23 and read there on CHECKED_2027. (The news release writes "18 de abril de
+// 2026" once; its other mentions, the ICFES home page and the calendar say 2027.) The exam days come from the app's
+// own list (src/lib/goal.js), so both always agree.
+export const CHECKED_2027 = "2026-12-26";
+const NEWS_2027 = "https://www.icfes.gov.co/icfes-publica-calendario-de-pruebas-de-estado-para-2027/";
 export const CAL_2027 = {
-  B: null, // e.g. { exam: "2027-03-14", ordinaryUntil: "...", extra: ["...", "..."], citacion: "...", results: "...", sourceUrl: "https://www.icfes.gov.co/..." }
-  A: null,
+  B: { exam: EXAM_DATES.B, ordinaryFrom: "2026-12-01", ordinaryUntil: "2027-01-29", extra: ["2027-02-01", "2027-02-12"], citacion: "2027-04-02", results: "2027-06-11", sourceUrl: NEWS_2027 },
+  A: { exam: EXAM_DATES.A, ordinaryFrom: "2027-03-15", ordinaryUntil: "2027-04-30", extra: ["2027-05-03", "2027-05-21"], citacion: "2027-08-06", results: "2027-10-22", sourceUrl: NEWS_2027 },
 };
 
 // Questions per session from the ICFES "Guía de orientación Saber 11.º 2026" (figura 1, cuadernillo estándar): each

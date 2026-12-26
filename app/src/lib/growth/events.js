@@ -55,6 +55,13 @@ export function noteAnswered(count = 1) {
 // ---- F4 errors in the app: grouped by fingerprint, once per load each.
 const seen = new Set();
 const fpOf = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+// The place in the app for an error report: the path and the screen (#resultados), never what a sign-in puts after the #
+// (#access_token=…) nor anything after a "?".
+export function placeOf({ pathname = "", hash = "" } = {}) {
+  const screen = String(hash).split("?")[0];
+  return `${pathname}${/^#[\w\-/.:]*$/.test(screen) ? screen : ""}`.slice(0, 160);
+}
+
 export function reportError(message, source = "", stack = "") {
   if (!supabase || !message) return;
   const msg = String(message).slice(0, 300);
@@ -70,7 +77,7 @@ export function reportError(message, source = "", stack = "") {
     localStorage.setItem("condor:errs", JSON.stringify(known));
   } catch { /* fine */ }
   supabase.rpc("log_client_error", {
-    p_fp: fp, p_message: msg, p_source: String(source).slice(0, 200), p_path: `${window.location.pathname}${window.location.hash.split("?")[0]}`.slice(0, 160),
+    p_fp: fp, p_message: msg, p_source: String(source).slice(0, 200), p_path: placeOf(window.location),
     p_stack: String(stack ?? "").slice(0, 1500), p_surface: "app", p_first: first,
   }).then(() => {}, () => {});
 }

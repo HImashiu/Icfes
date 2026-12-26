@@ -3,6 +3,8 @@
 const KEY = "condor:goal";
 export const DAILY_GOALS = [50, 100, 150, 200];
 export const TARGETS = [250, 300, 350, 400];
+// The two Saber 11 days of 2027, as published by the ICFES on 2026-11-23 (calendario B and calendario A).
+export const EXAM_DATES = { B: "2027-04-18", A: "2027-08-22" };
 export const DEFAULT_GOAL = { examDate: "", dailyXp: 100, target: 300 };
 
 export function loadGoal() {

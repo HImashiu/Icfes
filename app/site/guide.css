@@ -109,3 +109,12 @@
 
 /* Small print on cream: the pale grey is for the dark blocks. */
 .guide main > :not(.guide-head) .source, .guide .calc .source { color: #4F5A53; }
+
+/* The ticket to /jugar/ on the pages about the exam. */
+.jg-strip { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px 20px; margin: 34px 0 6px; padding: 16px 20px; border: 3px solid #0D110F; border-radius: 22px; background: #FF6FAE; box-shadow: 0 6px 0 #0D110F; color: #0D110F; font: 600 17px/1.35 var(--ui); text-decoration: none; rotate: -0.6deg; transition: transform 0.15s, box-shadow 0.15s; }
+.jg-strip:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #0D110F; }
+.jg-strip > b { font: 800 76px/0.8 var(--display); letter-spacing: -0.05em; rotate: -6deg; }
+.jg-strip strong { display: block; font: 800 23px/1.1 var(--display); text-transform: uppercase; }
+.jg-strip i { padding: 12px 20px 13px; border-radius: 999px; background: #0D110F; color: #C8F04A; font: 800 16px/1 var(--ui); }
+.jg-strip:focus-visible { outline: 4px solid #0D110F; outline-offset: 4px; }
+@media (max-width: 560px) { .jg-strip { grid-template-columns: auto minmax(0, 1fr); padding: 14px 16px; } .jg-strip > b { font-size: 58px; } .jg-strip strong { font-size: 19px; } .jg-strip { font-size: 15px; } .jg-strip i { grid-column: 1 / -1; text-align: center; } }

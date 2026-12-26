@@ -185,6 +185,9 @@ describe("worker growth routes", () => {
     expect(previewOf(new URL("https://condoricfes.com/diagnostico-icfes/?p=275"))).toEqual({ kind: "diag", value: 275 });
     expect(previewOf(new URL("https://condoricfes.com/diagnostico-icfes/?p=276"))).toBe(null);
     expect(previewOf(new URL("https://condoricfes.com/reto-icfes/3/?s=4"))).toEqual({ kind: "reto", value: 4, total: 5 });
+    expect(previewOf(new URL("https://condoricfes.com/jugar/?r=2&s=5&de=Ana"))).toEqual({ kind: "reto", value: 5, total: 5, game: true });
+    expect(previewOf(new URL("https://condoricfes.com/jugar/?s=9"))).toBe(null);
+    expect(previewOf(new URL("https://condoricfes.com/jugar/"))).toBe(null);
     const res = await worker.fetch(new Request("https://condoricfes.com/diagnostico-icfes/?p=300&fuente=wa-diag"), env());
     const html = await res.text();
     expect(html).toContain('content="https://condoricfes.com/img/og/growth/diagnostico-300.png"');

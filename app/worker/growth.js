@@ -34,14 +34,14 @@ export function shortTarget(code, target) {
 }
 
 // The share preview of a shared result: same page, another image and title. Exported for tests.
-export function personalPreview(html, { kind, value, total }) {
+export function personalPreview(html, { kind, value, total, game = false }) {
   let img, title;
   if (kind === "diag") {
     img = `img/og/growth/diagnostico-${value}.png`;
     title = `Mi diagnóstico ICFES: unos ${value} de 500. ¿Cuánto sacas tú?`;
   } else {
-    img = "img/og/growth/reto.png";
-    title = `Acerté ${value} de ${total} en el Reto ICFES. ¿Me ganas?`;
+    img = `img/og/growth/${game ? "jugar" : "reto"}.png`;
+    title = game ? `Acerté ${value} de ${total} preguntas del ICFES. ¿Me ganas?` : `Acerté ${value} de ${total} en el Reto ICFES. ¿Me ganas?`;
   }
   const abs = (m) => m.replace(/content="(https?:\/\/[^/"]+\/)[^"]*"/, (_, origin) => `content="${origin}${img}"`);
   return html
@@ -56,10 +56,11 @@ export function previewOf(url) {
     const p = Number(url.searchParams.get("p"));
     return BUCKETS.has(p) ? { kind: "diag", value: p } : null;
   }
-  const m = url.pathname.match(/^\/reto-icfes\/(\d{1,2})\/$/);
+  const game = url.pathname === "/jugar/";
+  const m = game || /^\/reto-icfes\/\d{1,2}\/$/.test(url.pathname);
   if (m && url.searchParams.has("s")) {
     const s = Number(url.searchParams.get("s"));
-    return Number.isInteger(s) && s >= 0 && s <= 5 ? { kind: "reto", value: s, total: 5 } : null;
+    return Number.isInteger(s) && s >= 0 && s <= 5 ? { kind: "reto", value: s, total: 5, ...(game && { game }) } : null;
   }
   return null;
 }
