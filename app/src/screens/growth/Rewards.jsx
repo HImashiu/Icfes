@@ -86,11 +86,12 @@ export default function InvitePanel({ profile, onBack = null, demo = null }) {
 }
 
 // The line shown when today's questions or this month's simulacros run out.
-export function InviteNudge({ text, onInvite }) {
+export function InviteNudge({ text, onInvite, onPlus = null }) {
   return (
     <span className="gr-nudge">
       <span>{text}</span>
       {onInvite && <button type="button" className="secondary small" onClick={onInvite}>Invita amigos y estudia más</button>}
+      {onPlus && <button type="button" className="link" onClick={onPlus}>Conoce Cóndor Plus</button>}
     </span>
   );
 }

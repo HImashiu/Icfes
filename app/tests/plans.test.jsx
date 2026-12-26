@@ -9,9 +9,11 @@ beforeEach(() => window.localStorage.clear());
 afterEach(() => cleanup());
 
 describe("plans", () => {
-  it("never sells ICFES questions, simulacros or answers", () => {
+  it("sells a bigger daily allowance, never answers or simulacros, and keeps the free one", () => {
     expect(PLANS.every(isAllowed)).toBe(true);
-    expect(isAllowed({ paid: true, items: ["Preguntas sin límite"] })).toBe(false);
+    expect(isAllowed({ paid: true, items: ["Simulacros ilimitados"] })).toBe(false);
+    expect(planById("plus").items[0]).toBe("Hasta 400 preguntas al día, en vez de 40");
+    expect(planById("libre").items[0]).toContain("40 preguntas del ICFES al día");
   });
   it("shows no number for a paid plan until prices are published", () => {
     expect(PRICES.published).toBe(false);
@@ -64,6 +66,19 @@ describe("Practicar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro completo" }));
     expect(screen.getByRole("heading", { name: "Simulacro" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Empezar · 2 preguntas" })).toBeTruthy();
+  });
+  it("offers Plus when the free questions run out, and not to someone who has it", () => {
+    const onPlus = vi.fn();
+    show({ quota: { used: 40, limit: 40, remaining: 0 }, onPlus, onInvite: () => {} });
+    fireEvent.click(screen.getByRole("button", { name: "Conoce Cóndor Plus" }));
+    expect(onPlus).toHaveBeenCalled();
+    cleanup();
+    show({ quota: { used: 400, limit: 400, remaining: 0, plus: true }, onPlus, onInvite: () => {} });
+    expect(screen.queryByRole("button", { name: "Conoce Cóndor Plus" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Invitar amigos/ })).toBeNull();
+    cleanup();
+    show({ quota: { used: 45, limit: 400, remaining: 355, plus: true }, onPlus });
+    expect(screen.getByText(/Cóndor Plus: quedan 355 de 400/)).toBeTruthy();
   });
   it("starts a normal practice within the allowance", () => {
     const onStart = vi.fn();

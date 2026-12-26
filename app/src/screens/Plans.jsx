@@ -41,7 +41,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
 
   return (
     <section className="plans">
-      <ScreenHead title="Planes" pre="los" tone="sol" mark="$0" onBack={onBack} sub="Practicar es gratis. Aquí está lo que viene." />
+      <ScreenHead title="Planes" pre="los" tone="sol" mark="$0" onBack={onBack} sub="Practicar es gratis todos los días. Aquí está lo que viene." />
       <div className="pl-grid">
         {PLANS.map((p) => {
           const price = priceOf(p);

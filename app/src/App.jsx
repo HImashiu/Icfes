@@ -472,7 +472,7 @@ export default function App() {
     if (slug !== TEACHER_SLUG) {
       const left = await readQuota();
       if (left.remaining < keys.length) {
-        return left.remaining > 0 ? setOpenError(`Hoy te quedan ${left.remaining} preguntas de práctica. Elige hasta ${left.remaining}.`) : outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.");
+        return left.remaining > 0 ? setOpenError(`Hoy te quedan ${left.remaining} preguntas de práctica. Elige hasta ${left.remaining}.`) : outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.", !left.plus);
       }
       setQuota(await takeQuota(keys.length));
     }
@@ -509,7 +509,7 @@ export default function App() {
     return takeLocalSimulacro(slug);
   };
   // When the day's questions or the month's simulacros run out: the way to get more.
-  const outOf = (text) => setOpenError(<InviteNudge text={text} onInvite={() => { setOpenError(null); go(signedIn ? "invite" : "login"); }} />);
+  const outOf = (text, plus = false) => setOpenError(<InviteNudge text={text} onInvite={() => { setOpenError(null); go(signedIn ? "invite" : "login"); }} onPlus={plus ? () => { setOpenError(null); go("plans"); } : null} />);
   useEffect(() => {
     if (view === "setup" || view === "home" || view === "custom") readQuota().then(setQuota).catch(() => null);
   }, [view, readQuota]);
@@ -530,7 +530,7 @@ export default function App() {
         const sim = await takeSimulacro(selected.slug);
         if (!sim.granted) {
           return outOf(signedIn
-            ? "Ya usaste los simulacros completos que tenías. Cada amigo que invitas te da 2 más."
+            ? "Ya usaste los simulacros completos que tenías. Cada amigo que cuenta te da más."
             : "Ya hiciste el simulacro completo de este mes. Entra con tu cuenta e invita amigos para tener más.");
         }
       } finally {
@@ -541,7 +541,7 @@ export default function App() {
       startingRef.current = true;
       try {
         const took = await takeQuota(pool.length);
-        if (took.granted === 0) return outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.");
+        if (took.granted === 0) return outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.", !took.plus);
         setQuota(took);
         drawn = drawPractice(pool, took.granted, { areaOrder: scope === "all" ? order : null, seed: randomSeed() });
       } finally {
@@ -696,7 +696,7 @@ export default function App() {
     if (!t || t.kind === "preview") return;
     if (t.kind === "simulacro") { setPreset({ scope: "all", mode: "timed" }); return setView("setup"); }
     const left = await readQuota();
-    if (left.remaining <= 0) return outOf("Hoy ya usaste tus preguntas de práctica. Cóndor te deja la tarea lista para mañana.");
+    if (left.remaining <= 0) return outOf("Hoy ya usaste tus preguntas de práctica. Cóndor te deja la tarea lista para mañana.", !left.plus);
     const count = Math.min(t.count ?? 10, left.remaining);
     const opts = { label: a.title, mode: t.mode, condor: t };
     if (t.kind === "review") return startKeys(t.slug, t.keys.slice(0, count), opts);
@@ -1012,6 +1012,7 @@ export default function App() {
           onStart={startAttempt}
           quota={quota}
           onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
+          onPlus={() => go("plans")}
           pendingKeys={pendingKeys(selected.slug, selected.exam)}
           onRepechaje={() => startRepechaje(pendingKeys(selected.slug, selected.exam))}
         />

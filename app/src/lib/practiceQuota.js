@@ -3,6 +3,8 @@
 // app_limits.questions_per_day on the server (migration 0033). Without a backend, or when the server can't be reached,
 // the same count is kept in this browser so the rule still holds for the day. Pure except for localStorage.
 export const DEFAULT_DAILY_QUESTIONS = 40;
+// With Cóndor Plus (app_limits.plus_questions, migration 0056).
+export const PLUS_DAILY_QUESTIONS = 400;
 const KEY = "condor:practice-quota";
 
 // The day in Colombia (Bogotá), as the server counts it.

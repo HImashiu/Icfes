@@ -589,10 +589,10 @@ function Model() {
       <Title>Las preguntas son <span className="accent-text">gratis</span>. El colegio paga por la plataforma</Title>
       <div className="pz-model">
         <Rise className="pz-free" d={0.15}>
-          <span className="label">Siempre gratis</span>
+          <span className="label">Gratis cada día</span>
           <div className="paper-card pz-q">
             <span className="card-label">Preguntas del ICFES</span>
-            <p className="stem">Son un recurso público. Cualquier estudiante puede practicarlas en {APP_NAME} sin pagar.</p>
+            <p className="stem">Son un recurso público. Cualquier estudiante puede practicarlas todos los días en {APP_NAME} sin pagar.</p>
             <span className="source">Fuente: ICFES, Saber 11</span>
           </div>
         </Rise>
