@@ -50,7 +50,7 @@ export default function InvitePanel({ profile, onBack = null, demo = null }) {
           ))}
         </ol>
       </div>
-      <p className="caption">Además, cada amigo que cuenta te da <b>{rules.sim_friend} simulacros completos</b> más. Tu amigo recibe {rules.base + rules.welcome} preguntas al día su primera semana y un simulacro completo extra.</p>
+      <p className="caption">Además, cada amigo que cuenta te da <b>{rules.sim_friend === 1 ? "1 simulacro completo" : `${rules.sim_friend} simulacros completos`}</b> más. Tu amigo recibe {rules.base + rules.welcome} preguntas al día su primera semana y un simulacro completo extra.</p>
 
       {code && (
         <>

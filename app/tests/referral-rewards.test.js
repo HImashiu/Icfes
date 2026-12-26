@@ -8,14 +8,14 @@ describe("referral reward levels (migration 0053)", () => {
     expect(rewardLevels(undefined, 0).need).toBe(1);
     const two = rewardLevels(undefined, 2);
     expect(two.levels.map((l) => l.reached)).toEqual([true, false, false]);
-    expect(two.next.perk).toBe("150 preguntas al día");
+    expect(two.next.perk).toBe("100 preguntas al día");
     expect(two.need).toBe(1);
     expect(rewardLevels(undefined, 7).next).toBeNull();
   });
   it("follows the server's numbers", () => {
-    const r = rewardLevels({ l1: 2, l1_questions: 100 }, 1);
+    const r = rewardLevels({ l1: 2, l1_questions: 90 }, 1);
     expect(r.levels[0].title).toBe("2 amigos");
-    expect(r.levels[0].perk).toBe("100 preguntas al día");
+    expect(r.levels[0].perk).toBe("90 preguntas al día");
   });
   it("says what each friend still needs", () => {
     expect(friendStatus({ state: "practicing", answers: 5, days: 0 }).text).toBe("Le falta: 15 preguntas y 2 días de práctica");

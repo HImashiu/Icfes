@@ -11,7 +11,7 @@ export default function FamilyReport({ api, token }) {
   }, [api, token]);
   if (state.status === "loading") return <Loading page label="Cargando…" />;
   if (state.status !== "ok") {
-    return <main className="frame"><div className="card"><h1>No pudimos abrir este informe</h1><p className="caption">El enlace venció o fue retirado. Pídele al colegio uno nuevo.</p></div></main>;
+    return <main className="frame"><div className="card"><h1>No pudimos abrir este informe</h1><p className="caption">El enlace venció o fue retirado. Pide uno nuevo a quien te lo envió.</p></div></main>;
   }
   const r = state.data;
   return (

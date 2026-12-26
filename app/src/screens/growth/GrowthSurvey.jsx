@@ -66,7 +66,7 @@ export default function GrowthSurvey({ profile }) {
       {which === "precio" && (
         <>
           <b>Una pregunta para planear Cóndor</b>
-          <span className="caption">Si existiera un plan con extras (explicaciones paso a paso, simulacros ilimitados), ¿a qué precio al mes, en pesos, te parecería…</span>
+          <span className="caption">Si existiera un plan con extras (guías de repaso, tarjetas y un informe para tu familia; las preguntas siguen gratis), ¿a qué precio al mes, en pesos, te parecería…</span>
           <div className="gr-grid2">
             {[["muy_barato", "tan barato que dudarías de él"], ["barato", "una ganga"], ["caro", "caro, pero lo pensarías"], ["muy_caro", "demasiado caro"]].map(([k, l]) => (
               <label key={k}><span className="caption">{l}</span><input type="number" inputMode="numeric" min={0} step={1000} value={price[k]} onChange={(e) => setPrice({ ...price, [k]: e.target.value })} /></label>

@@ -1,4 +1,4 @@
--- Scenarios for migration 0053 (referral rewards). Run after all migrations on a throwaway database:
+-- Scenarios for migration 0053 (referral rewards) with the numbers of 0055. Run after all migrations on a throwaway database:
 --   psql -h /tmp/pgt -p 5499 -U postgres -d <db> -f supabase/tests/referral_rewards_0053.sql
 -- Every check raises an exception when it fails; everything is rolled back at the end.
 \set ON_ERROR_STOP 1
@@ -65,8 +65,8 @@ reset role; select pg_temp.answers(pg_temp.u(3), 30, 3); select pg_temp.answers(
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 1, 'Beto verified: 20 answers on 2 days');
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Caro') = 'same_device', 'Caro on Ana''s phone does not count');
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Dani') = 'same_device', 'Dani on Beto''s phone does not count');
-select pg_temp.ok((practice_quota() ->> 'limit')::int = 80, 'level 1: 80 a day');
-select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 3, 'level 1: 1 + 2 simulacros');
+select pg_temp.ok((practice_quota() ->> 'limit')::int = 60, 'level 1: 60 a day');
+select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 2, 'level 1: 1 + 1 simulacros');
 select pg_temp.ok((my_referrals() ->> 'invited_by') is null, 'Ana was not invited');
 select pg_temp.as_user(pg_temp.u(2));
 select pg_temp.ok((my_referrals() ->> 'invited_by') = 'Ana', 'Beto sees who invited him by first name');
@@ -76,7 +76,6 @@ select pg_temp.as_user(pg_temp.u(1));
 select pg_temp.ok((take_simulacro('S11-A_1ra') ->> 'how') = 'month', 'first simulacro: the month''s');
 select pg_temp.ok((take_simulacro('S11-A_2da') ->> 'how') = 'again', 'second session of the same cuadernillo is free');
 select pg_temp.ok((take_simulacro('S11-B_1ra') ->> 'how') = 'extra', 'then a friend''s extra');
-select pg_temp.ok((take_simulacro('S11-C_1ra') ->> 'how') = 'extra', 'second extra');
 select pg_temp.ok((take_simulacro('S11-D_1ra') ->> 'granted')::boolean = false, 'none left');
 select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 0, 'remaining 0');
 
@@ -85,14 +84,14 @@ select pg_temp.as_user(pg_temp.u(5)); select claim_referral((select code from c)
 select pg_temp.as_user(pg_temp.u(6)); select claim_referral((select code from c));
 reset role; select pg_temp.answers(pg_temp.u(5), 25, 2); select pg_temp.answers(pg_temp.u(6), 25, 2); set local role authenticated;
 select pg_temp.as_user(pg_temp.u(1));
-select pg_temp.ok((my_referrals() -> 'reward' ->> 'level')::int = 2 and (practice_quota() ->> 'limit')::int = 150, 'level 2: 150 a day');
+select pg_temp.ok((my_referrals() -> 'reward' ->> 'level')::int = 2 and (practice_quota() ->> 'limit')::int = 100, 'level 2: 100 a day');
 select pg_temp.as_user(pg_temp.u(20)); select pg_temp.ok(claim_referral((select code from c), 'profe') = 'ok', 'teacher claims');
 select pg_temp.as_user(pg_temp.u(1));
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 3, 'teacher without a course does not count yet');
 reset role; insert into courses (school_id, name, created_by) values ('00000000-0000-4000-8000-0000000000a1', '11A', pg_temp.u(20)); set local role authenticated;
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 5, 'teacher with a course counts 2');
 select pg_temp.ok((practice_quota() ->> 'pass')::boolean and (practice_quota() ->> 'limit')::int = 400, 'level 3: the pass (fair use 400)');
-select pg_temp.ok(((my_referrals() -> 'reward' ->> 'pass_until')::timestamptz - now()) between interval '59 days' and interval '61 days', 'pass lasts 60 days');
+select pg_temp.ok(((my_referrals() -> 'reward' ->> 'pass_until')::timestamptz - now()) between interval '29 days' and interval '31 days', 'pass lasts 30 days');
 select pg_temp.ok((take_simulacro('S11-D_1ra') ->> 'how') = 'pass' and (simulacro_quota() ->> 'unlimited')::boolean, 'pass: simulacros without limit');
 
 -- Weekly cap: Gabo, Hugo, Iris, Juli this week are 9 accounts this week for Ana, only 5 verified count a week.
@@ -103,10 +102,10 @@ update referrals set at = date_trunc('week', now()) + interval '1 hour' where re
 set local role authenticated;
 select pg_temp.as_user(pg_temp.u(1));
 select pg_temp.ok((select count(*) from json_array_elements(my_referrals() -> 'friends') f where f ->> 'state' = 'week_cap') = 1, 'sixth verified friend of the week waits (5 + teacher = 6 rows ok)');
--- A new point extends the pass by 30 days: move Gabo to last week.
+-- A new point extends the pass by 15 days: move Gabo to last week.
 reset role; update referrals set at = at - interval '7 days' where user_id = pg_temp.u(7); set local role authenticated;
 select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int >= 7, 'next week the capped friend counts');
-select pg_temp.ok(((my_referrals() -> 'reward' ->> 'pass_until')::timestamptz - now()) > interval '110 days', 'each new point adds 30 days');
+select pg_temp.ok(((my_referrals() -> 'reward' ->> 'pass_until')::timestamptz - now()) > interval '55 days', 'each new point adds 15 days');
 
 -- Amigos: a new account that adds Ana as a friend was brought by her.
 reset role;
