@@ -46,6 +46,7 @@ describe("worker: bank_open verdicts", () => {
 
   it.each([
     ["trial_limit", 429, "trial_limit"],
+    ["month_set", 429, "month_set"],
     ["week_limit", 429, "week_limit"],
     ["day_limit", 429, "daily_limit"],
     ["files_limit", 429, "daily_limit"],

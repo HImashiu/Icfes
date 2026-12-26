@@ -66,10 +66,10 @@ async function userOf(token, env) {
 }
 
 // "ok", or why the account may not open this booklet now: "access_blocked", "day_limit", "week_limit", "trial_limit"
-// or "files_limit" (bank_open, migration 0036: limits by role, a whole-trial cap shared by a trial school's teachers,
+// "month_set" (0057: not in this month's shared set) or "files_limit" (bank_open, migration 0036: limits by role, a whole-trial cap shared by a trial school's teachers,
 // manual blocks). Before 0036 runs, the older note_exam_download (0031) is used. Other failures (Supabase slow) let the
 // request through: the sign-in check already passed and students must never be locked out by an outage.
-const DENIED = new Set(["access_blocked", "day_limit", "week_limit", "trial_limit", "files_limit"]);
+const DENIED = new Set(["access_blocked", "day_limit", "week_limit", "trial_limit", "files_limit", "month_set"]);
 async function noteDownload(token, id, slug, env) {
   const k = `${id}:${slug}`;
   const now = Date.now();

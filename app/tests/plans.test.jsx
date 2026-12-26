@@ -14,6 +14,7 @@ describe("plans", () => {
     expect(isAllowed({ paid: true, items: ["Simulacros ilimitados"] })).toBe(false);
     expect(planById("plus").items[0]).toBe("Hasta 400 preguntas al día, en vez de 40");
     expect(planById("libre").items[0]).toContain("40 preguntas del ICFES al día");
+    expect(planById("libre").items).toContain("Un grupo nuevo de preguntas cada mes");
   });
   it("shows no number for a paid plan until prices are published", () => {
     expect(PRICES.published).toBe(false);

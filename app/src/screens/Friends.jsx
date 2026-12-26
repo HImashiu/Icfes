@@ -620,7 +620,7 @@ function GroupPractice({ g, groupAreas, pickKeys, onPracticeKeys, reload }) {
   const [msg, setMsg] = useState("");
   const save = async () => {
     setMsg("");
-    const pick = pickKeys?.(form.area, form.n);
+    const pick = await pickKeys?.(form.area, form.n);
     if (!pick?.keys?.length) return setMsg("Abre un cuadernillo en Practicar para elegir preguntas.");
     try {
       const r = await friendsApi.createActivity(g.id, { title: `${form.area} en parche`, slug: pick.slug, keys: pick.keys, area: form.area, days: form.days });

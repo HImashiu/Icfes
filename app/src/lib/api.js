@@ -293,6 +293,8 @@ export function createApi(client) {
       return unwrap(await client.rpc("family_report", { p_token: token }));
     },
 
+    // This month's shared set of booklets (migration 0057): { all } for teachers, else { slugs, shared, plus, next, … }.
+    async bankMonth() { return unwrap(await client.rpc("bank_month")); },
     // Free practice's daily allowance (migration 0033). practiceQuota reads it; takePracticeQuestions takes up to n.
     async practiceQuota() {
       const q = unwrap(await client.rpc("practice_quota"));

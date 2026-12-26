@@ -10,6 +10,7 @@ import { loadOrder, moveArea, normalizeOrder, saveOrder } from "../lib/order.js"
 import { loadHistory } from "../lib/local.js";
 import { practiceInsights } from "../lib/student.js";
 import { SESSION_HINT, bookletCode, groupBooklets, sessionOf } from "../lib/booklets.js";
+import { monthDay } from "../lib/monthSet.js";
 import { DEFAULT_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import "./study.css";
 
@@ -31,7 +32,7 @@ function initialScope(exam, preset) {
   return exam.sections[0]?.name ?? "all";
 }
 
-export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, quota = null, onInvite = null, onPlus = null }) {
+export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, quota = null, onInvite = null, onPlus = null, month = null }) {
   const [scope, setScope] = useState(() => initialScope(exam, preset));
   const [mode, setMode] = useState(preset?.mode ?? "practice");
   // Switching booklets can drop the chosen area (1ra booklets have no Inglés): fall back to the whole booklet.
@@ -169,6 +170,12 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         <span className="caption">
           Las preguntas salen mezcladas al azar. Fuente: ICFES, Saber 11 · {exam.questions.length} preguntas
         </span>
+        {month && (
+          <p className="su-month">
+            <strong>{fmtInt(month.questions)} preguntas este mes</strong>
+            <span className="caption">Son las mismas para todos. El {monthDay(month.next)} salen otras.{!month.plus && month.plus_more > 0 && onPlus && <> <button type="button" className="link" onClick={onPlus}>Con Cóndor Plus hay {fmtInt(month.plus_more)} más</button></>}</span>
+          </p>
+        )}
       </div>
       </div>
       <aside className="su-col">

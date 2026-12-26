@@ -171,6 +171,7 @@ export function buildExamPages(ctx) {
   <h1>${ctx.esc(ex.name)}: preguntas reales con respuestas y simulacro gratis</h1>
   <p class="prose">Este es ${ex.what}: ${total} preguntas que puedes resolver en línea, con el tiempo del examen y tu puntaje estimado de 0 a 500 al terminar. Abajo tienes ${items.length} preguntas de muestra: toca una opción para ver si acertaste.</p>
   <div class="cta-row">${sessionBtns}</div>
+  <p class="prose">Cada mes abrimos un grupo distinto de cuadernillos. Si este no está abierto hoy, practicas con los de este mes.</p>
 </div></section>
 <section class="wrap narrow guide-body">
   <h2>Qué trae el ${ctx.esc(ex.name)}</h2>

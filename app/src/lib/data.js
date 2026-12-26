@@ -20,6 +20,7 @@ export const LIMIT_MESSAGES = {
   daily_limit: "Llegaste al número de cuadernillos distintos que se pueden abrir hoy. Sigue con los que ya abriste: esos no cuentan de nuevo. Mañana se habilitan más.",
   week_limit: "Llegaste al número de cuadernillos distintos de esta semana. Sigue con los que ya abriste: esos no cuentan de nuevo. En unos días se habilitan más.",
   trial_limit: "Tu colegio ya abrió todos los cuadernillos que incluye la versión de prueba. Pueden seguir usando los que ya abrieron; para el banco completo, escríbenos.",
+  month_set: "Este cuadernillo no está abierto este mes. Practica con los que sí lo están; el primer día de cada mes salen otros.",
   access_blocked: "El acceso a las preguntas de esta cuenta está suspendido. Si crees que es un error, escríbenos.",
   teachers_only: "Ese archivo es solo para docentes.",
   too_many_requests: "Demasiadas solicitudes seguidas. Espera un minuto e inténtalo de nuevo.",

@@ -12,7 +12,8 @@ import { pickBooklet } from "./lib/booklets.js";
 import { linkFigures, parseFigureSpecs, prepareExam } from "./lib/figures.js";
 import { applyTheme, currentTheme } from "./lib/theme.js";
 import { AuthContext, claimMessage, pendingTeacherCode, useAuth } from "./lib/auth.jsx";
-import { getJson, reveal, withRevealed } from "./lib/data.js";
+import { LIMIT_MESSAGES, getJson, reveal, withRevealed } from "./lib/data.js";
+import { limited, monthExams, sharedExams } from "./lib/monthSet.js";
 import { backendConfigured } from "./lib/supabase.js";
 import DemoBanner from "./demo/DemoBanner.jsx";
 import TeacherCode from "./components/TeacherCode.jsx";
@@ -29,7 +30,7 @@ import { GlossaryProvider } from "./components/Glossary.jsx";
 import { loadHistory } from "./lib/local.js";
 import { demoEnabled } from "./demo/mode.js";
 import Tour, { markTourSeen, tourSeen } from "./components/tour/Tour.jsx";
-import { rememberTerms, warmTerms } from "./lib/warm.js";
+import { rememberMonth, rememberTerms, warmMonth, warmTerms } from "./lib/warm.js";
 import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./components/tour/WelcomeInvite.jsx";
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
@@ -199,6 +200,9 @@ export default function App() {
   const [announcements, setAnnouncements] = useState([]);
   // Questions and booklets the school holds back from students' free practice (reserved for a simulacro, migration 0021).
   const [hidden, setHidden] = useState(null);
+  // The month's shared booklets (migration 0057): undefined while a student's is being read, null when there is none.
+  const [month, setMonth] = useState(undefined);
+  const monthReady = month !== undefined;
   const [exams, setExams] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [selected, setSelected] = useState(null); // { slug, exam, key, keyStatus, notes, figures }
@@ -396,25 +400,38 @@ export default function App() {
   }, [auth.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
+  const studentUid = signedIn && !demoEnabled && auth.profile?.role === "student" ? auth.profile.id : null;
+  useEffect(() => {
+    if (rootAuth.status === "loading") return undefined;
+    if (!studentUid || !auth.api?.bankMonth) { setMonth(null); return undefined; }
+    let live = true;
+    const warm = warmMonth(studentUid);
+    setMonth(warm ?? undefined);
+    // A slow or missing answer never leaves the student without questions: the server still decides what opens.
+    const late = setTimeout(() => { if (live) setMonth((m) => (m === undefined ? null : m)); }, 5000);
+    auth.api.bankMonth().then((m) => { if (live) { setMonth(m ?? null); rememberMonth(studentUid, m); } }, () => { if (live) setMonth((m) => m ?? null); });
+    return () => { live = false; clearTimeout(late); };
+  }, [studentUid, auth.api, rootAuth.status]);
+
   // Open a booklet once the index is known: the one with an unfinished attempt in this browser, else one at random
   // among those the student has used least, preferring one that has Inglés (the 1ra booklets have none). It used to be
   // the first in the catalog, so everyone always got the same booklet (ICFES-2014) and S11-A, B, C… never came up.
   useEffect(() => {
-    const open = exams?.filter((e) => e.status !== "proximamente") ?? [];
-    if (!open.length || selected || opening || openError || tokenFromHash(window.location.hash)) return;
+    const open = monthExams(exams, month).filter((e) => e.status !== "proximamente");
+    if (!monthReady || !open.length || selected || opening || openError || tokenFromHash(window.location.hash)) return;
     const resume = unfinishedSlug();
     const history = loadHistory();
     const slug = (resume && open.some((e) => e.slug === resume) ? resume : null)
       ?? pickBooklet(open, history, { area: "Inglés" }) ?? pickBooklet(open, history) ?? open[0].slug;
     openExam(slug, null, true);
-  }, [exams, selected, opening, openError, openExam]);
+  }, [exams, month, monthReady, selected, opening, openError, openExam]);
 
   // A booklet the school hid is not left open for free practice: the first visible one opens instead.
   useEffect(() => {
     if (!hidden || !selected || opening || attempt?.assignmentId || !hidden.slugs.has(selected.slug)) return;
-    const next = exams?.find((e) => e.status !== "proximamente" && !hidden.slugs.has(e.slug));
+    const next = monthExams(exams, month).find((e) => e.status !== "proximamente" && !hidden.slugs.has(e.slug));
     if (next) openExam(next.slug, null, true);
-  }, [hidden, selected, opening, attempt, exams, openExam]);
+  }, [hidden, selected, opening, attempt, exams, month, openExam]);
 
   // Keep an attempt in this browser so a reload does not lose answers.
   // Attempts opened from history or reports are read-only and are never written back.
@@ -646,6 +663,14 @@ export default function App() {
   // questions (one per area) start right away, no menus in between.
   useEffect(() => {
     if (!quickStart || !signedIn || !selected || opening || attempt || consents === null || needsTerms(consents)) return;
+    // From a page about an exam that is not in this month's set: say so and show what is open.
+    if (quickExam && limited(month) && !month.slugs.includes(quickExam)) {
+      setQuickStart(false);
+      clearQuickStart();
+      setOpenError(LIMIT_MESSAGES.month_set);
+      setView("setup");
+      return;
+    }
     // From a past-exam page: that booklet, ready to present whole with time (if it is in the catalog).
     if (quickExam && (selected.slug === quickExam || !quickExamTried.current) && exams?.some((e) => e.slug === quickExam && e.status !== "proximamente")) {
       if (selected.slug !== quickExam && !quickExamTried.current) { quickExamTried.current = true; openExam(quickExam); return; }
@@ -670,7 +695,7 @@ export default function App() {
       const hasArea = (names) => (names ?? []).some((n) => testOf(n)?.id === quickArea);
       if (!hasArea(selected.exam.sections.map((s) => s.name)) && !quickAreaTried.current) {
         quickAreaTried.current = true;
-        const pool = (exams ?? []).filter((e) => e.status !== "proximamente" && /^S11-/.test(e.slug) && hasArea(e.sections));
+        const pool = monthExams(exams, month).filter((e) => e.status !== "proximamente" && /^S11-/.test(e.slug) && hasArea(e.sections));
         if (pool.length) { openExam(pool[Math.floor(Math.random() * pool.length)].slug); return; }
       }
       const sec = withoutHidden(selected.exam, hidden, selected.slug).sections.find((s) => testOf(s.name)?.id === quickArea);
@@ -875,7 +900,8 @@ export default function App() {
 
   const questions = selected && attempt ? questionsForAttempt(selected.exam, attempt) : [];
   // What a student may pick for free practice: booklets the school hid are not offered.
-  const studentExams = hidden ? (exams ?? []).filter((e) => !hidden.slugs.has(e.slug)) : exams ?? [];
+  // Only what this month's set lets them open, too.
+  const studentExams = monthExams(exams, month).filter((e) => !hidden?.slugs.has(e.slug));
   // Profesor Cóndor: only for a student no teacher has tasks for (no classes, no assignments). Recomputed when the
   // student comes back to a screen that shows tasks, so a finished practice is ticked off.
   const condorOn = signedIn && assignedReady && auth.profile?.role === "student" && !(myClasses?.length) && !assigned.assignments.length;
@@ -933,11 +959,18 @@ export default function App() {
     return setView(to);
   };
   // Práctica en parche: questions of one area from the open booklet (school-hidden ones left out), shuffled.
-  const pickGroupKeys = (area, n) => {
-    if (!selected || selected.slug === TEACHER_SLUG) return null;
-    const sec = withoutHidden(selected.exam, hidden, selected.slug).sections.find((s) => s.name === area);
+  const pickGroupKeys = async (area, n) => {
+    let from = selected;
+    if (!from || from.slug === TEACHER_SLUG) return null;
+    // Friends may not have Plus, or opened other booklets before: only questions every account can open.
+    if (limited(month) && !(month.shared ?? []).includes(from.slug)) {
+      const slug = pickBooklet(sharedExams(exams, month), loadHistory(), { area });
+      from = slug ? await openExam(slug, null, true) : null;
+      if (!from) return null;
+    }
+    const sec = withoutHidden(from.exam, hidden, from.slug).sections.find((s) => s.name === area);
     const keys = [...(sec?.questions ?? [])].sort(() => Math.random() - 0.5).slice(0, n).map((q) => q.key);
-    return keys.length ? { slug: selected.slug, keys, area } : null;
+    return keys.length ? { slug: from.slug, keys, area } : null;
   };
   const practiceArea = (area) => { setPreset({ scope: area, mode: "practice" }); freshSetup(area); };
   const needsAttempt = view === "test" || view === "results" || view === "review";
@@ -1013,6 +1046,7 @@ export default function App() {
           quota={quota}
           onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
           onPlus={() => go("plans")}
+          month={limited(month) ? month : null}
           pendingKeys={pendingKeys(selected.slug, selected.exam)}
           onRepechaje={() => startRepechaje(pendingKeys(selected.slug, selected.exam))}
         />

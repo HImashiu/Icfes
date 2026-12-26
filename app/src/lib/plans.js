@@ -26,7 +26,7 @@ export const PLANS = [
     who: "Para practicar por tu cuenta",
     price: "Gratis",
     state: "Disponible",
-    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día, con corrección al instante`, "Simulacros con puntaje de 0 a 500", "Repaso de errores, plan y meta diaria", "Amigos y parches de estudio"],
+    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día, con corrección al instante`, "Un grupo nuevo de preguntas cada mes", "Simulacros con puntaje de 0 a 500", "Repaso de errores, plan y meta diaria", "Amigos y parches de estudio"],
   },
   {
     id: "plus",
@@ -35,7 +35,7 @@ export const PLANS = [
     paid: true,
     state: "En preparación",
     unit: "un solo pago, hasta tu examen",
-    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "Las cinco pruebas, al ritmo que quieras", "Pagas una vez: no se renueva solo"],
+    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "El doble de preguntas para practicar cada mes", "Pagas una vez: no se renueva solo"],
     note: `Tus ${DEFAULT_DAILY_QUESTIONS} preguntas gratis de cada día siguen igual.`,
   },
   {
