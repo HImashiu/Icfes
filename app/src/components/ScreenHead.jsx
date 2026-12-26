@@ -1,3 +1,6 @@
+import { daysUntil, loadGoal, xpToday } from "../lib/goal.js";
+import { loadHistory } from "../lib/local.js";
+import { streakDays } from "../lib/student.js";
 import { useEffect, useRef } from "react";
 import Icon from "./Icon.jsx";
 import { OwlPeek } from "./Mascot.jsx";
@@ -27,7 +30,20 @@ export function PosterTabs({ tabs, value, onChange, label }) {
   );
 }
 
-export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, aside = null, children }) {
+// What a student carries from screen to screen: the days left, the streak and today's points. Used as `facts`.
+export function studentFacts(...which) {
+  const history = loadHistory(); const goal = loadGoal();
+  const left = daysUntil(goal.examDate); const streak = streakDays(history);
+  const all = {
+    days: left != null && left >= 0 ? { value: left, label: left === 1 ? "día para tu Saber 11" : "días para tu Saber 11" } : null,
+    streak: streak > 0 ? { value: streak, label: streak === 1 ? "día de racha" : "días de racha", color: "#FFD48A" } : null,
+    today: { value: `${xpToday(history)}/${goal.dailyXp}`, label: "XP de hoy", color: "#E4F7A8" },
+    target: { value: goal.target, label: "es tu meta", color: "#E4F7A8" },
+  };
+  return which.map((k) => (typeof k === "string" ? all[k] : k)).filter(Boolean);
+}
+
+export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, mark = null, facts = null, children }) {
   const color = TONES[tone] ?? tone;
   // On a phone the strip of tabs scrolls: the open one is always in sight.
   const head = useRef(null);
@@ -46,7 +62,12 @@ export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, bac
         {teacher ? <p className="ph-title">{title}</p> : <h1>{title}</h1>}
         {sub && <p className="ph-sub">{sub}</p>}
       </div>
-      {aside && <div className="ph-aside">{aside}</div>}
+      {mark && <span className="glyph ph-glyph" data-g={mark} aria-hidden="true" />}
+      {facts?.length > 0 && (
+        <div className="ph-stks">
+          {facts.map((f) => <span key={f.label} style={f.color ? { background: f.color } : undefined}><b>{f.value}</b> {f.label}</span>)}
+        </div>
+      )}
       {glyph}
       {children}
       {owl && <OwlPeek className="ph-owl" width={124} happy={happy} />}

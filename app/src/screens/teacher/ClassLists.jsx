@@ -1,3 +1,4 @@
+import Empty from "../../components/Empty.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
 import { FilePicker, Select, confirmDialog } from "../../components/Controls.jsx";
@@ -33,17 +34,17 @@ export default function ClassLists({ api, profile, courses, readOnlyIds = [], se
         {canCreate && <button type="button" className="secondary" onClick={() => setCreating(!creating)}><Icon name="plus" size={16} strokeWidth={2.8} /> Nueva clase</button>}
       </div>
       {creating && <NewClass api={api} profile={profile} guard={guard} setNotice={setNotice} reload={reload} onCreated={(id) => { setCreating(false); setOpen(id); }} />}
-      {courses.length === 0 && <p className="cg-empty">Todavía no tienes clases.{canCreate ? "" : " Coordinación te las asigna."}</p>}
+      {courses.length === 0 && <Empty title="Todavía no tienes clases" action={canCreate ? "Crear la primera" : null} onAction={() => setCreating(true)}>{canCreate ? "Un curso tiene una clase por materia; tus estudiantes entran con su correo." : "Coordinación te las asigna."}</Empty>}
       {groups.map((g) => (
         <section key={g.key} className="card t-card">
           <div className="section-head"><h2>{g.name}</h2><span className="caption">{g.classes.length} {g.classes.length === 1 ? "clase" : "clases"}</span></div>
+          <div className="cl-tiles">
           {g.classes.map((c) => {
             const area = areaOf(c);
             const readOnly = ro.has(c.id);
             return (
-              <div key={c.id} className="cg-block" style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+              <div key={c.id} className={open === c.id ? "cl-tile open" : "cl-tile"} style={{ "--c": area ? areaColor(area) : "var(--accent)" }}>
                 <div className="cg-row">
-                  <span className="cg-dot" style={{ background: area ? areaColor(area) : "var(--accent)" }} />
                   <strong style={{ flex: 1, minWidth: 0 }}>{classLabel(c)}</strong>
                   {readOnly && <span className="cg-badge view">{ACCESS_LABEL.view}</span>}
                   <button type="button" className="secondary" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? "Cerrar" : "Ver lista"}</button>
@@ -52,6 +53,7 @@ export default function ClassLists({ api, profile, courses, readOnlyIds = [], se
               </div>
             );
           })}
+          </div>
         </section>
       ))}
     </>

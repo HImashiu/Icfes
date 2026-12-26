@@ -173,10 +173,14 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
     if (!correct) return "answered";
     return correct === given ? "ok" : "bad";
   };
+  // The page takes the colour of the test it was about; several tests together are Cóndor green.
+  const practised = score.perArea.filter((a) => a.answered > 0);
+  const tone = practised.length === 1 ? areaColor(practised[0].name) : "#C8F04A";
   const GRADE_LABEL = { ok: "correcta", bad: "incorrecta", answered: "respondida", blank: "sin responder" };
 
   return (
-    <section className="results">
+    <section className="results" style={{ "--tone": tone }}>
+      <span className="ph-wash" aria-hidden="true" />
       <div className="results-hero card" ref={heroRef}>
         <div className="hero-row">
           <Mascot pose={pct === null ? "normal" : pct >= 50 ? "celebrating" : "thinking"} size={84} idle={pct === null} />

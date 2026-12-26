@@ -1,3 +1,4 @@
+import { StudentNext } from "./components/NextUp.jsx";
 import ScreenHead from "./components/ScreenHead.jsx";
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Home from "./screens/Home.jsx";
@@ -78,6 +79,8 @@ const LiveJoin = lazyScreen(() => import("./screens/LivePlay.jsx"), "LiveJoin");
 const STUDENT_SCREENS = [Setup, Test, Results, Review, Progress, Subjects, Profile, CustomPractice];
 
 // Screens where the public-demo notice shows (never inside an exam, a live game or the school tools).
+// Screens that end in «Sigue con» (components/NextUp.jsx).
+const NEXT_VIEWS = new Set(["subjects", "progress", "profile", "friends", "plans", "results"]);
 const LAUNCH_VIEWS = new Set(["home", "subjects", "setup", "progress", "friends", "profile", "login", "history", "results"]);
 
 // A lazy screen shown instead of the app (admin, presentation, family report).
@@ -1079,7 +1082,7 @@ export default function App() {
       {view === "profile" && <Profile teacherCodeError={teacherCodeError} theme={theme} onTheme={setTheme} onTeacher={() => setView("teacher")} onReports={() => setView("reports")} onLogin={() => setView("login")}
         assigned={signedIn ? assigned : null} classes={myClasses} course={course} onGo={go}
         extra={signedIn && !demoEnabled ? <GrowthProfile profile={auth.profile} /> : null} />}
-      {view === "subjects" && <Subjects condor={condor} liveGames={liveGames} onGoal={() => go("profile")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
+      {view === "subjects" && <Subjects onGo={go} condor={condor} liveGames={liveGames} onGoal={() => go("profile")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
         onTab={(t) => { setSubjectTab(t); setSubjectId(null); }} onOpenSubject={setSubjectId} onBack={() => setSubjectId(null)}
         onStartAssigned={startAssigned} onPracticeArea={practiceArea} onLogin={() => setView("login")} />}
       {view === "progress" && <Progress tab={progressTab} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
@@ -1098,6 +1101,7 @@ export default function App() {
       {view === "login" && <Login onBack={() => setView("home")} />}
       {view === "plans" && <Plans email={signedIn ? auth.profile?.email ?? "" : ""} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
         onBack={() => { if (window.location.hash === "#planes") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />}
+      {NEXT_VIEWS.has(view) && !(view === "subjects" && subjectId) && !(view === "friends" && !signedIn && !demoEnabled) && <StudentNext view={view} tab={view === "progress" ? progressTab : null} go={go} />}
       {view === "history" && <History onBack={() => setView("home")} onNew={() => setView("setup")} onOpen={openFromHistory} />}
       {view === "reports" && <Reports onBack={() => setView("profile")} onPractice={() => setView("setup")} onOpen={openFromReport} />}
       {view === "teacher" && (rootAuth.status === "ready" && rootAuth.profile.role !== "student"

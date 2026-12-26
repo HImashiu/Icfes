@@ -73,7 +73,7 @@ export default function Login({ onBack, gate = false }) {
   if (auth.status === "needs-profile") {
     return (
       <section className="profile">
-        <ScreenHead title="Casi listo" tone="lima" happy />
+        <ScreenHead title="Casi listo" tone="lima" mark="11" happy />
         <form className="card t-card assign-form" onSubmit={claim}>
           <span className="caption">Ingresaste como {auth.user?.email}. Solo falta tu nombre.</span>
           <label className="field">
@@ -127,7 +127,7 @@ export default function Login({ onBack, gate = false }) {
             </span>
           </div>
         </div>
-      ) : <ScreenHead title="Ingresar" tone="lima" happy />}
+      ) : <ScreenHead title="Ingresar" tone="lima" mark="11" happy />}
       <div className="cx-gate-side">
       <div className="card login-card">
         {!gate && <Mascot size={64} />}

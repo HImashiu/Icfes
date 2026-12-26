@@ -1,3 +1,4 @@
+import Empty from "../components/Empty.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DateField, Select, confirmDialog } from "../components/Controls.jsx";
 import Icon from "../components/Icon.jsx";
@@ -361,7 +362,7 @@ function FollowUpQueue({ queue, onOpen, onFollowUp, onClose, store, persist, say
       <section className="card t-card">
         <strong>Cola de seguimiento</strong>
         <span className="caption">Primero los vencidos. Al marcar «Hecho» queda una nota en su perfil.</span>
-        {queue.queue.length === 0 && <div className="empty-state"><Icon name="check" size={28} /><p>Nadie en seguimiento. Marca estudiantes desde la lista, su perfil o las sugerencias.</p></div>}
+        {queue.queue.length === 0 && <Empty small pose="happy" title="Nadie en seguimiento">Marca estudiantes desde la lista, su perfil o las sugerencias.</Empty>}
         <ul className="b-list">
           {queue.queue.map((e) => (
             <li key={e.key} className={`ws-q-row${e.overdue ? " overdue" : e.dueToday ? " today" : ""}`}>
@@ -369,7 +370,7 @@ function FollowUpQueue({ queue, onOpen, onFollowUp, onClose, store, persist, say
                 <span className="avatar sm" aria-hidden="true">{initials(e.name)}</span>
                 <span><strong>{e.name}</strong><span className="cx-course-chip">{courseSummary(e.courseIds, courseName)}</span></span>
               </button>
-              <span className="b-text">{e.followUp.reason || e.alerts[0]?.reason || "Sin motivo escrito."}</span>
+              <span className="ws-q-why">{e.followUp.reason || e.alerts[0]?.reason || "Sin motivo escrito."}</span>
               <span className={e.overdue ? "ws-due hot" : "ws-due"}>{e.followUp.due ? (e.overdue ? `Vencido · ${shortDate(e.followUp.due)}` : e.dueToday ? "Hoy" : shortDate(e.followUp.due)) : "Sin fecha"}</span>
               <span className="ws-q-actions">
                 <button type="button" className="secondary" onClick={() => onClose(e)}><Icon name="check" size={16} /> Hecho</button>
@@ -382,7 +383,7 @@ function FollowUpQueue({ queue, onOpen, onFollowUp, onClose, store, persist, say
       <section className="card t-card">
         <strong>Sugeridos por las alertas</strong>
         <span className="caption">Bajaron, tienen promedio bajo o llevan tiempo sin entregar, y aún no están en la cola.</span>
-        {queue.suggested.length === 0 && <span className="caption">Nada que sugerir por ahora.</span>}
+        {queue.suggested.length === 0 && <Empty small pose="happy" title="Ninguna alerta">Nadie ha bajado ni lleva tiempo sin entregar.</Empty>}
         <ul className="b-list">
           {queue.suggested.slice(0, more ? 60 : 10).map((e) => (
             <li key={e.key} className="ws-q-row">
@@ -435,7 +436,7 @@ function Groups({ ws, store, roster, courses, persist, say, onShow }) {
       </form>
       <section className="card t-card">
         <strong>Grupos</strong>
-        {ws.groups.length === 0 && <span className="caption">Aún no hay grupos.</span>}
+        {ws.groups.length === 0 && <Empty small title="Aún no hay grupos">Junta estudiantes para asignarles lo mismo de una vez.</Empty>}
         <ul className="b-list">
           {ws.groups.map((g) => (
             <li key={g.id} className="ws-g-row">

@@ -64,7 +64,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
 
   return (
     <section className="setup">
-      <ScreenHead title={full ? "Simulacro" : "Practicar"} pre={full ? "un" : "vamos a"} tone={scope === "all" ? "lima" : areaColor(scope)} onBack={onBack} happy
+      <ScreenHead title={full ? "Simulacro" : "Practicar"} pre={full ? "un" : "vamos a"} tone={scope === "all" ? "lima" : areaColor(scope)} onBack={onBack} mark={scope === "all" ? (full ? "500" : "11") : null} glyph={scope === "all" ? null : <AreaGlyph area={scope} className="ph-glyph" />} happy
         sub={scope === "all" ? "Elige una prueba o mézclalas todas." : `Hoy toca ${scope}.`} />
 
       <div className="su-grid">

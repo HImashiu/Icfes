@@ -525,9 +525,9 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
         </div>
       )}
       {view && (
-        <div ref={wrapRef} className="hd-wrap" role="grid" aria-label="Hoja de datos" aria-rowcount={rows.length} aria-colcount={shownCols.length} tabIndex={0}
+        <div ref={wrapRef} className="hd-wrap" role="region" aria-label="Celdas de la hoja" tabIndex={0}
           onKeyDown={onKey} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}>
-          <table className="hd-grid" style={{ width: totalW }}>
+          <table className="hd-grid" role="grid" aria-label="Hoja de datos" aria-rowcount={rows.length} aria-colcount={shownCols.length} style={{ width: totalW }}>
             <colgroup><col style={{ width: RN_W }} />{widths.map((w, j) => <col key={shownCols[j].id} style={{ width: w }} />)}</colgroup>
             <thead>
               <tr className="hd-letters">

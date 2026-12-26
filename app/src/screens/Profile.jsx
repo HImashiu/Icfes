@@ -1,4 +1,4 @@
-import ScreenHead from "../components/ScreenHead.jsx";
+import ScreenHead, { studentFacts } from "../components/ScreenHead.jsx";
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
 import { demoEnabled } from "../demo/mode.js";
@@ -30,7 +30,7 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
 
   return (
     <section className="profile sp">
-      <ScreenHead title="Perfil" pre="mi" tone="lila" owl={false} />
+      <ScreenHead title="Perfil" pre="mi" tone="lila" owl={false} mark="@" facts={studentFacts("days", "target")} />
 
       <div className="sp-grid">
         <div className="sp-col">
@@ -74,11 +74,6 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
             {left != null && left >= 0 && <span className="caption">{left === 0 ? "Hoy es tu examen. ¡Tú puedes!" : `Faltan ${left} ${left === 1 ? "día" : "días"}. Con ${goal.dailyXp} XP al día llegas con ${Math.round((left * goal.dailyXp) / 10)} preguntas más practicadas.`}</span>}
           </div>
 
-          <div className="sp-links">
-            <button type="button" className="card quick-row" onClick={() => onGo?.("progress")}><Icon name="chart" /><span>Mi progreso y análisis por área</span><Icon name="right" /></button>
-            <button type="button" className="card quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
-            <button type="button" className="card quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
-          </div>
           {extra}
 
           {subjects.length > 0 && (
@@ -98,6 +93,11 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
         </div>
 
         <div className="sp-col">
+          <div className="sp-links">
+            <button type="button" className="card quick-row" onClick={() => onGo?.("progress")}><Icon name="chart" /><span>Mi progreso y análisis por área</span><Icon name="right" /></button>
+            <button type="button" className="card quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
+            <button type="button" className="card quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
+          </div>
           <div className="card">
             <span className="label">Tema</span>
             <div className="segmented" role="radiogroup" aria-label="Tema">

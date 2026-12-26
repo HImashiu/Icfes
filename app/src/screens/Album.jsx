@@ -31,8 +31,8 @@ export default function Album({ history, tasks, onPracticeArea, onNew }) {
     <div className="alb">
       <header className="alb-head">
         <div>
-          <h2 className="cx-mega">Mi <span className="cx-script">álbum</span></h2>
-          <p>Cada lámina se gana practicando. No se compran, no salen al azar y nadie ve cuántas tienes.</p>
+          <h2 className="cx-mega">Se gana, <span className="cx-script">no se compra</span></h2>
+          <p>Cada lámina sale de algo que hiciste. Nunca al azar, y nadie más ve cuántas tienes.</p>
         </div>
         <span className="alb-count"><b>{done}</b><span>de {album.total}<br />pegadas</span></span>
       </header>

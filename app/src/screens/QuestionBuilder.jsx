@@ -1,3 +1,4 @@
+import Empty from "../components/Empty.jsx";
 import { useEffect, useState } from "react";
 import { confirmDialog, Select } from "../components/Controls.jsx";
 import QuestionView from "../components/QuestionView.jsx";
@@ -150,7 +151,9 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
         </div>
       )}
       <div className="card t-card">
-        {shown.length === 0 && <p className="caption">{rows.length === 0 ? "Todavía no has escrito preguntas. Con «Nueva pregunta» puedes escribirla o abrir tu examen en PDF al lado y recortar cada pregunta de ahí." : "Ninguna coincide."}</p>}
+        {shown.length === 0 && (rows.length === 0
+          ? <Empty title="Todavía no has escrito preguntas">Con «Nueva pregunta» puedes escribirla o abrir tu examen en PDF al lado y recortar cada pregunta de ahí.</Empty>
+          : <Empty small title="Ninguna coincide">Prueba con otra búsqueda o quita un filtro.</Empty>)}
         {shown.length > 0 && (
           <div className="qb-listhead">
             <span className="caption">{shown.length} de {rows.length}</span>

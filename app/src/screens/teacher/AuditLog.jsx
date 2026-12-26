@@ -1,3 +1,4 @@
+import Empty from "../../components/Empty.jsx";
 import { useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
 import { Select } from "../../components/Controls.jsx";
@@ -31,7 +32,7 @@ export default function AuditLog({ audit, authorship, staff, courses, onOpenAssi
         {KINDS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={kind === id} className={kind === id ? "cg-chip on" : "cg-chip"} onClick={() => setKind(id)}>{label}</button>)}
       </div>
       {audit === null && <p className="cg-help">Los cambios de permisos, invitaciones y ajustes se registran cuando se ejecute la migración 0020. Lo que cada docente crea ya aparece aquí.</p>}
-      {list.length === 0 ? <p className="cg-empty">Nada registrado con estos filtros.</p> : (
+      {list.length === 0 ? <Empty small title="Nada con estos filtros" action="Ver todo" onAction={() => { setKind(""); setWho(""); }} /> : (
         <div className="au-list">
           {page.map((e) => {
             const day = dayOf(e.at);
@@ -39,7 +40,7 @@ export default function AuditLog({ audit, authorship, staff, courses, onOpenAssi
             lastDay = day;
             return (
               <div key={e.id}>
-                {head && <div className="au-day">{day}</div>}
+                {head && <div className="au-date">{day}</div>}
                 <div className="au-row">
                   <span className={e.kind === "admin" ? "au-icon admin" : "au-icon"}><Icon name={ICON[e.kind] ?? "shield"} size={15} /></span>
                   <span className="au-text"><strong>{e.who}</strong> {e.assignmentId && onOpenAssignment ? <button type="button" className="link" onClick={() => onOpenAssignment(e.assignmentId)}>{e.text}</button> : e.text}</span>

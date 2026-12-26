@@ -1,4 +1,6 @@
-import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
+import { StudentNext } from "../components/NextUp.jsx";
+import Empty from "../components/Empty.jsx";
+import ScreenHead, { AreaGlyph, PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
 import MonthCalendar from "../components/MonthCalendar.jsx";
 import Icon from "../components/Icon.jsx";
@@ -24,7 +26,7 @@ const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w)
 
 // Materias: one card per subject (with its teacher) and every task of every subject, with filters. A subject opens
 // its own page. `tab` is "materias" or "tareas"; `subjectId` opens one subject.
-export default function Subjects({ condor = null, onGoal, announcements = [], independent = false, liveGames = [], assigned, classes, course, tab, subjectId, onTab, onOpenSubject, onBack, onStartAssigned, onOpenAssigned, onPracticeArea, onLogin }) {
+export default function Subjects({ onGo, condor = null, onGoal, announcements = [], independent = false, liveGames = [], assigned, classes, course, tab, subjectId, onTab, onOpenSubject, onBack, onStartAssigned, onOpenAssigned, onPracticeArea, onLogin }) {
   const now = Date.now();
   const subjects = useMemo(() => (assigned ? studentSubjects({ classes, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [assigned, classes]); // eslint-disable-line react-hooks/exhaustive-deps
   const teacherTasks = useMemo(() => (assigned ? studentTasks({ subjects, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [subjects, assigned]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -50,11 +52,11 @@ export default function Subjects({ condor = null, onGoal, announcements = [], in
   // one whose school hasn't added them yet) the page is just the subjects: no Tareas tab, no course tile.
   const hasClass = Boolean(classes?.length) || tasks.length > 0 || Boolean(condor);
   const subject = subjectId ? subjects.find((s) => s.id === subjectId) : null;
-  if (subject) return <SubjectPage independent={independent} announcements={activeAnnouncements(announcements, { courseIds: subject.courseIds })} subject={subject} tasks={tasks.filter((t) => t.subject?.id === subject.id)} ins={ins} now={now} onBack={onBack} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} onPracticeArea={onPracticeArea} />;
+  if (subject) return <SubjectPage onGo={onGo} independent={independent} announcements={activeAnnouncements(announcements, { courseIds: subject.courseIds })} subject={subject} tasks={tasks.filter((t) => t.subject?.id === subject.id)} ins={ins} now={now} onBack={onBack} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} onPracticeArea={onPracticeArea} />;
 
   return (
     <section className="subjects">
-      <ScreenHead title="Materias" pre="mis" tone={hasClass && tab === "tareas" ? "rosa" : "cielo"} happy={hasClass && !tasks.some((t) => t.status === "pending")}
+      <ScreenHead title={hasClass && tab === "tareas" ? "Tareas" : "Materias"} pre="mis" mark={hasClass && tab === "tareas" ? "✓" : "Aa"} facts={studentFacts("days", "streak", "today")} tone={hasClass && tab === "tareas" ? "rosa" : "cielo"} happy={hasClass && !tasks.some((t) => t.status === "pending")}
         sub={course ? `Curso ${course}` : null}>
         {hasClass && <PosterTabs label="Materias o tareas" value={tab === "tareas" ? "tareas" : "materias"} onChange={onTab} tabs={[
           { id: "materias", label: "Mis materias", note: subjects.length },
@@ -132,6 +134,8 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
   const [subject, setSubject] = useState("");
   const shown = tasks.filter((t) => (filter === "all" || t.status === filter || (filter === "pending" && (t.status === "scheduled" || t.status === "paper"))) && (!subject || t.subject?.id === subject));
   const groups = ["pending", "paper", "scheduled", "delivered", "missed"].map((g) => [g, shown.filter((t) => t.status === g)]).filter(([, l]) => l.length);
+  const inFilter = (t, id) => id === "all" || t.status === id || (id === "pending" && (t.status === "scheduled" || t.status === "paper"));
+  const count = (id) => tasks.filter((t) => inFilter(t, id) && (!subject || t.subject?.id === subject)).length;
   const done = tasks.filter((t) => t.status === "delivered");
   const lastScored = done.find((t) => t.pct != null);
   return (
@@ -144,7 +148,7 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
       </div>
       <div className="sj-filters">
         <div className="chips" role="radiogroup" aria-label="Filtrar tareas">
-          {FILTERS.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label}</button>)}
+          {FILTERS.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label} <span className="seg-n">{count(f.id)}</span></button>)}
         </div>
         <Select value={subject} onChange={setSubject} aria-label="Materia">
           <option value="">Todas las materias</option>
@@ -152,7 +156,9 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
         </Select>
       </div>
       <div className="tk-grid"><div className="tk-list">
-      {groups.length === 0 && <div className="card"><span className="caption">No hay tareas con ese filtro.</span></div>}
+      {groups.length === 0 && (tasks.length === 0
+        ? <Empty title="Ninguna tarea por ahora" pose="happy">Cuando un docente te asigne algo, aparece aquí con su fecha.</Empty>
+        : <Empty title="Nada con ese filtro" action="Ver todas" onAction={() => { setFilter("all"); setSubject(""); }}>Tus otras tareas siguen ahí.</Empty>)}
       {groups.map(([g, list]) => (
         <div key={g} className="tk-group">
           <div className="tk-title"><span>{GROUP_TITLE[g]}</span><b>{list.length}</b></div>
@@ -200,7 +206,7 @@ function CondorCard({ condor, now, onGoal }) {
   );
 }
 
-function SubjectPage({ independent, announcements, subject: s, tasks, ins, now, onBack, onStartAssigned, onOpenAssigned, onPracticeArea }) {
+function SubjectPage({ onGo, independent, announcements, subject: s, tasks, ins, now, onBack, onStartAssigned, onOpenAssigned, onPracticeArea }) {
   const pending = tasks.filter((t) => t.status === "pending" || t.status === "scheduled" || t.status === "paper");
   const done = tasks.filter((t) => t.status === "delivered" || t.status === "missed");
   const areas = s.area ? ins.areas.filter((a) => a.name === s.area) : [...ins.areas].reverse();
@@ -224,12 +230,12 @@ function SubjectPage({ independent, announcements, subject: s, tasks, ins, now, 
           <div className="card sh-card">
             <div className="section-head"><span className="label">Por hacer</span><span className="caption">{pending.length}</span></div>
             {pending.length ? pending.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} showSubject={false} />)
-              : <span className="caption">Nada pendiente en {s.name}.</span>}
+              : <Empty small pose="happy" title="Nada pendiente" action={s.area ? "Practicar un rato" : null} onAction={() => onPracticeArea(s.area)}>Estás al día en {s.name}.</Empty>}
           </div>
           <div className="card sh-card">
             <div className="section-head"><span className="label">Entregadas y cerradas</span><span className="caption">{done.length}</span></div>
             {done.length ? done.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} showSubject={false} />)
-              : <span className="caption">Todavía no has entregado tareas de esta materia.</span>}
+              : <Empty small title="Aún sin entregas">Cuando entregues una tarea de {s.name}, aquí queda tu nota.</Empty>}
           </div>
         </div>
         <div className="sh-col">
@@ -253,6 +259,7 @@ function SubjectPage({ independent, announcements, subject: s, tasks, ins, now, 
               </button>
             ))}
           </div>
+          {onGo && <StudentNext view="subject" go={onGo} />}
         </div>
       </div>
     </section>

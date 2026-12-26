@@ -16,6 +16,16 @@ export function classesFrom({ classes, assignments = [] }) {
   return [...seen.values()];
 }
 
+// Streak: consecutive days with practice, ending today or yesterday.
+export function streakDays(rows, now = Date.now()) {
+  const days = new Set(rows.map((h) => dayStart(h.at)));
+  let d = dayStart(now);
+  if (!days.has(d)) d -= DAY;
+  let streak = 0;
+  while (days.has(d)) { streak += 1; d -= DAY; }
+  return streak;
+}
+
 const GENERAL = "Simulacros Saber 11";
 
 // One card per SUBJECT the student has, each with its teacher(s), what is pending, the next due date and the
@@ -166,12 +176,8 @@ export function practiceInsights(history = [], now = Date.now()) {
   }).sort((a, b) => a.pct - b.pct);
   const ready = list.filter((x) => x.enough);
 
-  // Streak: consecutive days with practice, ending today or yesterday.
   const days = new Set(rows.map((h) => dayStart(h.at)));
-  let streak = 0;
-  let d = dayStart(now);
-  if (!days.has(d)) d -= DAY;
-  while (days.has(d)) { streak += 1; d -= DAY; }
+  const streak = streakDays(rows, now);
   // XP per weekday of this week (Monday first).
   const monday = dayStart(now) - ((new Date(now).getDay() + 6) % 7) * DAY;
   const week = Array.from({ length: 7 }, (_, i) => rows.filter((h) => dayStart(h.at) === monday + i * DAY).reduce((a, h) => a + (h.xp ?? 0), 0));

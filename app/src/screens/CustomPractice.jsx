@@ -40,7 +40,7 @@ export default function CustomPractice({ bundle, slug, onStart, onBack, preset =
 
   return (
     <section className="setup cp">
-      <ScreenHead title="Práctica a medida" tone="lila" onBack={onBack} sub="Elige qué quieres practicar; las preguntas que comparten un texto salen juntas." />
+      <ScreenHead title="Práctica a medida" tone="lila" mark="10" onBack={onBack} sub="Elige qué quieres practicar; las preguntas que comparten un texto salen juntas." />
 
       <div className="card cp-block">
         <span className="label">Áreas</span>

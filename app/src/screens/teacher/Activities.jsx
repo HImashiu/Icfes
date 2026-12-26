@@ -1,3 +1,4 @@
+import Empty from "../../components/Empty.jsx";
 import { createPortal } from "react-dom";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Icon from "../../components/Icon.jsx";
@@ -63,8 +64,8 @@ export function ActivityList({ courses, assignments, contextName, go, loaded, ki
       )}
       <div className="section-head">
         <div className="segmented small" role="tablist" aria-label="Estado">
-          {[["open", `Abiertas · ${open.length}`], ["closed", `Cerradas · ${closed.length}`]].map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "seg active" : "seg"} onClick={() => setTab(id)}>{label}</button>
+          {[["open", "Abiertas", open.length], ["closed", "Cerradas", closed.length]].map(([id, label, n]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "seg active" : "seg"} onClick={() => setTab(id)}>{label} <span className="seg-n">{n}</span></button>
           ))}
         </div>
         {courses.length > 1 && <Select className="course-filter" aria-label="Clase" value={space} onChange={setSpace}><option value="">Todas las clases</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>}
@@ -80,8 +81,10 @@ export function ActivityList({ courses, assignments, contextName, go, loaded, ki
         </div>
       )}
       {loaded && shown.length === 0 && (
-        <p className="caption">{tab === "open" ? `No hay ${info ? info.title.toLowerCase() : "actividades"} abiertas en ${contextName}.` : "Todavía no hay actividades cerradas."}{" "}
-          <button type="button" className="link" onClick={() => go({ section: "actividades", tab: "nueva", ...(info ? { preset: info.preset } : {}) })}>Crear una</button></p>
+        <Empty title={tab === "open" ? `Sin ${info ? info.title.toLowerCase() : "actividades"} ${info?.kind === "exam" ? "abiertos" : "abiertas"}` : "Nada cerrado todavía"}
+          action={info?.cta ?? "Crear una actividad"} onAction={() => go({ section: "actividades", tab: "nueva", ...(info ? { preset: info.preset } : {}) })}>
+          {tab === "open" ? `Lo que asignes en ${contextName} aparece aquí con sus entregas.` : "Cuando se cumple la fecha de una actividad, pasa a esta lista con sus resultados."}
+        </Empty>
       )}
       {groups.map(([s, rows]) => (
         <div key={s} className="al-group" style={{ "--subj": s === MIXED ? "var(--accent)" : areaColor(s) }}>

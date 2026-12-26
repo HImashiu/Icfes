@@ -3,7 +3,10 @@ import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import Gate from "./Gate.jsx";
 import { AuthProvider } from "./lib/auth.jsx";
+import { tabKeys } from "./lib/tabKeys.js";
 import Backdrop from "./components/Backdrop.jsx";
+
+document.addEventListener("keydown", tabKeys);
 
 const QuestionReview = lazy(() => import("./screens/QuestionReview.jsx"));
 

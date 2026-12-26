@@ -1,4 +1,4 @@
-import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
+import ScreenHead, { AreaGlyph, PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
 import { useMemo } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -20,6 +20,7 @@ const ago = (t) => {
 const TABS = [{ id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan" }, { id: "errores", label: "Errores" }, { id: "logros", label: "Álbum" }, { id: "historial", label: "Historial" }];
 
 const TONE_OF = { resumen: "menta", plan: "cielo", errores: "fucsia", logros: "sol", historial: "lila" };
+const MARK_OF = { resumen: "%", plan: "7", errores: "¿?", logros: "33", historial: "123" };
 const SUB_OF = { resumen: "Te comparas contigo, nunca con tus compañeros.", plan: "Qué practicar cada día, según tu fecha.", errores: "Los que fallaste, para que no vuelvan.", logros: "Láminas que te ganas practicando.", historial: "Todo lo que has hecho aquí." };
 
 // Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
@@ -37,7 +38,7 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
 
   return (
     <section className="progress-screen">
-      <ScreenHead title="Progreso" pre="mi" tone={TONE_OF[tab] ?? "menta"} happy={tab === "logros"} sub={SUB_OF[tab]}>
+      <ScreenHead title="Progreso" pre="mi" tone={TONE_OF[tab] ?? "menta"} happy={tab === "logros"} sub={SUB_OF[tab]} mark={MARK_OF[tab]} facts={studentFacts("days", "streak", "today")}>
         <PosterTabs label="Secciones de progreso" value={tab} onChange={onTab} tabs={TABS} />
       </ScreenHead>
       {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}

@@ -1,3 +1,4 @@
+import Empty from "../components/Empty.jsx";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -86,7 +87,8 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
         <div className="sy-groups">
           {groups.map((g) => (
             <button key={g.slug} type="button" className="card sy-group" onClick={() => onPracticeKeys?.(g.slug, g.keys.slice(0, 20), { label: "Errores por recuperar" })}>
-              <span><b>Recuperar {Math.min(20, g.keys.length)} {g.keys.length === 1 ? "error" : "errores"}</b><span className="caption">{bookName(g.slug)}{g.keys.length > 20 ? ` · las ${20} más falladas de ${g.keys.length}` : ""}</span></span>
+              <b className="sy-n" aria-hidden="true">{g.keys.length}</b>
+              <span><b>{bookName(g.slug)}</b><span className="caption">Recuperar {Math.min(20, g.keys.length)} {g.keys.length === 1 ? "error" : "errores"}{g.keys.length > 20 ? ", las que más fallas" : ""}</span></span>
               <Icon name="right" />
             </button>
           ))}
@@ -96,7 +98,7 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
       <div className="sy-filters">
         <div className="segmented small" role="radiogroup" aria-label="Estado">
           {[["pending", "Por recuperar"], ["recovered", "Recuperadas"], ["all", "Todas"]].map(([id, l]) => (
-            <button key={id} type="button" role="radio" aria-checked={f.state === id} className={f.state === id ? "seg active" : "seg"} onClick={() => setF((x) => ({ ...x, state: id }))}>{l}</button>
+            <button key={id} type="button" role="radio" aria-checked={f.state === id} className={f.state === id ? "seg active" : "seg"} onClick={() => setF((x) => ({ ...x, state: id }))}>{l} <span className="seg-n">{filterNotebook(full, { ...f, state: id }).length}</span></button>
           ))}
         </div>
         {areas.length > 1 && (
@@ -108,9 +110,9 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
       </div>
 
       <div className="eb-list">
-        {shown.length === 0 && <p className="caption">Nada con estos filtros.</p>}
+        {shown.length === 0 && <Empty small pose="happy" title="Nada con estos filtros" action="Quitar filtros" onAction={() => setF(EMPTY_FILTER)} />}
         {byArea(shown.slice(0, limit)).map(([area, list]) => (
-          <section key={area} className="card eb-area" style={{ "--c": area === OTHER ? "var(--line)" : areaColor(area) }}>
+          <section key={area} className="card eb-area" style={{ "--c": area === OTHER ? "#CFC8B4" : areaColor(area) }}>
             <div className="eb-area-head">
               <span className="eb-dot" aria-hidden="true" />
               <strong>{area}</strong>

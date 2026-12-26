@@ -99,16 +99,16 @@ export function posterOf(route) {
   const { section, tab, preset } = normalize(route);
   if (section === "actividades" && tab === "nueva") {
     const p = PRESETS[preset];
-    return { tone: NEW_TONE[preset] ?? "lima", pre: p?.kind === "exam" || preset === "quiz" ? "un nuevo" : "una nueva", title: p?.label ?? "Actividad", sub: "Elige las preguntas, los cursos y las fechas." };
+    return { tone: NEW_TONE[preset] ?? "lima", mark: "+", pre: p?.kind === "exam" || preset === "quiz" ? "un nuevo" : "una nueva", title: p?.label ?? "Actividad", sub: "Elige las preguntas, los cursos y las fechas." };
   }
   if (section === "actividades") return tab === "vivo"
-    ? { tone: "fucsia", pre: "juego", title: "En vivo", sub: "Tú proyectas, ellos responden desde el celular." }
-    : { tone: "sol", pre: "mis", title: "Actividades", sub: "Lo que asignaste, quién entregó y cómo les fue." };
+    ? { tone: "fucsia", mark: "¡ya!", pre: "juego", title: "En vivo", sub: "Tú proyectas, ellos responden desde el celular." }
+    : { tone: "sol", mark: "✓", pre: "mis", title: "Actividades", sub: "Lo que asignaste, quién entregó y cómo les fue." };
   return {
-    estudiantes: { tone: "cielo", pre: "mis", title: "Estudiantes", sub: "Quién va bien, quién necesita ayuda y por qué." },
-    resultados: { tone: "menta", pre: "los", title: "Resultados", sub: "Qué dicen las respuestas, por curso, área y pregunta." },
-    biblioteca: { tone: "lila", pre: "la", title: "Biblioteca", sub: "Preguntas del ICFES, las tuyas y clases para proyectar." },
-    colegio: { tone: "lima", pre: "mi", title: "Colegio", sub: "Cursos, docentes, permisos y calificación." },
-    cuenta: { tone: "lila", pre: "mi", title: "Cuenta", sub: null },
+    estudiantes: { tone: "cielo", mark: "11", pre: "mis", title: "Estudiantes", sub: "Quién va bien, quién necesita ayuda y por qué." },
+    resultados: { tone: "menta", mark: "%", pre: "los", title: "Resultados", sub: "Qué dicen las respuestas, por curso, área y pregunta." },
+    biblioteca: { tone: "lila", mark: "Aa", pre: "la", title: "Biblioteca", sub: "Preguntas del ICFES, las tuyas y clases para proyectar." },
+    colegio: { tone: "lima", mark: "§", pre: "mi", title: "Colegio", sub: "Cursos, docentes, permisos y calificación." },
+    cuenta: { tone: "lila", mark: "@", pre: "mi", title: "Cuenta", sub: null },
   }[section] ?? null;
 }

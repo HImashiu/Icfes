@@ -7,7 +7,7 @@ export default function Reports({ onBack, onPractice, onOpen }) {
   const reports = loadReports().slice().reverse();
   return (
     <section className="reports">
-      <ScreenHead title="Mis reportes" tone="fucsia" onBack={onBack} />
+      <ScreenHead title="Mis reportes" tone="fucsia" mark="%" onBack={onBack} />
       {reports.length === 0 ? (
         <div className="card empty-state">
           <Mascot size={72} />

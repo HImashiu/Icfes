@@ -1,3 +1,5 @@
+import Empty from "../components/Empty.jsx";
+import { TeacherNext } from "../components/NextUp.jsx";
 import ScreenHead, { TONES } from "../components/ScreenHead.jsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../components/Logo.jsx";
@@ -338,7 +340,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
         )}
         {!poster && <span className="ph-wash" aria-hidden="true" />}
         {poster && (
-          <ScreenHead teacher tone={poster.tone} pre={poster.pre} title={poster.title} sub={poster.sub}>
+          <ScreenHead teacher mark={poster.mark} tone={poster.tone} pre={poster.pre} title={poster.title} sub={poster.sub}>
             {tabs.length > 1 && (
               <div className="ph-tabs tl-tabs" role="tablist" aria-label="Pestañas">
                 {tabs.map(([id, label, short]) => (
@@ -432,6 +434,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
           {r.section === "colegio" && r.tab === "ajustes" && <SchoolSettings api={baseApi} profile={profile} settings={settings} school={colegio?.school} guard={guard} setNotice={setNotice} reload={reloadAll} log={log} />}
           {r.section === "cuenta" && <MyAccount api={baseApi} profile={profile} courses={allCourses} members={members} grants={grants} guard={guard} setNotice={setNotice} onExit={onExit} />}
         </div>
+        {poster && loaded && r.tab !== "nueva" && <TeacherNext section={r.section} tab={r.tab} go={go} />}
       </main>
 
       <nav className="tl-bottom" aria-label="Secciones">
@@ -529,7 +532,7 @@ function ResultsByActivity({ api, courses, assignments, go, contextName }) {
             </button>
           );
         })}
-        {rows && rows.length === 0 && <p className="caption">Sin actividades en {contextName}.</p>}
+        {rows && rows.length === 0 && <Empty title="Sin actividades todavía" action="Crear la primera" onAction={() => go({ section: "actividades", tab: "nueva", preset: "tarea" })}>Aquí verás entregas y promedio de cada actividad de {contextName}.</Empty>}
         {!rows && <Loading label="Cargando…" />}
       </div>
     </section>
