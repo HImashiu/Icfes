@@ -7,9 +7,12 @@ import { restoreReturnHash } from "./lib/access.js";
 import { tokenFromHash } from "./lib/family.js";
 import Loading from "./components/Loading.jsx";
 import lazyScreen, { preloadWhenIdle } from "./lib/lazyScreen.js";
+import { maybeSignedIn, wasStaff } from "./lib/warm.js";
 
 // The sign-in page is light: the app behind it downloads while the visitor reads it.
 const AppScreen = lazyScreen(() => import("./App.jsx"));
+// Someone with a session is not going to read the sign-in: the app downloads while the session is checked.
+if (typeof window !== "undefined" && maybeSignedIn()) { AppScreen.preload(); if (wasStaff()) import("./screens/TeacherLive.jsx").catch(() => {}); }
 const App = () => <Suspense fallback={<Loading page label="Cargando…" />}><AppScreen /></Suspense>;
 
 // The app opens only with an account. Before that, the sign-in is the whole page.

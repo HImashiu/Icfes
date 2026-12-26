@@ -1,8 +1,18 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+// The style sheets go after the opening screen in the page, so the owl is painted without waiting for them.
+const stylesAfterBoot = {
+  name: "styles-after-boot",
+  transformIndexHtml: { order: "post", handler(html) {
+    const links = [];
+    const rest = html.replace(/\n\s*<link rel="stylesheet"[^>]*href="\.\/assets[^>]*>/g, (m) => { links.push(m); return ""; });
+    return links.length ? rest.replace(/\n\s*<div id="root">/, (m) => links.join("") + m) : html;
+  } },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), stylesAfterBoot],
   base: "./",
   // icfes_figures/ lives one level up in the repo; dev needs permission to serve it.
   server: { fs: { allow: [".."] } },

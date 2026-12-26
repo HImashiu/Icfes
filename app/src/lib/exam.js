@@ -137,6 +137,16 @@ export function timedSeconds(questions) {
   return minutes * 60;
 }
 
+// Scanning mistakes a reader notices at once: fractions read as «8' 23' 431», an option that kept its letter
+// («O. establecer…») or a word cut at the end of a line («discur- so»). Only used to choose the very first questions:
+// a newcomer should not meet one of these before a good one. It never hides anything from the bank.
+export function looksMisread(q) {
+  const plain = (t) => (typeof t === "string" ? t.replace(/<[^>]+>/g, " ") : "");
+  const text = [q.stimulus_md, q.group?.stimulus_md, q.group?.passage_md, q.stem_md, ...(q.options ?? []).map((o) => o.text_md)].map(plain);
+  return text.some((t) => /\d\s*['’]\s*\d+\s*['’]\s*\d/.test(t) || /[a-záéíóúñ]- [a-záéíóúñ]{2}/.test(t) || /[�□■▪]/.test(t))
+    || (q.options ?? []).some((o) => /^\s*[A-DO]\s*[.)]\s+\S/.test(plain(o.text_md)));
+}
+
 // Some questions reached the bank without the text or picture they ask about («¿Cuál de los requerimientos es
 // imposible de cumplir?» and nothing else). A guess, not a verdict: a short stem alone, with no text, group or figure.
 // Inglés is left out, its vocabulary questions are short by design. Used to choose the very first questions well.

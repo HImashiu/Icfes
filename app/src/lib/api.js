@@ -19,9 +19,11 @@ export function createApi(client) {
 
   return {
     async getProfile() {
-      const { data: auth } = await client.auth.getUser();
-      if (!auth?.user) return null;
-      return unwrap(await client.from("profiles").select("*").eq("id", auth.user.id).maybeSingle());
+      // The session kept in this browser says who it is; the database checks its token on the read itself.
+      const kept = client.auth.getSession ? (await client.auth.getSession()).data?.session?.user : null;
+      const user = kept ?? (await client.auth.getUser()).data?.user;
+      if (!user) return null;
+      return unwrap(await client.from("profiles").select("*").eq("id", user.id).maybeSingle());
     },
     async claimProfile({ teacherCode, fullName }) {
       return unwrap(await client.rpc("claim_profile", { p_teacher_code: teacherCode || null, p_full_name: fullName || null }));

@@ -6,7 +6,7 @@ import { classesFrom, studentCourses } from "./lib/student.js";
 import Login from "./screens/Login.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import { ExamContext } from "./lib/exam-context.js";
-import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds, looksCutOff } from "./lib/exam.js";
+import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds, looksCutOff, looksMisread } from "./lib/exam.js";
 import { clearAttempt, loadAttempt, saveAttempt, unfinishedSlug } from "./lib/storage.js";
 import { pickBooklet } from "./lib/booklets.js";
 import { linkFigures, parseFigureSpecs, prepareExam } from "./lib/figures.js";
@@ -29,6 +29,7 @@ import { GlossaryProvider } from "./components/Glossary.jsx";
 import { loadHistory } from "./lib/local.js";
 import { demoEnabled } from "./demo/mode.js";
 import Tour, { markTourSeen, tourSeen } from "./components/tour/Tour.jsx";
+import { rememberTerms, warmTerms } from "./lib/warm.js";
 import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./components/tour/WelcomeInvite.jsx";
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
@@ -148,11 +149,15 @@ const textLength = (q) => [q.stimulus_md, q.group?.passage_md, q.group?.stimulus
   .reduce((n, t) => n + (typeof t === "string" ? t.replace(/<[^>]+>/g, "").length : 0), 0);
 const quickKeys = (exam, n = 5, skip = new Set()) => {
   const picks = exam.sections.map((s) => {
-    const fresh = s.questions.filter((q) => !skip.has(q.key)), whole = fresh.filter((q) => !looksCutOff(q));
+    const fresh = s.questions.filter((q) => !skip.has(q.key)), whole = fresh.filter((q) => !looksCutOff(q) && !looksMisread(q));
     const pool = (whole.length ? whole : fresh).sort((a, b) => textLength(a) - textLength(b));
     const short = pool.slice(0, Math.max(1, Math.ceil(pool.length / 2)));
     return short.length ? short[Math.floor(Math.random() * short.length)] : null;
   }).filter(Boolean);
+  // A booklet has four of the five tests: the promise is n questions, so the shortest left over complete them.
+  const chosen = new Set(picks.map((q) => q.key));
+  const rest = exam.questions.filter((q) => !skip.has(q.key) && !chosen.has(q.key) && !looksCutOff(q) && !looksMisread(q)).sort((a, b) => textLength(a) - textLength(b));
+  while (picks.length < n && rest.length) picks.push(...rest.splice(Math.floor(Math.random() * Math.min(12, rest.length)), 1));
   // Shortest first: the first answer comes within seconds; the long reading passage comes last.
   return picks.sort((a, b) => textLength(a) - textLength(b)).slice(0, n).map((q) => q.key);
 };
@@ -566,20 +571,22 @@ export default function App() {
   };
 
   // The student's tasks and the attempts they already delivered (only with an account).
+  const [assignedReady, setAssignedReady] = useState(false); // until then nobody knows whether there are tasks
   const loadAssigned = useCallback(async () => {
     if (!signedIn) return setAssigned({ assignments: [], attempts: [] });
     try {
       // Roster rows a teacher typed with another spelling of the email are linked to this account (migration 0010).
       await auth.api.linkRoster();
-      const [assignments, attempts, models] = await Promise.all([auth.api.listAssignments(), auth.api.myAttempts(), auth.api.gradingModels().catch(() => [])]);
-      setAssigned({ assignments, attempts, models });
+      const [assignments, attempts, models, classes] = await Promise.all([auth.api.listAssignments(), auth.api.myAttempts(), auth.api.gradingModels().catch(() => []),
+        Promise.resolve(auth.api.studentClasses?.()).catch(() => null)]);
+      setAssigned({ assignments, attempts, models }); setMyClasses(classes ?? null);
       if (auth.profile?.role === "student") auth.api.hiddenQuestions?.().then((rows) => setHidden(hiddenFor(rows ?? [])), () => setHidden(null));
-      auth.api.studentClasses?.().then(setMyClasses, () => setMyClasses(null));
       // Anuncios of the student's classes (migration 0026); none before it runs.
       auth.api.listAnnouncements?.().then((rows) => setAnnouncements(rows ?? []), () => setAnnouncements([]));
     } catch {
       setAssigned({ assignments: [], attempts: [] });
     }
+    setAssignedReady(true);
   }, [signedIn, auth.api]);
   useEffect(() => { loadAssigned(); }, [loadAssigned]);
 
@@ -613,7 +620,9 @@ export default function App() {
   const [consents, setConsents] = useState(null);
   useEffect(() => {
     if (!signedIn) return setConsents(null);
-    auth.api.myConsents().then(setConsents).catch(() => setConsents([{ kind: "terms", version: CONSENT_VERSION }]));
+    const uid = auth.profile?.id;
+    if (warmTerms(uid, CONSENT_VERSION)) return setConsents([{ kind: "terms", version: CONSENT_VERSION }]);
+    auth.api.myConsents().then((rows) => { if (!needsTerms(rows)) rememberTerms(uid, CONSENT_VERSION); setConsents(rows); }).catch(() => setConsents([{ kind: "terms", version: CONSENT_VERSION }]));
   }, [signedIn, auth.api]);
 
   // First visit: Inicio opens (never a question by itself) and the Inicio guide is offered once, after the page has
@@ -844,11 +853,17 @@ export default function App() {
   if (signedIn && needsTerms(consents)) {
     return (
       <Consent
+        name={(auth.profile?.full_name || "").trim().split(/\s+/)[0] || null}
+        staff={Boolean(auth.profile?.role) && auth.profile.role !== "student"}
+        again={(consents ?? []).some((c) => c.kind === "terms")}
         personal={!auth.profile?.school_id}
         onSignOut={auth.signOut}
-        onAccept={async () => {
+        onAccept={async (tutorial) => {
           await auth.api.acceptConsent(auth.profile.id, "terms", CONSENT_VERSION);
-          noteConsent();
+          noteConsent(); rememberTerms(auth.profile.id, CONSENT_VERSION);
+          // This screen already was the welcome: Inicio opens with nothing on top of it.
+          markWelcomeInviteSeen();
+          if (tutorial) setStudentTourOpen({ id: "inicio", start: 0 });
           setConsents([...(consents ?? []), { kind: "terms", version: CONSENT_VERSION }]);
         }}
       />
@@ -863,7 +878,7 @@ export default function App() {
   const studentExams = hidden ? (exams ?? []).filter((e) => !hidden.slugs.has(e.slug)) : exams ?? [];
   // Profesor Cóndor: only for a student no teacher has tasks for (no classes, no assignments). Recomputed when the
   // student comes back to a screen that shows tasks, so a finished practice is ticked off.
-  const condorOn = signedIn && auth.profile?.role === "student" && !(myClasses?.length) && !assigned.assignments.length;
+  const condorOn = signedIn && assignedReady && auth.profile?.role === "student" && !(myClasses?.length) && !assigned.assignments.length;
   // (Not a hook: the screens above return early. Only computed on Inicio and Materias, and cheap.)
   const condor = (() => {
     if (!condorOn || !["home", "subjects"].includes(view)) return null;
@@ -935,7 +950,8 @@ export default function App() {
     <div className={view === "test" || view === "teacher" ? "app wide" : "app"}>
       <ScreenBoundary key={view} onHome={goHome}>
       <Suspense fallback={<Loading page label="Cargando…" />}>
-      {!demoEnabled && auth.status !== "ready" && LAUNCH_VIEWS.has(view) && <LaunchNotice />}
+      {signedIn && !assignedReady && view === "home" && <i data-boot-hold="soft" hidden />}
+      {!demoEnabled && auth.status !== "ready" && auth.status !== "needs-profile" && LAUNCH_VIEWS.has(view) && <LaunchNotice />}
       <OfflineStrip />
       {loadError && <p className="notice error">{loadError}</p>}
       {openError && <p className="notice error">{openError}</p>}

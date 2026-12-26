@@ -59,7 +59,7 @@ export default function Home({ exam, slug, resumable, onContinue, onPractice, on
     : next
       ? { kicker: `${pending.length} ${pending.length === 1 ? "tarea pendiente" : "tareas pendientes"}`, title: next.a.title, text: `${next.subject?.name ?? ""}${next.subject?.teacher ? ` · ${next.subject.teacher}` : ""} · ${dueText(next.a.due_at, now)}`, cta: "Empezar", go: () => onStartAssigned(next.a) }
       : !real && onFirstPractice
-        ? { kicker: "Para empezar", title: "Tu primera práctica", text: "5 preguntas cortas del ICFES, una de cada prueba. Unos 5 minutos.", cta: "Empezar", go: onFirstPractice }
+        ? { kicker: "Para empezar", title: "Tu primera práctica", text: "5 preguntas cortas del ICFES, de varias pruebas. Unos 5 minutos.", cta: "Empezar", go: onFirstPractice }
       : { kicker: ins.practicedToday ? "Ya practicaste hoy" : "Para hoy", title: ins.weakest ? `Repasa ${areaShort(ins.weakest.name)}` : "Empieza un simulacro", text: ins.weakest ? `Tu área con menos aciertos: ${ins.weakest.pct} %. Diez preguntas bastan.` : exam ? `${exam.title} · ${exam.questions.length} preguntas` : "Preguntas reales del ICFES, con tu puntaje de 0 a 500.", cta: "Practicar", go: ins.weakest && exam?.sections.some((s) => s.name === ins.weakest.name) ? () => onSetup({ scope: ins.weakest.name, mode: "practice" }) : onPractice };
 
   return (
@@ -80,7 +80,7 @@ export default function Home({ exam, slug, resumable, onContinue, onPractice, on
         <TourButton className="sh-head-help" label="Ayuda" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour"))} />
       </header>
 
-      <BetaNote />
+      {real && <BetaNote />}
       <div className="sh-top">
         <div className="sh-hero card" data-tour="s-hero">
           <OwlPeek className="sh-peek" width={96} happy={ins.practicedToday} />

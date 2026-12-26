@@ -5,8 +5,12 @@ import Gate from "./Gate.jsx";
 import { AuthProvider } from "./lib/auth.jsx";
 import { tabKeys } from "./lib/tabKeys.js";
 import Backdrop from "./components/Backdrop.jsx";
+import { liftBoot } from "./lib/boot.js";
+import { currentTheme } from "./lib/theme.js";
 
 document.addEventListener("keydown", tabKeys);
+document.documentElement.dataset.theme = currentTheme(); // the sign-in too, not only the app behind it
+liftBoot();
 
 const QuestionReview = lazy(() => import("./screens/QuestionReview.jsx"));
 

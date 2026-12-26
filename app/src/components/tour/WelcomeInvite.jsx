@@ -28,7 +28,7 @@ export default function WelcomeInvite({ name = null, onTutorial, onClose }) {
       <div ref={card} tabIndex={-1} className="ob-card owl ob-welcome-card">
         <OwlPeek className="ob-welcome-owl" width={96} happy />
         <span className="caption ob-count">Primera vez en Cóndor</span>
-        <h2 id="ob-welcome-title">{name ? `¡Bienvenido, ${name}!` : "¡Bienvenido a Cóndor!"}</h2>
+        <h2 id="ob-welcome-title">{name ? `¡Hola, ${name}!` : "¡Hola!"}</h2>
         <p>Este es tu inicio: desde aquí practicas, haces simulacros y ves cómo vas. ¿Te mostramos cómo funciona? Toma un minuto.</p>
         <span className="caption">Puedes verlo cuando quieras con el botón «?».</span>
         <div className="ob-foot ob-welcome-foot">

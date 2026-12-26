@@ -359,8 +359,10 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
         {notice && <p className="notice">{notice}</p>}
 
         <div className="tl-page" key={viewKey} data-tour="page">
+          {/* Until the classes arrive nothing here may say there are none. */}
+          {!loaded && r.section !== "hoy" && <i data-boot-hold="soft" hidden />}
           {r.section === "hoy" && (
-            <Today api={api} profile={profile} courses={courses} readOnlyIds={contexts.readOnly} assignments={assignments} ws={ws} store={store} alertStore={alertStore} receipts={receipts} subject={context.subject} contextName={contextName}
+            <Today api={api} profile={profile} courses={courses} readOnlyIds={contexts.readOnly} assignments={assignments} loaded={loaded} ws={ws} store={store} alertStore={alertStore} receipts={receipts} subject={context.subject} contextName={contextName}
               go={go} onOpenStudent={openStudent} onOpenStudents={openStudents} onOpenReceipt={openReceipt} onReinforce={() => go({ section: "actividades", tab: "refuerzo" })} onConvert={convert}
               steps={firstSteps({ admin, courses: allCourses, assignments: allAssignments })} onTour={() => setTour({ id: "hoy" })} />
           )}

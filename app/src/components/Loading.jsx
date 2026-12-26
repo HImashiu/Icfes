@@ -6,7 +6,7 @@ export default function Loading({ label = "Cargando", page = false, note }) {
   const text = String(label).replace(/…$/, "");
   if (page) {
     return (
-      <div className="frame cx-load-page" role="status" aria-live="polite">
+      <div className="frame cx-load-page" data-boot-hold="hard" role="status" aria-live="polite">
         <Mascot pose="normal" size={104} idle />
         <strong className="cx-mega cx-load-title">{text}</strong>
         <span className="cx-load-bar" aria-hidden="true"><i /></span>

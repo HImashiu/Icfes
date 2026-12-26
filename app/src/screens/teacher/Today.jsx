@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
-import Mascot, { OwlPeek } from "../../components/Mascot.jsx";
+import { OwlPeek } from "../../components/Mascot.jsx";
 import { TeacherAnnouncements } from "../../components/Announcements.jsx";
 import MonthCalendar from "../../components/MonthCalendar.jsx";
 import { buildRoster, weeklySummary } from "../../lib/workspace.js";
@@ -22,7 +22,7 @@ const firstName = (p) => String(p.full_name || p.email || "").split(/[\s@]/)[0];
 // What Hoy last loaded for this api: coming back to Hoy shows it at once and refreshes quietly (no «Preparando tu día…» every time).
 const dayCache = new WeakMap();
 
-export default function Today({ api, profile, courses, readOnlyIds = [], assignments, ws, store, alertStore, receipts, subject, contextName, go, onOpenStudent, onOpenStudents, onOpenReceipt, onReinforce, onConvert, steps = [], onTour }) {
+export default function Today({ api, profile, courses, readOnlyIds = [], assignments, ws, store, alertStore, receipts, subject, contextName, go, onOpenStudent, onOpenStudents, onOpenReceipt, onReinforce, onConvert, steps = [], onTour, loaded = true }) {
   const [data, setData] = useState(() => dayCache.get(api) ?? null);
   const [error, setError] = useState(null);
   const [scanPick, setScanPick] = useState(false);
@@ -57,16 +57,24 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
   const now = new Date();
 
   if (error) return <p className="notice error">{error}</p>;
-  if (!m) return <div className="td-loading"><Mascot pose="thinking" size={72} /><p className="caption">Preparando tu día…</p></div>;
+  // Until both the classes and the results arrive: the page's own shape, never «you have no classes».
+  if (!m || !loaded) {
+    return (
+      <div className="td td-wait" data-boot-hold="soft" role="status" aria-label="Cargando tu día">
+        <section className="td-hero card"><div className="td-hello"><h1>{greeting(now)}, {firstName(profile)}</h1></div></section>
+        <div className="td-kpis" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="td-kpi card"><i /><b /><i /></span>)}</div>
+      </div>
+    );
+  }
 
   if (courses.length === 0) {
     return (
       <div className="td-empty card ob-empty">
-        <div className="ob-empty-head">
-          <Mascot pose="normal" idle size={88} />
+        <div className="ob-empty-head wl-poster">
+          <OwlPeek className="wl-owl" width={132} happy />
           <div>
-            <h1>Hola, {firstName(profile)}</h1>
-            <p className="caption">{profile.role === "school_admin" ? "Tu colegio está listo para empezar. Arma los cursos y asigna la primera actividad." : "Tu espacio está listo. Crea tu clase (o espera a que coordinación te la asigne) y asigna la primera actividad."}</p>
+            <h1><em>empecemos,</em> {firstName(profile)}</h1>
+            <p>{profile.role === "school_admin" ? "Tu colegio está listo para empezar. Arma los cursos y asigna la primera actividad." : "Tu espacio está listo. Crea tu clase (o espera a que coordinación te la asigne) y asigna la primera actividad."}</p>
           </div>
         </div>
         <FirstSteps steps={steps} go={go} onTour={onTour} />

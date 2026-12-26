@@ -8,7 +8,7 @@ const DAY = 864e5;
 export const emailKey = (email) => String(email ?? "").trim().toLowerCase();
 
 // Extra rules on top of the early-warning alerts (students.js). Visible constants so they can be tuned.
-export const WORKSPACE_RULES = { lateCount: 2, upPoints: 10, leaves: 3 };
+export const WORKSPACE_RULES = { lateCount: 2, upPoints: 10, leaves: 3, askedDays: 30 };
 
 const ALERT_LABEL = {
   drop: "Bajó", low: "Promedio bajo", inactive: "Sin actividad", never: "Sin ingresar",
@@ -82,7 +82,11 @@ export function studentAlerts(entry, { now = Date.now(), rules = WORKSPACE_RULES
   const out = baseAlerts([{ ...entry.summary, name: entry.name, email: entry.email }], { now }).map((a) => ({
     kind: a.kind, severity: a.severity, reason: a.reason, action: a.action, area: a.area ?? null,
   }));
-  if (entry.late >= rules.lateCount) out.push({ kind: "late", severity: 3, reason: `${entry.late} tareas sin entregar después de la fecha.`, action: "Recordarle las entregas pendientes y acordar una fecha." });
+  // Nobody is «inactive» or behind when nothing was asked of them lately (holidays, a course with no work yet).
+  const recent = (i) => !i.done && (i.state === "active" || (i.state === "closed" && i.due && now - Date.parse(i.due) < rules.askedDays * 864e5));
+  const asked = !entry.items || entry.items.some(recent);
+  if (!asked) for (let k = out.length - 1; k >= 0; k -= 1) if (out[k].kind === "inactive") out.splice(k, 1);
+  if (asked && entry.late >= rules.lateCount) out.push({ kind: "late", severity: 3, reason: `${entry.late} tareas sin entregar después de la fecha.`, action: "Recordarle las entregas pendientes y acordar una fecha." });
   if (entry.leaves >= rules.leaves) out.push({ kind: "leaves", severity: 2, reason: `Salió ${entry.leaves} veces de la pestaña en exámenes monitoreados.`, action: "Revisar el registro del examen y hablar con el estudiante." });
   if (entry.trend != null && entry.trend >= rules.upPoints) out.push({ kind: "up", severity: 0, reason: `Subió ${entry.trend} puntos frente a sus entregas anteriores.`, action: "Felicitarlo: reconocer el avance ayuda a sostenerlo." });
   return out.sort((a, b) => b.severity - a.severity);

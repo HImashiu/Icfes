@@ -4,6 +4,7 @@ import { createApi } from "./api.js";
 import { demoEnabled } from "../demo/mode.js";
 import { setDemoHistory } from "./local.js";
 import { GUESTS_ALLOWED, rememberReturnHash } from "./access.js";
+import { forgetWarm, rememberProfile, warmProfile } from "./warm.js";
 
 // status: demo (no backend configured), loading, signed-out, guest (anonymous, only for live games), needs-profile (signed in, first visit), ready.
 // The app needs an account (main.jsx shows the sign-in first). Any Google account works: a student whose email
@@ -74,10 +75,15 @@ export function AuthProvider({ children }) {
     const user = data?.session?.user ?? null;
     if (!user) return setState({ status: "signed-out", profile: null, user: null, error: null });
     if (user.is_anonymous) return setState({ status: GUESTS_ALLOWED ? "guest" : "signed-out", profile: null, user: null, error: null });
+    // Last time's profile opens the app at once; the server's answer replaces it only if something changed.
+    const warm = warmProfile(user.id);
+    if (warm) setState((s) => (s.status === "ready" && s.profile?.id === user.id ? s : { status: "ready", profile: warm, user, error: null }));
     try {
       const profile = await api.getProfile();
-      setState({ status: profile ? "ready" : "needs-profile", profile, user, error: null });
+      if (profile) rememberProfile(profile); else forgetWarm();
+      setState((s) => (profile && s.status === "ready" && JSON.stringify(s.profile) === JSON.stringify(profile) ? s : { status: profile ? "ready" : "needs-profile", profile, user, error: null }));
     } catch (e) {
+      if (warm) return; // no signal: the app stays open with what this browser knows
       setState({ status: "needs-profile", profile: null, user, error: e.message });
     }
   }, []);
@@ -105,7 +111,7 @@ export function AuthProvider({ children }) {
     }
     if (!supabase) return undefined;
     refresh();
-    const { data } = supabase.auth.onAuthStateChange(() => { refresh(); });
+    const { data } = supabase.auth.onAuthStateChange((event) => { if (event !== "INITIAL_SESSION") refresh(); });
     return () => data.subscription.unsubscribe();
   }, [refresh]);
 
@@ -157,6 +163,7 @@ export function AuthProvider({ children }) {
       },
       signOut: async () => {
         if (demoEnabled) { window.location.search = ""; return; }
+        forgetWarm();
         await supabase.auth.signOut();
         setState({ status: "signed-out", profile: null, user: null, error: null });
       },

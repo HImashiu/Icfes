@@ -1,7 +1,8 @@
 import ScreenHead from "../components/ScreenHead.jsx";
 import { noteAuthStart } from "../lib/growth/app.js";
 import { useEffect, useRef, useState } from "react";
-import Mascot from "../components/Mascot.jsx";
+import Loading from "../components/Loading.jsx";
+import Mascot, { OwlPeek } from "../components/Mascot.jsx";
 import { claimMessage, pendingInviter, pendingTeacherCode, rememberTeacherCode, useAuth } from "../lib/auth.jsx";
 import { authLanding, microsoftEnabled } from "../lib/supabase.js";
 import { chromeIntent, inAppBrowser, readQuickStart } from "../lib/quickStart.js";
@@ -67,7 +68,7 @@ export default function Login({ onBack, gate = false }) {
   };
 
   if (auth.status === "needs-profile" && !teacher && !autoFailed) {
-    return <section className="profile signin-gate"><div className="card login-card"><Mascot size={64} /><strong>Preparando tu cuenta…</strong></div></section>;
+    return <Loading page label="Preparando tu cuenta…" />;
   }
 
   if (auth.status === "needs-profile") {
@@ -116,16 +117,14 @@ export default function Login({ onBack, gate = false }) {
   return (
     <section className={gate ? "profile signin-gate cx-gate" : "profile"}>
       {gate ? (
-        <div className="cx-gate-hero">
-          <h1 className="cx-mega">Entra <span className="cx-script">y</span><br />practica <span className="cx-stk">ya</span></h1>
-          <p className="cx-lead">Un toque con tu cuenta de Google y estás en tu primera pregunta del ICFES. Tu avance queda guardado.</p>
-          <div className="cx-gate-owl">
-            <Mascot pose="happy" size={132} />
-            <span className="cx-pills">
-              <span className="cx-pill">+4.000 preguntas de cuadernillos del ICFES</span>
-              <span className="cx-pill">Tu puntaje de 0 a 500 en cada simulacro</span>
-            </span>
-          </div>
+        <div className="gt-poster">
+          <h1>Entra <em>y</em><br />practica <span>ya</span></h1>
+          <ul className="gt-stks">
+            <li><b>+4.000</b> preguntas del ICFES</li>
+            <li>Tu puntaje de <b>0 a 500</b></li>
+            <li><b>5</b> minutos al día</li>
+          </ul>
+          <OwlPeek className="gt-owl" width={150} happy />
         </div>
       ) : <ScreenHead title="Ingresar" tone="lima" mark="11" happy />}
       <div className="cx-gate-side">
@@ -140,8 +139,8 @@ export default function Login({ onBack, gate = false }) {
         ) : !teacher ? (
           <>
             <strong>{going ? "Te llevamos a Google…" : "Practica gratis con tu cuenta de Google"}</strong>
-            <span className="caption">Un toque y empiezas con tu primera pregunta. Tu avance queda guardado. Si tu colegio usa Cóndor, entra con el correo del colegio.</span>
             <button type="button" className="primary big" onClick={() => { noteAuthStart(); auth.signInWithGoogle(); }}>Continuar con Google</button>
+            <span className="caption">Un toque y tu avance queda guardado. Si tu colegio usa Cóndor, entra con el correo del colegio.</span>
             {microsoftEnabled && <button type="button" className="secondary big" onClick={() => { noteAuthStart(); auth.signInWithMicrosoft(); }}>Continuar con Microsoft</button>}
           </>
         ) : (
