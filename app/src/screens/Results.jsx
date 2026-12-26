@@ -6,6 +6,7 @@ import Saber11Report from "../components/Saber11Report.jsx";
 import { MIN_ACTIVITY_ITEMS, activityEstimate } from "../lib/saber11.js";
 import { REPEAT_SHARE, seenBefore } from "../lib/firstTry.js";
 import { confetti, play } from "../lib/motion.js";
+import Mascot from "../components/Mascot.jsx";
 import { loadHistory, recordAttempt } from "../lib/local.js";
 import { scoreAttempt } from "../lib/exam.js";
 import { attemptXp } from "../lib/xp.js";
@@ -15,6 +16,8 @@ import { fmtSec, timeSummary } from "../lib/timing.js";
 import { missedKeys, rightKeys } from "../lib/repechaje.js";
 import { shareResultCard } from "../lib/shareCard.js";
 import { myReferralCode } from "../lib/growth/app.js";
+import { newLaminas } from "../lib/album.js";
+import { NewLaminas } from "./Album.jsx";
 import { track } from "../lib/growth/events.js";
 
 // Students bring their classmates: a WhatsApp message with the site (and their own simulacro score, if any).
@@ -44,7 +47,7 @@ const WhatsAppMark = () => (
 );
 const isPhone = typeof window !== "undefined" && !window.matchMedia?.("(min-width: 768px)").matches;
 
-export default function Results({ title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, grading = null, exams = [], onStartSession, retryLabel = null }) {
+export default function Results({ title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, onAlbum = null, grading = null, exams = [], onStartSession, retryLabel = null }) {
   const score = scoreAttempt(questions, attempt.answers, answerKey);
   const preliminary = keyStatus !== "official";
   // A simulacro is graded like the real exam: blanks count as wrong, so the score is out of every question.
@@ -67,6 +70,15 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
   const est = useMemo(() => (delivered && score.keyed && !locked ? activityEstimate(questions, attempt.answers, answerKey, { mode: attempt.mode, withGlobal: fullSession }) : null), [delivered, attempt.startedAt, locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useMemo(() => (delivered && score.keyed ? seenBefore(loadHistory(), attempt.slug, [...rightKeys(questions, attempt.answers, answerKey), ...missedKeys(questions, attempt.answers, answerKey, attempt.mode)], attempt.startedAt) : 0), [delivered, attempt.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const repeat = seen > REPEAT_SHARE;
+  // The láminas this attempt puts in the album. Work graded elsewhere (assigned, reopened) adds none here.
+  const laminas = useMemo(() => {
+    if (!delivered || attempt.from === "assigned" || attempt.readOnly) return [];
+    return newLaminas(loadHistory(), {
+      id: String(attempt.startedAt), at: attempt.submittedAt, mode: attempt.mode, keyed: score.keyed, total: score.total, answered: score.answered, outOf, percent: pct ?? 0, perArea: score.perArea,
+      right: rightKeys(questions, attempt.answers, answerKey), missed: missedKeys(questions, attempt.answers, answerKey, attempt.mode),
+      snapshot: { slug: attempt.slug, scope: attempt.scope, ...(attempt.keys ? { keys: attempt.keys } : {}) },
+    });
+  }, [delivered, attempt.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const wrong = score.keyed ? score.answered - score.correct : 0;
   const flagged = Object.keys(attempt.flags).length;
   const xpEarned = attemptXp(questions, attempt, answerKey);
@@ -167,6 +179,7 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
     <section className="results">
       <div className="results-hero card" ref={heroRef}>
         <div className="hero-row">
+          <Mascot pose={pct === null ? "normal" : pct >= 50 ? "celebrating" : "thinking"} size={84} idle={pct === null} />
           <div className="hero-text">
             <h1>{!delivered ? "Intento sin entregar" : headline(pct, score.answered, score.total)}</h1>
             <span className="caption">{title}</span>
@@ -246,6 +259,8 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
         )}
       </div>
 
+      <NewLaminas items={laminas} onAlbum={onAlbum} />
+
       <div className="results-actions">
         {locked && <p className="notice">{lockedNote ?? "Tu docente mostrará las respuestas más adelante."}</p>}
         {!locked && (score.keyed && wrong > 0 ? (
@@ -281,11 +296,13 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
 
       {attempt.repechaje && delivered && score.keyed && (
         <div className="card repechaje-card">
+          <Mascot pose={won > 0 ? "celebrating" : "normal"} size={48} />
           <div><strong>Repechaje: recuperaste {fmtInt(won)} de {fmtInt(score.total)}</strong><span className="caption">{won === score.total ? "¡Todas! Esas preguntas ya no están pendientes." : "Las que aún fallas siguen en tu lista de repechaje."}</span></div>
         </div>
       )}
       {!attempt.repechaje && delivered && !locked && again.length > 0 && onRepechaje && (
         <div className="card repechaje-card">
+          <Mascot size={48} />
           <div><strong>Segunda oportunidad</strong><span className="caption">Fallaste {fmtInt(again.length)} {again.length === 1 ? "pregunta" : "preguntas"}. Inténtalas otra vez ahora.</span></div>
           <button type="button" className="primary" onClick={() => onRepechaje(again)}>Repechaje</button>
         </div>

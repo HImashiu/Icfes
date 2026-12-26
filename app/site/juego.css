@@ -1,0 +1,86 @@
+/* The landing's two hands-on sections: the goal slider with the owl, and the album page to fill. */
+.aim { position: relative; z-index: 1; margin-top: -1px; padding: 130px 0 120px; background: #FF6FAE; color: var(--ink); clip-path: polygon(0 50px, 100% 0, 100% 100%, 0 100%); }
+.aim .big, .aim .script { color: var(--ink); }
+.aim .sub { color: #3D0F24; font-weight: 600; }
+.aim-rail { position: relative; max-width: 980px; margin: 250px auto 0; height: 44px; }
+.aim-line { position: absolute; inset: 8px 0; border: 3px solid var(--ink); border-radius: 99px; background: var(--cream); overflow: hidden; }
+.aim-line i { position: absolute; inset: 0; background: var(--accent); border-right: 3px solid var(--ink); transform-origin: 0 50%; right: calc(100% - 22px - var(--p) * (100% - 44px)); }
+.aim-rail input { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; opacity: 0; cursor: grab; touch-action: pan-y; }
+.aim-rail input:active { cursor: grabbing; }
+.aim-owl { position: absolute; bottom: 16px; left: calc(22px + var(--p) * (100% - 44px)); width: 132px; translate: -50% 0; display: grid; justify-items: center; pointer-events: none; rotate: var(--lean, 0deg); transform-origin: 50% 100%; transition: rotate 0.35s var(--spring); }
+.aim-owl svg { width: 132px; height: auto; display: block; }
+.aim-rail:has(input:focus-visible) .aim-line { outline: 4px solid var(--ink); outline-offset: 5px; }
+.aim-n { padding: 2px 18px 8px; margin-bottom: 8px; border-radius: 18px; background: var(--ink); color: var(--accent); font: 800 72px/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; rotate: -4deg; box-shadow: 0 0 0 5px var(--cream), 0 8px 0 5px rgba(0, 0, 0, 0.22); }
+.aim-ends { position: absolute; left: 4px; right: 4px; top: 50px; display: flex; justify-content: space-between; font: 800 17px/1 var(--display); }
+.aim-out { display: grid; grid-template-columns: auto auto minmax(0, 1fr); max-width: 1080px; margin: 70px auto 34px; border-radius: 26px; background: var(--cream) linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px) 0 0 / 28px 28px; box-shadow: 0 7px 0 rgba(0, 0, 0, 0.22); }
+.aim-out > * { margin: 0; padding: 24px 30px; }
+.aim-out > * + * { border-left: 3px dashed #CFC8B4; }
+.aim-fact { display: grid; gap: 4px; align-content: center; max-width: 230px; }
+.aim-fact b { font: 800 58px/1 var(--display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.aim-fact span, .aim-lv > span { font-weight: 700; font-size: 16px; line-height: 1.25; color: #3F4943; }
+.aim-lv { display: grid; gap: 12px; align-content: center; }
+.aim-lv ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
+.aim-lv li { display: grid; gap: 1px; padding: 8px 14px 9px; border-radius: 12px; background: var(--c); font-weight: 700; font-size: 14px; line-height: 1.2; }
+.aim-lv li b { font: 800 19px/1.1 var(--display); }
+.aim-lv li:nth-child(odd) { rotate: -1.5deg; } .aim-lv li:nth-child(even) { rotate: 1.5deg; }
+.aim-lv li.up { animation: lv-up 0.45s var(--spring); }
+@keyframes lv-up { 40% { transform: translateY(-9px) scale(1.09); } }
+.aim-src { margin: 18px 0 0; text-align: center; font-size: 14px; font-weight: 600; color: #3D0F24; }
+
+.album { padding: 120px 0 130px; background: var(--accent); color: var(--ink); overflow: hidden; }
+.album .big { color: var(--ink); } .album .script { color: #2B5F2E; }
+.al-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; }
+.al-copy > p { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.45; font-weight: 600; max-width: 38ch; margin: 22px 0 0; }
+.al-table { position: relative; display: grid; grid-template-columns: repeat(3, 128px); gap: 20px 22px; min-height: 380px; align-content: center; padding-top: 30px; }
+.al-piece { all: unset; box-sizing: border-box; display: block; width: 128px; cursor: grab; touch-action: pan-y; rotate: var(--t); transition: scale 0.25s var(--spring), rotate 0.25s var(--spring), translate 0.35s var(--spring); user-select: none; -webkit-user-select: none; }
+.al-piece:hover { scale: 1.07; rotate: 0deg; }
+.al-piece.held { cursor: grabbing; scale: 1.14; z-index: 9; position: relative; transition: scale 0.2s; }
+.al-piece:focus-visible .lam { outline: 4px solid var(--ink); outline-offset: 7px; }
+.al-book { position: relative; padding: 48px 34px 30px 62px; border-radius: 8px 34px 34px 8px; rotate: 1.5deg; background-color: var(--cream); box-shadow: 0 10px 0 rgba(0, 0, 0, 0.22), -14px 10px 0 #2B5F2E;
+  background-image: radial-gradient(circle at 26px 50%, var(--ink) 7px, transparent 7.6px), linear-gradient(rgba(43, 95, 46, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.09) 1px, transparent 1px); background-size: 100% 56px, 28px 28px, 28px 28px; background-repeat: repeat-y, repeat, repeat; }
+.al-tab { position: absolute; left: 52px; top: -22px; padding: 9px 18px 11px; border-radius: 13px; background: #FF6FAE; font: 800 24px/1 var(--display); text-transform: uppercase; rotate: -3deg; box-shadow: 0 0 0 4px var(--cream), 0 5px 0 4px rgba(0, 0, 0, 0.2); }
+.al-page { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 22px; }
+.al-slot { position: relative; aspect-ratio: 3 / 4; display: grid; place-items: center; border: 3px dashed #A9A28C; border-radius: 14px; transition: background-color 0.2s, border-color 0.2s; }
+.al-slot > b { font: 800 46px/1 var(--display); color: #6F6853; }
+.al-slot.near { background: var(--c); border-color: var(--ink); }
+.al-slot.full { border-color: transparent; }
+.al-slot.full > b { display: none; }
+.al-slot .al-piece { width: 100%; cursor: default; }
+.al-slot .al-piece:hover { scale: 1; }
+.al-done { min-height: 60px; margin: 20px 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 18px; font-weight: 700; }
+.al-done b { font: 800 26px/1 var(--display); text-transform: uppercase; }
+
+@media (max-width: 900px) {
+  .aim { padding: 100px 0 90px; }
+  .aim-rail { margin-top: 200px; }
+  .aim-owl, .aim-owl svg { width: 104px; }
+  .aim-n { font-size: 56px; }
+  .aim-out { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .aim-out > * { padding: 18px; }
+  .aim-out > .aim-lv { grid-column: 1 / -1; border-left: 0; border-top: 3px dashed #CFC8B4; }
+  .aim-fact b { font-size: 42px; } .aim-fact span { font-size: 15px; }
+  .album { padding: 90px 0 100px; }
+  .al-grid { grid-template-columns: minmax(0, 1fr); gap: 54px; }
+  .al-table { grid-template-columns: repeat(3, minmax(0, 118px)); justify-content: space-between; min-height: 0; gap: 18px 14px; }
+  .al-table .al-piece { width: 100%; }
+  .al-book { padding: 42px 18px 22px 44px; rotate: 0deg; box-shadow: 0 8px 0 rgba(0, 0, 0, 0.22); background-image: radial-gradient(circle at 19px 50%, var(--ink) 5.5px, transparent 6px), linear-gradient(rgba(43, 95, 46, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.09) 1px, transparent 1px); }
+  .al-page { gap: 16px 14px; } .al-slot > b { font-size: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .aim-owl, .al-piece, .al-slot { transition: none; } .aim-lv li.up { animation: none; } }
+
+/* The tilt belongs to the piece; its place on the table stays reserved so the others don't jump. */
+.al-piece .lam { --t: 0deg; rotate: 0deg; transform: none; }
+.al-slot .al-piece { rotate: calc(var(--t) * 0.4); }
+.al-gap { display: block; aspect-ratio: 3 / 4; }
+.al-table.done { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+.al-table .al-win { display: grid; justify-items: start; gap: 18px; }
+.al-win b { font: 800 clamp(34px, 4.4vw, 58px)/0.95 var(--display); text-transform: uppercase; letter-spacing: -0.018em; }
+.al-win p { margin: 0; font-size: 18px; font-weight: 600; max-width: 34ch; }
+.al-done { min-height: 24px; }
+/* On a phone the page goes above the loose láminas, so you see them land. */
+@media (max-width: 900px) {
+  .al-grid { gap: 0; }
+  .al-copy { display: contents; }
+  .al-copy > * { order: 0; } .al-book { order: 1; margin-top: 50px; } .al-copy > .al-table { order: 2; }
+  .al-table { grid-template-columns: repeat(3, 92px); justify-content: center; padding-top: 34px; min-height: 304px; }
+}

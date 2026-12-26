@@ -20,8 +20,9 @@
 
 /* Type */
 .pz-deck .pz-kicker {
-  display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 6px;
+  display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent-ink); font-weight: 800; font-size: 20px;
+  letter-spacing: 0.06em; text-transform: uppercase;
 }
 .pz-deck .pz-title {
   font-family: "Bricolage Grotesque", Figtree, sans-serif; font-weight: 800; font-size: 60px; line-height: 1.04;
@@ -34,31 +35,33 @@
 .pz-deck .pz-hero.small { font-size: 72px; }
 .pz-deck .pz-lead { font-size: 28px; line-height: 1.4; color: var(--text-2); margin: 0 0 28px; max-width: 760px; text-wrap: pretty; }
 .pz-deck .pz-brand { display: inline-flex; align-items: center; gap: 14px; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 34px; color: var(--accent-ink); }
-.pz-deck .pz-logo-dot { width: 18px; height: 18px; border-radius: 6px; background: var(--accent); box-shadow: none; }
+.pz-deck .pz-logo-dot { width: 18px; height: 18px; border-radius: 6px; background: var(--accent); box-shadow: 0 4px 0 var(--accent-shadow); }
 .pz-deck .pz-pills { display: flex; gap: 12px; flex-wrap: wrap; }
 .pz-deck .pz-pills .pill { height: 52px; padding: 0 20px; font-size: 20px; gap: 10px; }
 
 /* Cover and closing */
 .pz-deck .pz-cover { display: grid; grid-template-columns: 1fr 520px; align-items: center; height: 100%; gap: 40px; }
+.pz-deck .pz-cover-art { position: relative; display: grid; place-items: center; }
 .pz-deck .pz-halo { position: absolute; width: 480px; height: 480px; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 68%); animation: pz-pulse 4s ease-in-out infinite; }
 @keyframes pz-pulse { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.08); opacity: 1; } }
+.pz-deck .pz-cover-art .mascot { position: relative; }
 .pz-deck .pz-start { list-style: none; padding: 0; margin: 0 0 36px; display: grid; gap: 14px; }
 .pz-deck .pz-start li { display: flex; align-items: center; gap: 16px; font-size: 28px; font-weight: 600; }
-.pz-deck .pz-cta { min-height: 72px; padding: 0 32px; font-size: 26px; border-radius: var(--r); box-shadow: none; animation: pz-nudge 2.4s ease-in-out 1.6s infinite; }
+.pz-deck .pz-cta { min-height: 72px; padding: 0 32px; font-size: 26px; border-radius: 20px; box-shadow: 0 6px 0 var(--accent-shadow); animation: pz-nudge 2.4s ease-in-out 1.6s infinite; }
 @keyframes pz-nudge { 0%, 88%, 100% { transform: none; } 92% { transform: translateY(-5px); } 96% { transform: translateY(1px); } }
 
 /* Cards */
 .pz-deck .pz-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; }
 .pz-deck .pz-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.pz-deck .pz-card { padding: 32px; border-radius: var(--r); display: grid; gap: 14px; align-content: start; }
+.pz-deck .pz-card { padding: 32px; border-radius: 28px; display: grid; gap: 14px; align-content: start; }
 .pz-deck .pz-card.row { grid-template-columns: auto 1fr; gap: 22px; align-items: start; }
 .pz-deck .pz-card-title { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 32px; line-height: 1.1; }
 .pz-deck .pz-card-text { margin: 0; font-size: 24px; line-height: 1.4; color: var(--text-2); }
 .pz-deck .pz-ico {
-  width: 68px; height: 68px; border-radius: var(--r); display: grid; place-items: center;
+  width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center;
   background: var(--accent-soft); color: var(--accent-ink);
 }
-.pz-deck .pz-ico.small { width: 48px; height: 48px; border-radius: var(--r); flex: none; }
+.pz-deck .pz-ico.small { width: 48px; height: 48px; border-radius: 14px; flex: none; }
 .pz-deck .pz-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; font-size: 21px; line-height: 1.35; }
 .pz-deck .pz-checks li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
 .pz-deck .pz-checks .icon { color: var(--accent-ink); margin-top: 2px; }
@@ -75,7 +78,7 @@
 
 /* Practice demo */
 .pz-deck .pz-device { display: grid; gap: 14px; }
-.pz-deck .pz-q { padding: 28px; border-radius: var(--r); }
+.pz-deck .pz-q { padding: 28px; border-radius: 26px; }
 .pz-deck .pz-q .stem { font-size: 26px; margin: 0; }
 .pz-deck .pz-q .card-label { font-size: 15px; }
 .pz-deck .pz-options { gap: 12px; }
@@ -101,7 +104,7 @@
 .pz-deck .pz-streak .day { height: 46px; font-size: 16px; }
 
 /* Assignment builder */
-.pz-deck .pz-builder { display: grid; gap: 20px; padding: 30px; border-radius: var(--r); }
+.pz-deck .pz-builder { display: grid; gap: 20px; padding: 30px; border-radius: 28px; }
 .pz-deck .pz-builder .chip { min-height: 50px; font-size: 18px; padding: 0 18px; transition: background 0.2s, border-color 0.2s; }
 .pz-deck .pz-toggles { display: grid; gap: 14px; }
 .pz-deck .pz-toggle { display: flex; justify-content: space-between; align-items: center; font-size: 20px; font-weight: 600; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -116,20 +119,20 @@
 .pz-deck .pz-builder .primary { font-size: 20px; min-height: 58px; }
 
 /* Live */
-.pz-deck .pz-live { display: grid; gap: 18px; padding: 30px; border-radius: var(--r); min-height: 520px; align-content: start; }
+.pz-deck .pz-live { display: grid; gap: 18px; padding: 30px; border-radius: 28px; min-height: 520px; align-content: start; }
 .pz-deck .pz-live .label { font-size: 15px; }
 .pz-deck .pz-code { display: flex; gap: 8px; }
 .pz-deck .pz-code span {
-  width: 74px; height: 92px; border-radius: var(--r); display: grid; place-items: center; background: var(--surface-2);
-  font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 54px; box-shadow: none;
+  width: 74px; height: 92px; border-radius: 18px; display: grid; place-items: center; background: var(--surface-2);
+  font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 54px; box-shadow: 0 4px 0 var(--line);
 }
 .pz-deck .pz-code span.gap { width: 18px; background: none; box-shadow: none; }
 .pz-deck .pz-players { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; }
-.pz-deck .pz-player { padding: 8px 14px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 17px; animation: pop-in 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
+.pz-deck .pz-player { padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: 17px; animation: pop-in 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
 .pz-deck .pz-dist { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; grid-template-rows: 250px auto; align-items: stretch; animation: fade-in 0.3s; }
 .pz-deck .pz-bar { position: relative; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; }
 .pz-deck .pz-bar-track { flex: 1; width: 100%; display: flex; align-items: flex-end; }
-.pz-deck .pz-bar-fill { display: block; width: 100%; border-radius: var(--r) var(--r) 6px 6px; background: var(--text-2); opacity: 0.55; transform-origin: bottom; animation: pz-grow-y 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.pz-deck .pz-bar-fill { display: block; width: 100%; border-radius: 14px 14px 6px 6px; background: var(--text-2); opacity: 0.55; transform-origin: bottom; animation: pz-grow-y 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .pz-deck .pz-bar.ok .pz-bar-fill { background: var(--ok); opacity: 1; }
 .pz-deck .pz-bar strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 24px; order: -1; }
 .pz-deck .pz-bar.ok .letter-tile { background: var(--ok); color: #0D110F; }
@@ -147,13 +150,13 @@
 .pz-deck .pz-step.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
 .pz-deck .pz-step.on .pz-step-ico { color: var(--accent-ink); }
 .pz-deck .pz-step-n {
-  width: 44px; height: 44px; border-radius: var(--r); display: grid; place-items: center; flex: none;
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none;
   background: var(--surface-2); font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 22px;
 }
 .pz-deck .pz-step.on .pz-step-n, .pz-deck .pz-start .pz-step-n { background: var(--accent); color: var(--on-accent); animation: pop 0.3s ease-out; }
 .pz-deck .pz-sheet {
-  position: relative; background: var(--paper); color: var(--paper-ink); border-radius: var(--r-s); padding: 40px 44px;
-  display: grid; gap: 10px; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35); overflow: hidden;
+  position: relative; background: var(--paper); color: var(--paper-ink); border-radius: 10px; padding: 40px 44px;
+  display: grid; gap: 10px; transform: rotate(1.5deg); box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35); overflow: hidden;
 }
 .pz-deck .pz-sheet .mk { position: absolute; width: 22px; height: 22px; background: #111; }
 .pz-deck .pz-sheet .tl { top: 12px; left: 12px; } .pz-sheet .tr { top: 12px; right: 12px; }
@@ -166,7 +169,7 @@
 .pz-deck .bub.fill { background: #1b1b19; color: #fff; border-color: #1b1b19; }
 .pz-deck .pz-scan { position: absolute; left: 0; right: 0; height: 80px; top: -80px; background: linear-gradient(transparent, rgba(200, 240, 74, 0.55), transparent); animation: pz-scan 0.9s ease-in-out; }
 @keyframes pz-scan { to { top: 100%; } }
-.pz-deck .pz-sheet-ok { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-radius: 6px; background: var(--ok); color: #0D110F; font-weight: 800; font-size: 20px; white-space: nowrap; animation: pop-in 0.4s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
+.pz-deck .pz-sheet-ok { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 12px 20px; border-radius: 999px; background: var(--ok); color: #0D110F; font-weight: 800; font-size: 20px; white-space: nowrap; animation: pop-in 0.4s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
 
 /* Dashboard */
 .pz-deck .pz-dash { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-rows: auto 1fr; gap: 20px; }
@@ -199,16 +202,16 @@
 .pz-deck .pz-reinforce .caption { font-size: 17px; }
 
 /* Families: a phone */
-.pz-deck .pz-phone { justify-self: center; position: relative; width: 380px; padding: 14px; border-radius: var(--r); background: #050706; border: 1px solid var(--line); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4); }
-.pz-deck .pz-phone-screen { border-radius: var(--r); background: var(--bg); padding: 30px 20px; display: grid; gap: 12px; min-height: 620px; align-content: start; }
+.pz-deck .pz-phone { justify-self: center; position: relative; width: 380px; padding: 14px; border-radius: 48px; background: #050706; border: 2px solid var(--line); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4); }
+.pz-deck .pz-phone-screen { border-radius: 36px; background: var(--bg); padding: 30px 20px; display: grid; gap: 12px; min-height: 620px; align-content: start; }
 .pz-deck .pz-phone-title { font-family: "Bricolage Grotesque", sans-serif; font-size: 28px; font-weight: 800; }
 .pz-deck .pz-phone-card { padding: 16px; }
 .pz-deck .pz-phone-card .area-row { margin-bottom: 8px; }
-.pz-deck .pz-wa { position: absolute; right: -150px; bottom: 90px; display: inline-flex; align-items: center; gap: 10px; padding: 16px 22px; border-radius: var(--r); background: #25D366; color: #06240F; font-weight: 800; font-size: 20px; box-shadow: none; }
+.pz-deck .pz-wa { position: absolute; right: -150px; bottom: 90px; display: inline-flex; align-items: center; gap: 10px; padding: 16px 22px; border-radius: 18px; background: #25D366; color: #06240F; font-weight: 800; font-size: 20px; box-shadow: 0 5px 0 #179b49; }
 
 /* Model */
 .pz-deck .pz-model { display: grid; grid-template-columns: 1fr 1.4fr; gap: 28px; align-items: start; }
-.pz-deck .pz-free, .pz-deck .pz-paid { padding: 36px; border-radius: var(--r); display: grid; gap: 14px; }
+.pz-deck .pz-free, .pz-deck .pz-paid { padding: 36px; border-radius: 28px; display: grid; gap: 14px; }
 .pz-deck .pz-paid { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .pz-deck .pz-paid .pz-checks { font-size: 23px; }
 
@@ -218,10 +221,10 @@
 .pz-deck .pz-foot { position: absolute; left: 96px; right: 96px; bottom: 24px; display: flex; align-items: center; gap: 16px; color: var(--text-2); font-size: 17px; font-weight: 600; }
 .pz-deck .pz-foot-brand { display: inline-flex; align-items: center; gap: 10px; margin-right: auto; }
 .pz-deck .pz-foot-n { font-variant-numeric: tabular-nums; }
-.pz-deck .pz-sample { padding: 4px 12px; border-radius: 6px; border: 1px dashed var(--line); font-size: 14px; }
+.pz-deck .pz-sample { padding: 4px 12px; border-radius: 999px; border: 1px dashed var(--line); font-size: 14px; }
 .pz-deck .pz-controls {
   position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 10;
-  display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px;
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
   background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--line);
   transition: opacity 0.4s, transform 0.4s;
 }
@@ -242,23 +245,23 @@
 /* Feature rows drawn like the app's answer options */
 .pz-deck .pz-feats { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
 .pz-deck .pz-feat { min-height: 76px; padding: 14px 20px; grid-template-columns: 48px minmax(0, 1fr); column-gap: 18px; cursor: default; }
-.pz-deck .pz-feat .letter-tile { grid-row: auto; align-self: center; width: 48px; height: 48px; border-radius: var(--r); background: var(--accent-soft); color: var(--accent-ink); }
+.pz-deck .pz-feat .letter-tile { grid-row: auto; align-self: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); }
 .pz-deck .pz-feat-body { display: grid; gap: 2px; min-width: 0; }
 .pz-deck .pz-feat-body strong { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 26px; line-height: 1.15; }
 .pz-deck .pz-feat-body span { font-size: 19px; color: var(--text-2); }
 .pz-deck .pz-feats.compact { gap: 10px; }
 .pz-deck .pz-feats.compact .pz-feat { min-height: 60px; padding: 10px 16px; grid-template-columns: 40px minmax(0, 1fr); }
-.pz-deck .pz-feats.compact .letter-tile { width: 40px; height: 40px; border-radius: var(--r); }
+.pz-deck .pz-feats.compact .letter-tile { width: 40px; height: 40px; border-radius: 12px; }
 .pz-deck .pz-feats.compact .pz-feat-body strong { font-family: Figtree, sans-serif; font-weight: 700; font-size: 21px; }
 .pz-deck .pz-split-text .pz-feats + .pz-tip { margin-top: 24px; }
 
 /* Cóndi tip */
 .pz-deck .pz-tip { display: flex; align-items: center; gap: 16px; }
 .pz-deck .pz-bubble {
-  position: relative; margin: 0; padding: 14px 20px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line);
+  position: relative; margin: 0; padding: 14px 20px; border-radius: 18px; background: var(--surface); border: 2px solid var(--line);
   font-size: 20px; font-weight: 600; line-height: 1.35;
 }
-.pz-deck .pz-bubble::before { content: ""; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; background: var(--surface); border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: translateY(-50%) rotate(45deg); }
+.pz-deck .pz-bubble::before { content: ""; position: absolute; left: -9px; top: 50%; width: 14px; height: 14px; background: var(--surface); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); transform: translateY(-50%) rotate(45deg); }
 
 .pz-deck .pz-bob { animation: bob 3.2s ease-in-out infinite; position: relative; }
 .pz-deck .pz-pop-fast { animation: pop-in 0.4s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
@@ -268,14 +271,14 @@
 .pz-deck .pz-vs-head, .pz-deck .pz-vs-row { display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center; gap: 18px; }
 .pz-deck .pz-vs-head .label:last-child { grid-column: 3; }
 .pz-deck .pz-vs-head .label { font-size: 16px; }
-.pz-deck .pz-verdict { min-height: 96px; align-items: center; border-radius: var(--r); padding: 18px 22px; }
+.pz-deck .pz-verdict { min-height: 96px; align-items: center; border-radius: 20px; padding: 18px 22px; }
 .pz-deck .pz-verdict strong { font-size: 25px; line-height: 1.2; }
 .pz-deck .pz-verdict.bad strong { color: var(--text); }
 .pz-deck .pz-verdict.ok strong { color: var(--text); }
 .pz-deck .pz-verdict .verdict-ico { width: 46px; height: 46px; }
 .pz-deck .pz-verdict.bad .verdict-ico { color: var(--bad); }
 .pz-deck .pz-verdict.ok .verdict-ico { color: var(--ok); }
-.pz-deck .pz-ghost { border: 1px dashed var(--line); border-radius: var(--r); }
+.pz-deck .pz-ghost { border: 2px dashed var(--line); border-radius: 20px; }
 .pz-deck .pz-vs-arrow { color: var(--line); justify-self: center; transition: color 0.3s, transform 0.3s; }
 .pz-deck .pz-vs-arrow.on { color: var(--accent-ink); transform: translateX(4px); }
 
@@ -283,7 +286,7 @@
 .pz-deck .pz-roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; align-items: start; }
 .pz-deck .pz-role { display: grid; gap: 14px; }
 .pz-deck .pz-role-head { display: flex; align-items: center; gap: 12px; }
-.pz-deck .pz-role-head .letter-tile { width: 48px; height: 48px; border-radius: var(--r); background: var(--accent); color: var(--on-accent); }
+.pz-deck .pz-role-head .letter-tile { width: 48px; height: 48px; border-radius: 14px; background: var(--accent); color: var(--on-accent); }
 .pz-deck .pz-role-head strong { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 32px; }
 .pz-deck .pz-mini { padding: 20px; display: grid; gap: 10px; min-height: 236px; align-content: start; }
 .pz-deck .pz-mini .display { font-size: 38px; display: flex; align-items: center; gap: 8px; margin: 6px 0; }
@@ -297,7 +300,7 @@
 .pz-deck .pz-asg .caption { font-size: 15px; }
 .pz-deck .pz-asg .assign-tile { width: 8px; height: 56px; border-radius: 999px; }
 .pz-deck .pz-asg-n { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 22px; }
-.pz-deck .pz-alert-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: var(--r); font-weight: 700; font-size: 19px; color: var(--flame); background: color-mix(in srgb, var(--flame) 14%, transparent); border: 2px solid color-mix(in srgb, var(--flame) 40%, transparent); }
+.pz-deck .pz-alert-pill { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; border-radius: 16px; font-weight: 700; font-size: 19px; color: var(--flame); background: color-mix(in srgb, var(--flame) 14%, transparent); border: 2px solid color-mix(in srgb, var(--flame) 40%, transparent); }
 
 /* Accounts */
 .pz-deck .pz-login { display: grid; gap: 12px; justify-items: start; padding: 28px; }
@@ -309,7 +312,7 @@
 .pz-deck .pz-roster { display: grid; gap: 12px; padding: 22px 24px; min-height: 170px; align-content: start; }
 .pz-deck .pz-roster .badge { font-size: 15px; }
 .pz-deck .pz-roster-list { display: flex; flex-wrap: wrap; gap: 10px; }
-.pz-deck .pz-person { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 6px; background: var(--surface-2); font-weight: 600; font-size: 17px; animation: pop-in 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
+.pz-deck .pz-person { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--surface-2); font-weight: 600; font-size: 17px; animation: pop-in 0.35s cubic-bezier(0.3, 0.7, 0.4, 1.5); }
 .pz-deck .pz-person .avatar { width: 32px; height: 32px; font-size: 15px; }
 
 /* Model */
@@ -317,10 +320,3 @@
 .pz-deck .pz-free .stem { font-size: 24px; margin: 0; }
 .pz-deck .pz-free .source { font-size: 15px; }
 .pz-deck .pz-cover-text .pz-feats { margin-bottom: 32px; }
-
-/* Cover: one lime panel with the three numbers that matter to a school. */
-.pz-deck .pz-cover-facts { margin: 0; padding: 20px 44px; border-radius: 20px; background: #C8F04A; color: #0D110F; }
-.pz-deck .pz-cover-facts > div { padding: 26px 0; }
-.pz-deck .pz-cover-facts > div + div { border-top: 1px solid rgba(13, 17, 15, 0.22); }
-.pz-deck .pz-cover-facts dt { font: 700 76px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.04em; }
-.pz-deck .pz-cover-facts dd { margin: 8px 0 0; font-size: 22px; line-height: 1.35; font-weight: 500; }

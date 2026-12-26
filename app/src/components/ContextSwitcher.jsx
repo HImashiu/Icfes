@@ -51,7 +51,7 @@ export default function ContextSwitcher({ contexts, value, onChange }) {
           <div className="ctx-scrim" aria-hidden="true" />
           <div className="ctx-panel cx-ctx" ref={panel} role="listbox" aria-label="Materia y curso" style={at ? { position: "fixed", top: at.top, left: at.left } : undefined}>
             <span className="ctx-grab" aria-hidden="true" />
-            <strong className="ctx-title">¿Qué quieres ver?</strong>
+            <strong className="ctx-title">¿Qué quieres <em>ver?</em></strong>
             {byCourse && (
               <div className="cg-seg ctx-mode" role="tablist" aria-label="Organizar por">
                 <button type="button" role="tab" aria-selected={mode === "materia"} className={mode === "materia" ? "on" : ""} onClick={() => setMode("materia")}>Por materia</button>

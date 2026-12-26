@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import { formatClock, questionsFor, timedSeconds } from "../lib/exam.js";
 import { areaColor, fmtInt } from "../lib/brand.js";
 import { WEAKEST_AREA } from "../data/mock.js";
@@ -55,8 +56,9 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
   const code = bookletCode(slug);
   const session = sessionOf(slug);
   const book = books.find((b) => b.code === code);
-  const mine = Object.fromEntries(ins.areas.map((a) => [a.name, a]));
+  const mine = Object.fromEntries(ins.areas.filter((a) => a.enough).map((a) => [a.name, a]));
   const lastHere = ins.recent.find((h) => h.snapshot?.slug === slug && (h.snapshot?.scope ?? "all") === scope);
+  const parts = scope === "all" ? exam.sections : exam.sections.filter((x) => x.name === scope);
   const hint = `${mode === "timed" ? `Tiempo: ${formatClock(timedSeconds(scoped) * (scoped.length ? runSize / scoped.length : 1))} · ` : ""}+10 XP por acierto · +20 en ${WEAKEST_AREA}`;
 
   return (
@@ -65,13 +67,14 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
           <Icon name="left" />
         </button>
-        <h1>{full ? "Tu simulacro" : "¿Qué practicas hoy?"}</h1>
+        <h1>{full ? "Simulacro" : "Practicar"}</h1>
       </header>
 
       <div className="su-grid">
       <div className="su-col">
       {spent && (
         <div className="card su-spent">
+          <Mascot size={64} pose="happy" />
           <div>
             <strong>{quota ? `¡Hiciste tus ${fmtInt(quota.limit)} preguntas de hoy!` : "¡Hiciste tus preguntas de hoy!"}</strong>
             <span className="caption">Mañana tienes otras nuevas. Mientras tanto, esto no gasta tu cupo:</span>
@@ -82,20 +85,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
             {onInvite && <button type="button" className="secondary" onClick={onInvite}>Invitar amigos y ganar más</button>}
           </div>
         </div>
-      )}
-
-      <div className="pick" role="radiogroup" aria-label="Qué practicar">
-        {[{ name: "all", title: wholeName, n: exam.questions.length }, ...exam.sections.map((x) => ({ name: x.name, title: x.name, n: x.questions.length, color: areaColor(x.name), pct: mine[x.name]?.enough ? mine[x.name].pct : null }))].map((o) => (
-          <button key={o.name} type="button" role="radio" aria-checked={scope === o.name} className={scope === o.name ? "pick-row on" : "pick-row"} onClick={() => setScope(o.name)}>
-            <span className="pick-dot" aria-hidden="true" />
-            <strong>{o.color && <i className="key" style={{ background: o.color }} aria-hidden="true" />}{o.title}</strong>
-            {o.pct != null && <span className="caption">{o.pct} % de aciertos</span>}
-            <span className="pick-n">{fmtInt(o.n)} preguntas</span>
-          </button>
-        ))}
-      </div>
-      {!exam.sections.some((s) => s.name === "Inglés") && (
-        <p className="footnote">La sesión 1 no incluye Inglés.</p>
       )}
 
       <div className="mode-cards" role="radiogroup" aria-label="Modo">
@@ -110,6 +99,30 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
           <span className="caption">Resultados al entregar{timedMinutes > 0 ? ` · ${formatDuration(timedMinutes)}` : ""}</span>
         </button>
       </div>
+
+      <span className="label su-what">Qué practicar</span>
+      <div className="chips scope-chips" role="radiogroup" aria-label="Qué practicar">
+        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "chip on" : "chip"} onClick={() => setScope("all")}>
+          {wholeName} <span className="muted">{fmtInt(exam.questions.length)}</span>
+        </button>
+        {exam.sections.map((s) => (
+          <button
+            key={s.name}
+            type="button"
+            role="radio"
+            aria-checked={scope === s.name}
+            className={scope === s.name ? "chip on" : "chip"}
+            onClick={() => setScope(s.name)}
+          >
+            <span className="dot" style={{ background: areaColor(s.name) }} />
+            {s.name} <span className="muted">{fmtInt(s.questions.length)}</span>
+            {mine[s.name] && <span className="su-mine">{mine[s.name].pct} %</span>}
+          </button>
+        ))}
+      </div>
+      {!exam.sections.some((s) => s.name === "Inglés") && (
+        <p className="footnote">La sesión 1 no incluye Inglés.</p>
+      )}
 
       {scope === "all" && shown.length > 1 && (
         <details className="card order-card">
@@ -131,6 +144,7 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
 
       {pendingKeys.length > 0 && onRepechaje && !spent && (
         <div className="card repechaje-card">
+          <Mascot size={48} />
           <div>
             <strong>Repechaje</strong>
             <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta que fallaste" : "preguntas que fallaste"} te esperan para una segunda oportunidad.</span>
@@ -175,12 +189,25 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
             <span><b>{formatDuration(minutes)}</b><span className="caption">{mode === "timed" ? "con tiempo" : "a ritmo de examen"}</span></span>
             <span><b>{mode === "timed" ? "Al final" : "Inmediata"}</b><span className="caption">corrección</span></span>
           </div>}
+          <div className="su-parts">
+            {parts.map((x) => {
+              const m = mine[x.name];
+              return (
+                <div key={x.name} className="su-part">
+                  <span><span className="dot" style={{ background: areaColor(x.name) }} /> {x.name}</span>
+                  <span className="td-track"><span style={{ width: `${m?.pct ?? 0}%`, background: areaColor(x.name) }} /></span>
+                  <span className="caption">{m ? `${m.pct} % tuyo` : "faltan datos"}</span>
+                </div>
+              );
+            })}
+          </div>
           {!full && !spent && quota && <span className="caption">{quota.pass ? "Práctica de hoy: tienes el Pase total, sin límite de preguntas." : <>Práctica de hoy: quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</>}{onInvite && !quota.pass && <> <button type="button" className="link" onClick={onInvite}>Consigue más invitando amigos</button></>}</span>}
           {trimmed && runSize > 0 && <span className="caption">Salen al azar: {fmtInt(runSize)} de {fmtInt(scoped.length)} preguntas.</span>}
           {lastHere && <span className="caption">La última vez aquí: {Math.round(lastHere.percent)} % · {new Date(lastHere.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</span>}
           {pendingKeys.length > 0 && <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta fallada espera" : "preguntas falladas esperan"} repechaje.</span>}
         </div>
         <div className="tip card">
+          <Mascot size={56} pose={ins.weakest && scope === ins.weakest.name ? "happy" : "normal"} />
           <p>{ins.weakest && scope !== ins.weakest.name ? `Tu área con menos aciertos es ${ins.weakest.name} (${ins.weakest.pct} %). Un rato ahí sube tu puntaje rápido.` : "Practica unos minutos cada día para mantener tu racha."}</p>
         </div>
         {ins.weakest && scope !== ins.weakest.name && exam.sections.some((x) => x.name === ins.weakest.name) && (

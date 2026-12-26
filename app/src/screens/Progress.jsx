@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import History from "./History.jsx";
 import { ErrorNotebook, StudyPlan } from "./StudyTools.jsx";
 import { fmtInt } from "../lib/brand.js";
 import { loadHistory } from "../lib/local.js";
-import { achievements } from "../lib/achievements.js";
+import Album from "./Album.jsx";
 import { scoreSummary } from "../lib/simulacro.js";
 import { loadGoal } from "../lib/goal.js";
-import { AreaBars } from "../components/Measures.jsx";
 import ScoreCard from "../components/ScoreCard.jsx";
 import { MIN_AREA_ANSWERS, practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
 import { areaShort, contextColor } from "../lib/teaching.js";
@@ -16,9 +16,9 @@ const ago = (t) => {
   const d = Math.floor((Date.now() - t) / 864e5);
   return d <= 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`;
 };
-const TABS = [{ id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan" }, { id: "errores", label: "Errores" }, { id: "logros", label: "Logros" }, { id: "historial", label: "Historial" }];
+const TABS = [{ id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan" }, { id: "errores", label: "Errores" }, { id: "logros", label: "Álbum" }, { id: "historial", label: "Historial" }];
 
-// Progreso: the student's own analysis (by area, over time, pace), their logros and every finished attempt.
+// Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
 // Always against the student's own past, never against classmates.
 export default function Progress({ tab = "resumen", onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal }) {
   const history = useMemo(() => loadHistory(), []);
@@ -28,7 +28,6 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
     const subjects = studentSubjects({ classes, assignments: assigned.assignments, attempts: assigned.attempts });
     return studentTasks({ subjects, assignments: assigned.assignments, attempts: assigned.attempts });
   }, [assigned, classes]);
-  const badges = useMemo(() => achievements({ history, tasks }), [history, tasks]);
   const score = useMemo(() => scoreSummary(history), [history]);
   const goal = useMemo(() => loadGoal(), []);
 
@@ -42,13 +41,12 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
           </button>
         ))}
       </div>
-      {tab === "logros" && <Badges badges={badges} />}
+      {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
       {tab === "historial" && <History embedded onNew={onNew} onOpen={onOpen} />}
       {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} />}
       {tab === "plan" && <StudyPlan onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
       {tab === "resumen" && (
         <>
-          {ins.sessions > 0 && <AreaBars areas={ins.areas} onPick={onPracticeArea} />}
           <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} />
           {score.trend.length > 1 && <ScoreTrend summary={score} target={goal.target} />}
           <Summary ins={ins} history={history} onPracticeArea={onPracticeArea} onNew={onNew} />
@@ -62,6 +60,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
   if (ins.sessions === 0) {
     return (
       <div className="card sh-allclear">
+        <Mascot size={72} pose="thinking" />
         <div><strong>Tu análisis aparece con tu primer simulacro</strong><span className="caption">Verás tus aciertos por área, cómo vas cambiando y en qué te demoras más.</span></div>
         <button type="button" className="primary" onClick={onNew}>Practicar</button>
       </div>
@@ -97,9 +96,8 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
           <div className="pg-legend">{ins.areas.map((a) => <span key={a.name}><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>)}</div>
         </div>
 
-        <details className="card sp-card co-detail">
-          <summary><span className="label">El detalle por área</span></summary>
-          <div className="section-head"><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
+        <div className="card sp-card">
+          <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
           <div className="sp-table" role="table" aria-label="Análisis por área">
             <div className="sp-row head" role="row"><span role="columnheader">Área</span><span role="columnheader">Aciertos</span><span role="columnheader">Cambio</span><span role="columnheader">Últimos</span><span role="columnheader">Practicaste</span></div>
             {[...ins.areas].reverse().map((a) => (
@@ -114,7 +112,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
               </button>
             ))}
           </div>
-        </details>
+        </div>
       </div>
       <div className="sh-col">
         {ins.weakest && (
@@ -142,28 +140,6 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function Badges({ badges }) {
-  const got = badges.filter((b) => b.got);
-  return (
-    <>
-      <div className="card pg-badge-head">
-        <div><strong>{got.length} de {badges.length} logros</strong><span className="caption">Cada logro se gana practicando y entregando a tiempo. Solo cuentas tú: nadie compite contra nadie.</span></div>
-      </div>
-      <div className="pg-badges">
-        {badges.map((b) => (
-          <div key={b.id} className={b.got ? "card pg-badge got" : "card pg-badge"}>
-            <span className="pg-medal" aria-hidden="true"><Icon name={b.icon} size={26} /></span>
-            <strong>{b.title}</strong>
-            <span className="caption">{b.desc}</span>
-            {!b.got && <span className="pg-badge-prog"><span className="progress thin"><span style={{ width: `${(b.have / b.need) * 100}%` }} /></span><span className="caption">{fmtInt(b.have)}/{fmtInt(b.need)}</span></span>}
-            {b.got && <span className="pg-badge-done"><Icon name="check" size={14} strokeWidth={3} /> Logrado</span>}
-          </div>
-        ))}
-      </div>
-    </>
   );
 }
 

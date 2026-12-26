@@ -1,4 +1,5 @@
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import { loadHistory } from "../lib/local.js";
 import { areaColor, fmtInt, fmtPct } from "../lib/brand.js";
 
@@ -23,6 +24,7 @@ export default function History({ onBack, onNew, onOpen, embedded = false }) {
       )}
       {rows.length === 0 ? (
         <div className="card empty-state">
+          <Mascot size={72} />
           <p>Aún no tienes simulacros. Empieza uno y aquí verás tu progreso.</p>
           <button type="button" className="primary" onClick={onNew}>Nuevo simulacro</button>
         </div>

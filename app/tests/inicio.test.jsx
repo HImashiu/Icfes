@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { AreaBars, ScoreRail } from "../src/components/Measures.jsx";
+import { ScoreRail } from "../src/components/Measures.jsx";
+import Album, { NewLaminas } from "../src/screens/Album.jsx";
 import Home from "../src/screens/Home.jsx";
+import { ALBUM_AREAS, albumOf, loadStuck, newLaminas } from "../src/lib/album.js";
+import { loadGoal, readQuickGoal, saveGoal } from "../src/lib/goal.js";
+import { clearQuickStart } from "../src/lib/quickStart.js";
 import { studentTour } from "../src/lib/tours.jsx";
 
 beforeEach(() => localStorage.clear());
@@ -25,15 +29,54 @@ describe("the score against the goal", () => {
   });
 });
 
-describe("right answers per area", () => {
-  it("gives a percentage only to areas with enough new questions", () => {
-    const onPick = vi.fn();
-    render(<AreaBars onPick={onPick} areas={[{ name: "Inglés", answered: 50, pct: 62, enough: true, color: "#C79BFF" }, { name: "Matemáticas", answered: 12, pct: 90, enough: false, color: "#FFB547" }]} />);
-    expect(screen.getByText("62 %")).toBeTruthy();
-    expect(screen.queryByText("90 %")).toBeNull();
-    expect(screen.getByText("12 de 40")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Practicar Matemáticas/ }));
-    expect(onPick).toHaveBeenCalledWith("Matemáticas");
+let id = 0;
+const attempt = (area, n, correct = 0) => {
+  const keys = Array.from({ length: n }, () => `q${++id}`);
+  return { id: `a${id}`, title: "Práctica", mode: "practice", at: Date.now() - 36e5, answered: n, total: n, keyed: true, correct, outOf: n, percent: (100 * correct) / n, xp: 10,
+    perArea: [{ name: area, answered: n, correct, total: n }], right: keys.slice(0, correct), missed: keys.slice(correct), snapshot: { slug: "S11-A_1ra", scope: area, mode: "practice", answers: {}, times: {} } };
+};
+
+describe("the album", () => {
+  it("has four láminas per test and one page of milestones, all empty at the start", () => {
+    const a = albumOf();
+    expect(a.pages.map((p) => p.items.length)).toEqual([...ALBUM_AREAS.map(() => 4), 13]);
+    expect(a.got).toEqual([]);
+    expect(a.all.map((x) => x.n)).toEqual(a.all.map((_, i) => i + 1));
+  });
+  it("gives them for answering, right or wrong", () => {
+    const wrong = albumOf({ history: [attempt("Inglés", 40, 0)] });
+    expect(wrong.got.filter((x) => x.area === "Inglés").map((x) => x.need)).toEqual([10, 40]);
+  });
+  it("tells which ones an attempt earned, once", () => {
+    const first = attempt("Matemáticas", 12, 6), second = attempt("Matemáticas", 5, 5);
+    expect(newLaminas([], first).some((x) => x.id === "Matemáticas:10")).toBe(true);
+    expect(newLaminas([first], second).some((x) => x.id === "Matemáticas:10")).toBe(false);
+  });
+  it("sticks the earned ones into their space and remembers them", () => {
+    render(<Album history={[attempt("Inglés", 12, 6)]} tasks={[]} onPracticeArea={() => {}} onNew={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Pegar todas" }));
+    expect(loadStuck()).toContain("Inglés:10");
+  });
+  it("shows nothing after an attempt that earned none", () => {
+    const { container } = render(<NewLaminas items={[]} onAlbum={() => {}} />);
+    expect(container.textContent).toBe("");
+  });
+});
+
+describe("the goal chosen on the landing", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+  it("becomes the student's goal and leaves the address", () => {
+    window.history.replaceState(null, "", "/?empezar=1&meta=365");
+    expect(readQuickGoal()).toBe(365);
+    expect(loadGoal().target).toBe(365);
+    clearQuickStart();
+    expect(window.location.search).toBe("");
+  });
+  it.each(["0", "99", "501", "9999", "abc", "-300", "3e2", ""])("ignores %s", (v) => {
+    saveGoal({ ...loadGoal(), target: 350 });
+    window.history.replaceState(null, "", `/?meta=${v}`);
+    expect(readQuickGoal()).toBeNull();
+    expect(loadGoal().target).toBe(350);
   });
 });
 
@@ -41,10 +84,10 @@ describe("Inicio", () => {
   it("puts the first practice first for someone new, then the simulacro", () => {
     const onFirstPractice = vi.fn(), onStartSession = vi.fn();
     home({ signedOut: true, onFirstPractice, onStartSession });
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Prepara tu Saber 11");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/^Hola/);
     fireEvent.click(screen.getByRole("button", { name: /^Empezar/ }));
     expect(onFirstPractice).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Haz la Sesión 1 de S11-A/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Hacer la Sesión 1 de S11-A/ }));
     expect(onStartSession).toHaveBeenCalledWith("S11-A_1ra");
   });
   it("continues what was left open before anything else", () => {

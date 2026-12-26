@@ -16,5 +16,7 @@ import "./screens/presentation.css";
 import "./screens/founder.css";
 import "./screens/growth/growth.css";
 import "./screens/friends.css";
+import "../site/lamina.css"; // shared with the landing
+import "./screens/album.css";
 import "./styles.css";
 import "./cx.css";

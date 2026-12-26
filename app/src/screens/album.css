@@ -1,0 +1,96 @@
+/* El álbum (lib/album.js): láminas (site/lamina.css) stuck on squared paper, one page per test. */
+.alb { display: grid; gap: 22px; }
+.alb-head { display: flex; justify-content: space-between; align-items: end; gap: 18px; flex-wrap: wrap; }
+.alb-head h2 { font-size: clamp(40px, 7vw, 76px); margin: 0; }
+.alb-head p { margin: 8px 0 0; color: var(--text-2); max-width: 46ch; }
+.alb-count { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 10px; border-radius: 16px; background: var(--accent); color: #0D110F; font-weight: 800; line-height: 1.1; transform: rotate(3deg); box-shadow: 0 0 0 4px #F6F3EA, 0 5px 0 4px rgba(0, 0, 0, 0.22); }
+.alb-count b { font: 800 50px/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+
+/* What waits to be stuck in, on the owl's green. */
+.alb-tray { display: grid; gap: 4px; padding: 20px 22px 6px; border-radius: 28px; background: #306B33; color: #F2F5EF; }
+.alb-tray-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.alb-tray h3 { margin: 0; font: 800 clamp(20px, 2.6vw, 30px)/1 "Bricolage Grotesque", sans-serif; text-transform: uppercase; letter-spacing: -0.01em; }
+.alb-fan { display: flex; gap: 20px; overflow-x: auto; padding: 22px 8px 26px; scrollbar-width: thin; }
+.alb-w { all: unset; box-sizing: border-box; flex: 0 0 104px; cursor: pointer; transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.alb-w:hover { translate: 0 -8px; }
+.alb-w:focus-visible .lam, .alb-on:focus-visible .lam { outline: 3px solid var(--focus, #8AB4FF); outline-offset: 7px; }
+
+/* The pages: squared paper, holes on the side and the test's name on a coloured tab. */
+.alb-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 22px; padding-top: 22px; }
+.alb-page { position: relative; padding: 38px 22px 24px 44px; border-radius: 6px 24px 24px 6px; background-color: #F6F3EA; color: #0D110F;
+  background-image: radial-gradient(circle at 20px 50%, rgba(13, 17, 15, 0.5) 5.5px, transparent 6px), linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.08) 1px, transparent 1px);
+  background-size: 100% 44px, 22px 22px, 22px 22px; background-repeat: repeat-y, repeat, repeat; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22); }
+.alb-page.wide { grid-column: 1 / -1; }
+.alb-page.wide ul { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); }
+.alb-tab { position: absolute; left: 36px; top: -20px; margin: 0; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 9px; border-radius: 12px; background: var(--c); color: #0D110F; font: 800 20px/1 "Bricolage Grotesque", sans-serif; text-transform: uppercase; transform: rotate(-2deg); box-shadow: 0 0 0 4px #F6F3EA, 0 4px 0 4px rgba(0, 0, 0, 0.18); }
+.alb-tab span { font: 800 14px/1 Figtree, sans-serif; font-variant-numeric: tabular-nums; }
+.alb-page ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 18px; }
+.alb-page li { min-width: 0; }
+
+.alb-slot { all: unset; box-sizing: border-box; width: 100%; aspect-ratio: 3 / 4; display: grid; align-content: center; justify-items: center; gap: 3px; padding: 8px 6px 14px; position: relative; overflow: hidden; border: 2.5px dashed #A9A28C; border-radius: 12px; text-align: center; color: #4C5650; }
+.alb-slot b { font: 800 34px/1 "Bricolage Grotesque", sans-serif; color: #857E69; letter-spacing: -0.04em; }
+.alb-slot span { font-weight: 800; font-size: 13px; line-height: 1.1; }
+.alb-slot small { font-weight: 700; font-size: 12px; }
+.alb-slot i { position: absolute; left: 0; bottom: 0; height: 7px; width: calc(var(--p) * 100%); background: var(--c); }
+button.alb-slot { cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+button.alb-slot:hover { background: #fff; border-color: #0D110F; color: #0D110F; }
+button.alb-slot:focus-visible { outline: 3px solid #2F5FD0; outline-offset: 3px; }
+.alb-slot.ready { border-color: #0D110F; background: var(--c); color: #0D110F; }
+.alb-slot.ready b { color: #0D110F; }
+
+/* The space beside the last test: the owl and the closest lámina. */
+.alb-next { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 22px; align-items: center; align-content: center; padding: 22px 26px; border-radius: 24px; background: #306B33; color: #F2F5EF; }
+.alb-next h3 { margin: 0; font-size: clamp(26px, 2.6vw, 36px); }
+.alb-next h3 .cx-script { color: var(--accent); }
+.alb-next p { margin: 4px 0 12px; color: #DDEBD5; font-weight: 600; }
+
+/* A stuck lámina turns over to its back. */
+.alb-on { all: unset; box-sizing: border-box; display: grid; width: 100%; cursor: pointer; perspective: 700px; transform: rotate(var(--t)); }
+.alb-on > * { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1); }
+.alb-on > .lam { transform: rotateY(0deg); }
+.alb-on:hover > .lam { transform: rotateY(-14deg) translateY(-3px); }
+.alb-on:hover .lam-art::before { background-position: 60% 0; }
+.alb-back { display: grid; align-content: center; gap: 6px; padding: 10px; border-radius: 12px; background: #0D110F; color: #F2F5EF; text-align: center; font-size: 13px; line-height: 1.25; transform: rotateY(180deg); box-shadow: 0 0 0 4px #F6F3EA; overflow: hidden; }
+.alb-back b { font: 800 15px/1.05 "Bricolage Grotesque", sans-serif; color: var(--c); }
+.alb-back i { font-style: normal; font-weight: 800; font-size: 12px; color: #C8F04A; }
+.alb-on.turned > .lam { transform: rotateY(-180deg); }
+.alb-on.turned > .alb-back { transform: rotateY(0deg); }
+.alb-on:not(.turned) > .alb-back { visibility: hidden; transition: transform 0.55s cubic-bezier(0.34, 1.3, 0.5, 1), visibility 0s 0.3s; }
+.alb-on.slap { animation: alb-slap 0.5s cubic-bezier(0.3, 0.9, 0.3, 1) var(--d) backwards; }
+@keyframes alb-slap { 0% { transform: translateY(-46px) rotate(calc(var(--t) + 16deg)) scale(1.7); opacity: 0; } 55% { transform: rotate(var(--t)) scale(0.92); opacity: 1; } 78% { transform: rotate(var(--t)) scale(1.05); } 100% { transform: rotate(var(--t)); } }
+
+/* Inicio: a small fan, the count and what comes next. */
+#root .alb-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 20px; align-items: center; width: 100%; padding: 18px 20px; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.alb-card-fan { display: flex; padding: 4px 6px; }
+.alb-card-fan > * { width: 62px; flex: none; }
+.alb-card-fan > * + * { margin-left: -20px; }
+.alb-card-fan .lam { box-shadow: 0 0 0 3px #F6F3EA, 0 3px 0 3px rgba(0, 0, 0, 0.2); }
+.alb-card-fan .alb-slot { border-color: var(--text-2); }
+.alb-card-text { display: grid; gap: 4px; }
+.alb-card-text strong { font: 800 clamp(20px, 2.2vw, 26px)/1 "Bricolage Grotesque", sans-serif; letter-spacing: -0.01em; text-transform: uppercase; }
+.alb-card-text em { font: italic 600 1.08em/0.9 Newsreader, Georgia, serif; text-transform: none; color: var(--accent-ink); }
+
+/* Resultados: what this practice earned. */
+.alb-new { grid-column: 1 / -1; display: flex; align-items: center; gap: 34px; flex-wrap: wrap; padding: 26px 30px; border-radius: 28px; background: #306B33; color: #F2F5EF; }
+.alb-new-fan { display: flex; gap: 16px; }
+.alb-new-fan .lam { width: 108px; }
+.alb-new h2 { font-size: clamp(30px, 4.4vw, 52px); margin: 0; }
+.alb-new h2 .cx-script { color: var(--accent); }
+.alb-new p { margin: 8px 0 16px; color: #DDEBD5; font-weight: 600; }
+.lam.deal { animation: alb-deal 0.7s cubic-bezier(0.34, 1.4, 0.5, 1) backwards; }
+.lam.deal:nth-child(2) { animation-delay: 0.12s; } .lam.deal:nth-child(3) { animation-delay: 0.24s; } .lam.deal:nth-child(4) { animation-delay: 0.36s; }
+@keyframes alb-deal { from { transform: translateY(60px) rotate(30deg) scale(0.6); opacity: 0; } }
+
+@media (max-width: 1000px) { .alb-pages { grid-template-columns: minmax(0, 1fr); } .alb-next { order: -1; margin-bottom: 10px; } }
+@media (max-width: 560px) {
+  .alb-page { padding: 36px 14px 20px 34px; background-image: radial-gradient(circle at 15px 50%, rgba(13, 17, 15, 0.5) 4.5px, transparent 5px), linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.08) 1px, transparent 1px); }
+  .alb-page ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+  .alb-page.wide ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alb-tray { padding: 18px 16px 2px; }
+  #root .alb-card { gap: 14px; padding: 16px 14px; }
+  .alb-card-fan > * { width: 52px; }
+  .alb-new { padding: 22px 18px; gap: 20px; }
+  .alb-new-fan .lam { width: 88px; }
+}
+@media (prefers-reduced-motion: reduce) { .alb-on.slap, .lam.deal { animation: none; } .alb-on > * { transition: none; } .alb-w { transition: none; } }
+@media (forced-colors: active) { .alb-slot, .alb-back { border: 2px solid; } }

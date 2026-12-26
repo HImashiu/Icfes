@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import { demoEnabled } from "../demo/mode.js";
 import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
@@ -62,6 +63,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
       </div>
 
       <div className="card pl-reserve" id="reservar-plus">
+        <Mascot size={84} pose={state === "done" ? "celebrating" : "happy"} />
         {state === "done" ? (
           <div role="status"><h2>¡Reservado!</h2><p>Te escribimos cuando Cóndor Plus esté listo, con tu descuento de lanzamiento. No tienes que pagar nada ahora.</p></div>
         ) : (

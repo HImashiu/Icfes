@@ -32,3 +32,17 @@ export function xpToday(history = [], now = Date.now()) {
   const start = new Date(now); start.setHours(0, 0, 0, 0);
   return history.filter((h) => h.at >= start.getTime()).reduce((a, h) => a + (h.xp ?? 0), 0);
 }
+
+// The landing's slider («¿A cuánto le apuntas?») adds ?meta=350: that score becomes the student's goal.
+export function readQuickGoal() {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = new URLSearchParams(window.location.search).get("meta");
+    const n = /^[0-9]{1,3}$/.test(raw ?? "") ? Number(raw) : 0;
+    if (n < 100 || n > 500) return null;
+    saveGoal({ ...loadGoal(), target: n });
+    return n;
+  } catch {
+    return null;
+  }
+}

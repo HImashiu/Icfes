@@ -350,11 +350,12 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     inicio: { label: "Guía · Inicio", steps: seen([
       { id: "hola", owl: "happy", title: `¡Hola${name ? `, ${name}` : ""}!`, text: "Así se usa Cóndor para prepararte para el Saber 11. Cuando quieras ver cómo funciona algo, abre la Ayuda con el botón «?»: toca una función y te llevamos a ella." },
       BETA_STEP,
-      { id: "hero", target: "s-hero", title: "Lo que sigue", text: "Aquí está lo siguiente que te toca: una tarea, tu primera práctica o el área que más lo necesita. Al lado, tu puntaje y cuánto falta para tu meta." },
-      { id: "meta", target: "s-goal", title: "Meta de hoy y racha", text: "Ganas XP con cada pregunta. La barra muestra cuánto llevas de tu meta diaria y los días seguidos que has practicado." },
+      { id: "hero", target: "s-hero", title: "Lo siguiente que te toca", text: "Tu próxima tarea o la práctica de hoy de tu plan, lista para empezar." },
+      { id: "meta", target: "s-goal", title: "Meta de hoy y racha", text: "Ganas XP con cada pregunta. El anillo muestra cuánto llevas de tu meta diaria y los días seguidos que has practicado." },
       signedIn && { id: "tareas", target: "s-tasks", title: "Tus tareas", text: "Las tareas de tus docentes con su materia, su estado y cuándo cierran. «Empezar» abre la tarea. También ves los anuncios de tus docentes." },
       signedIn && { id: "materias", target: "s-subjects", title: "Mis materias", text: "Cada materia con su docente, tu resultado y lo que tienes pendiente." },
-      { id: "quick", target: "s-quick", title: "También hoy", bullets: ["Hoy en tu plan: la práctica que más te sirve hoy.", "Tus errores: vuelve a las preguntas que fallaste.", "Tu puntaje: el simulacro completo, de 0 a 500."] },
+      { id: "quick", target: "s-quick", title: "Practicar ya", bullets: ["Hoy en tu plan: la práctica que más te sirve hoy.", "Simulacro: con tiempo, como el examen.", "Repechaje: vuelve a las preguntas que fallaste."] },
+      { id: "album", target: "s-album", title: "Tu álbum", text: "Ganas láminas practicando, no se compran. Aquí ves cuántas llevas y qué te falta para la siguiente." },
       { id: "cuenta", target: "s-count", title: "Cuenta regresiva", text: "Pon la fecha de tu Saber 11 en tu perfil y verás cuántos días faltan y cuántas preguntas te conviene hacer." },
       { id: "vivo", target: "s-live", title: "Juego en vivo", text: "Cuando tu docente proyecte un juego, entra aquí con el código o escaneando el QR. Los juegos programados también aparecen en tu inicio." },
       { id: "nav", target: "snav-subjects", title: "Tu menú", bullets: ["Inicio, Materias, Practicar, Progreso y Perfil.", "En el celular está abajo; en el computador, a la izquierda."], final: true },
@@ -403,17 +404,17 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     ] },
     progreso: { label: "Guía · Progreso", steps: [
       { id: "pg", target: "snav-progress", title: "Progreso", bullets: [
-        "Resumen: tus aciertos por área, tu puntaje de 0 a 500 y qué reforzar primero. «Ver el reporte como el del ICFES».",
+        "Resumen: tu resultado y tendencia por área, y qué reforzar primero. «Ver el reporte como el del ICFES».",
         "Plan: lo que te toca practicar cada día hasta el examen.",
         "Errores: las preguntas que fallaste, para practicarlas otra vez.",
-        "Logros: medallas por racha, metas y áreas.",
+        "Álbum: las láminas que ganas practicando; pégalas y toca una para ver cómo la lograste.",
         "Historial: cada simulacro y práctica con su puntaje por área; ábrelo para revisarlo.",
       ], final: true },
     ] },
     perfil: { label: "Guía · Perfil", steps: [
       { id: "pf", target: "snav-profile", title: "Perfil", bullets: [
         "Mi meta: la fecha de tu Saber 11, tu XP diaria y el puntaje al que quieres llegar.",
-        "Mi progreso y análisis por área, y Mis logros.",
+        "Mi progreso y análisis por área, y Mi álbum.",
         "Tema claro u oscuro y sonidos.",
         "Mis reportes de errores: el estado de lo que reportaste.",
         "Cerrar sesión. Si eres docente, aquí escribes tu código para abrir el panel docente.",
@@ -435,7 +436,7 @@ const STUDENT_INDEX = [
   ["progreso", "Progreso", "chart", "progress"], ["perfil", "Perfil", "user", "profile"], ["vivo", "Juego en vivo", "bolt", "liveJoin"],
 ];
 // A function inside a screen that has its own tab: the list opens that tab (Progreso › Errores, Materias › Tareas…).
-const STUDENT_TABS = { "Mis materias": "subjects", Tareas: "tasks", Resumen: "progress", Plan: "plan", Errores: "errors", Logros: "achievements", Historial: "history" };
+const STUDENT_TABS = { "Mis materias": "subjects", Tareas: "tasks", Resumen: "progress", Plan: "plan", Errores: "errors", "Álbum": "achievements", Historial: "history" };
 export const studentTourView = (id) => STUDENT_INDEX.find(([k]) => k === id)?.[3] ?? null;
 export function studentFeatureIndex(ctx) {
   return STUDENT_INDEX.map(([id, title, icon]) => {

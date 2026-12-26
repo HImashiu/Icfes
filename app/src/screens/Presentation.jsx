@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Mascot from "../components/Mascot.jsx";
 import Logo from "../components/Logo.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import Icon from "../components/Icon.jsx";
@@ -65,6 +66,7 @@ function Features({ items, d = 0.15, compact = false }) {
 function Tip({ children, d = 0.5 }) {
   return (
     <Rise className="pz-tip" d={d}>
+      <Mascot size={64} idle />
       <p className="pz-bubble">{children}</p>
     </Rise>
   );
@@ -78,7 +80,7 @@ function Cover() {
       <div className="pz-cover-text">
         <Rise className="pz-brand"><Logo size={56} /><Wordmark height={38} /></Rise>
         <Rise as="h1" className="pz-hero" d={0.08}>
-          Preparación Saber 11 para todo tu colegio
+          Preparación <span className="accent-text">Saber 11</span> para todo tu colegio
         </Rise>
         <Rise as="p" className="pz-lead" d={0.16}>
           Preguntas reales del ICFES, explicaciones con IA y un panel para docentes y coordinación.
@@ -89,11 +91,10 @@ function Cover() {
           <span className="pill"><Icon name="school" size={20} className="accent-ico" /> Coordinación</span>
         </Rise>
       </div>
-      <dl className="pz-cover-facts pz-pop">
-        <div><dt>4.000+</dt><dd>preguntas de cuadernillos del ICFES</dd></div>
-        <div><dt>5</dt><dd>pruebas, con resultados por competencia</dd></div>
-        <div><dt>0 a 500</dt><dd>puntaje estimado en cada simulacro completo</dd></div>
-      </dl>
+      <div className="pz-cover-art pz-pop">
+        <div className="pz-halo" />
+        <Mascot size={460} idle />
+      </div>
     </div>
   );
 }
@@ -304,6 +305,7 @@ function Motivation() {
               {days.map((d, i) => <span key={i} className={`day ${i < 5 ? "done" : i === 5 ? "today" : "future"}`} style={{ animationDelay: `${0.5 + i * 0.08}s` }}>{d}</span>)}
             </div>
           </div>
+          <Mascot size={150} pose="celebrating" />
         </Rise>
         <Rise className="pz-row" d={0.35}>
           <div className="card pz-stat"><span className="label">XP esta semana</span><strong className="display accent-text"><CountUp value={340} delay={500} /></strong></div>
@@ -631,6 +633,7 @@ function Start() {
       </div>
       <div className="pz-cover-art pz-pop" ref={ref}>
         <div className="pz-halo" />
+        <Mascot size={420} pose="celebrating" />
       </div>
     </div>
   );

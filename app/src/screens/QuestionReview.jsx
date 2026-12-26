@@ -197,7 +197,7 @@ function OneQuestion({ slug, number, bare, showKey }) {
           {dockText && <TextToggle view={view} onView={setView} number={q.number} bodyRef={setTextEl} />}
           {sideText ? (
             <div className="read-split">
-              <aside className="read-text paper-card" ref={setTextEl} aria-label="Texto de las preguntas" />
+              <aside className="read-text paper-card" tabIndex={0} ref={setTextEl} aria-label="Texto de las preguntas" />
               <div className="read-qs">{renderBlock()}</div>
             </div>
           ) : renderBlock()}

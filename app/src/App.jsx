@@ -4,7 +4,7 @@ import { classesFrom, studentCourses } from "./lib/student.js";
 import Login from "./screens/Login.jsx";
 import BottomNav from "./components/BottomNav.jsx";
 import { ExamContext } from "./lib/exam-context.js";
-import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds } from "./lib/exam.js";
+import { parseExam, parseKey, parseKeyNotes, questionsFor, timedSeconds, looksCutOff } from "./lib/exam.js";
 import { clearAttempt, loadAttempt, saveAttempt, unfinishedSlug } from "./lib/storage.js";
 import { pickBooklet } from "./lib/booklets.js";
 import { linkFigures, parseFigureSpecs, prepareExam } from "./lib/figures.js";
@@ -16,6 +16,7 @@ import DemoBanner from "./demo/DemoBanner.jsx";
 import TeacherCode from "./components/TeacherCode.jsx";
 import LaunchNotice from "./components/LaunchNotice.jsx";
 import Consent from "./screens/Consent.jsx";
+import Mascot from "./components/Mascot.jsx";
 import { tokenFromHash } from "./lib/family.js";
 import { applyOverrides } from "./lib/overrides.js";
 import { TEACHER_SLUG, teacherExam } from "./lib/teacherExam.js";
@@ -47,7 +48,7 @@ import { resolveModel, xpFactor } from "./lib/grading.js";
 import { attemptForAssignment, attemptRow, attemptsLeft, kindMode, questionsForAttempt, revealAllowed } from "./lib/assignments.js";
 import { testOf } from "./lib/saber11.js";
 import { bankItems } from "./lib/bank.js";
-import { daysUntil, loadGoal } from "./lib/goal.js";
+import { daysUntil, loadGoal, readQuickGoal } from "./lib/goal.js";
 import { bookletsFor, condorDay, condorKeys, condorTaskRows } from "./lib/condorTeacher.js";
 import Loading from "./components/Loading.jsx";
 import lazyScreen, { isChunkError, preloadWhenIdle } from "./lib/lazyScreen.js";
@@ -90,6 +91,7 @@ class ScreenBoundary extends Component {
     return (
       <main className="frame">
         <div className="card cx-state">
+          <Mascot pose="thinking" size={88} />
           <strong>No pudimos mostrar esta pantalla</strong>
           <span className="caption">Lo que ya respondiste está guardado en este dispositivo. Puede ser la conexión: prueba otra vez.</span>
           <div className="cx-state-actions">
@@ -142,7 +144,8 @@ const textLength = (q) => [q.stimulus_md, q.group?.passage_md, q.group?.stimulus
   .reduce((n, t) => n + (typeof t === "string" ? t.replace(/<[^>]+>/g, "").length : 0), 0);
 const quickKeys = (exam, n = 5, skip = new Set()) => {
   const picks = exam.sections.map((s) => {
-    const pool = s.questions.filter((q) => !skip.has(q.key)).sort((a, b) => textLength(a) - textLength(b));
+    const fresh = s.questions.filter((q) => !skip.has(q.key)), whole = fresh.filter((q) => !looksCutOff(q));
+    const pool = (whole.length ? whole : fresh).sort((a, b) => textLength(a) - textLength(b));
     const short = pool.slice(0, Math.max(1, Math.ceil(pool.length / 2)));
     return short.length ? short[Math.floor(Math.random() * short.length)] : null;
   }).filter(Boolean);
@@ -164,6 +167,7 @@ function FriendsSignIn({ onLogin }) {
     <section className="fr-screen">
       <header className="screen-head"><h1>Amigos</h1></header>
       <div className="card fr-empty">
+        <Mascot size={80} pose="happy" idle />
         <div>
           <strong>Practica con tus amigos</strong>
           <span className="caption">Con una cuenta puedes agregar amigos, animarlos, llevar una racha juntos y armar un parche con misiones de la semana.</span>
@@ -209,6 +213,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(null);
   // Came from the landing's «Practicar gratis» (#empezar): straight into a first short practice once signed in.
   const [quickStart, setQuickStart] = useState(() => readQuickStart());
+  useState(readQuickGoal);
   const [quickExam] = useState(() => readQuickExam());
   const quickExamTried = useRef(false);
   const [quickArea] = useState(() => readQuickArea());
@@ -1020,6 +1025,7 @@ export default function App() {
       )}
       {view === "results" && attempt && selected && !(selected.serverGraded && !attempt.readOnly && !attempt.graded) && (
         <Results
+          onAlbum={() => go("achievements")}
           title={examTitle}
           questions={questions}
           attempt={attempt}
@@ -1070,7 +1076,7 @@ export default function App() {
         onPracticeMissed={(slug, keys) => { setLive(null); startKeys(slug, keys, { label: "Las que fallé en vivo" }); }} />}
 
       {view === "profile" && <Profile teacherCodeError={teacherCodeError} theme={theme} onTheme={setTheme} onTeacher={() => setView("teacher")} onReports={() => setView("reports")} onLogin={() => setView("login")}
-        course={course} onGo={go}
+        assigned={signedIn ? assigned : null} classes={myClasses} course={course} onGo={go}
         extra={signedIn && !demoEnabled ? <GrowthProfile profile={auth.profile} /> : null} />}
       {view === "subjects" && <Subjects condor={condor} liveGames={liveGames} onGoal={() => go("profile")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
         onTab={(t) => { setSubjectTab(t); setSubjectId(null); }} onOpenSubject={setSubjectId} onBack={() => setSubjectId(null)}

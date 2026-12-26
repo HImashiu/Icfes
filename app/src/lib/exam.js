@@ -136,3 +136,15 @@ export function timedSeconds(questions) {
   const minutes = areas.reduce((acc, a) => acc + (AREA_MINUTES[a] ?? 45), 0);
   return minutes * 60;
 }
+
+// Some questions reached the bank without the text or picture they ask about («¿Cuál de los requerimientos es
+// imposible de cumplir?» and nothing else). A guess, not a verdict: a short stem alone, with no text, group or figure.
+// Inglés is left out, its vocabulary questions are short by design. Used to choose the very first questions well.
+export function looksCutOff(q) {
+  const size = (t) => (typeof t === "string" ? t.replace(/<[^>]+>/g, "").trim().length : 0);
+  if (q.ready === false || (q.options?.length ?? 0) < 2) return true; // the bank itself marks it as incomplete, or there is nothing to choose
+  if (/^ingl/i.test(q.section ?? "")) return false;
+  if (size(q.stimulus_md) || q.group || q.group_id || q.traced?.length || q.figures?.length) return false;
+  if (/<(img|svg|table)|!\[/.test(`${q.stimulus_md ?? ""}${q.stem_md ?? ""}${(q.options ?? []).map((o) => o.text_md ?? "").join("")}`)) return false;
+  return size(q.stem_md) < 130;
+}

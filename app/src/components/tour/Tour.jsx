@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../Icon.jsx";
+import { OwlPeek } from "../Mascot.jsx";
 import "./tour.css";
 
 // A guided tutorial: a card that walks through the real screen, step by step. A step can move the app first
@@ -115,7 +116,9 @@ export default function Tour({ steps, label = "Tutorial", navigate = null, onClo
   return createPortal(
     <div className={hole ? "ob-tour" : "ob-tour dim"} role="dialog" aria-modal="true" aria-labelledby="ob-title">
       {hole && <div className="ob-hole" style={hole} aria-hidden="true" />}
-      <div ref={card} tabIndex={-1} key={step.id} className={`ob-card ${pos?.side ?? "center"} ${step.final ? "final" : ""}`}
+      {step.owl && pos && <OwlPeek key={`owl-${step.id}`} className="ob-owl" width={88} happy={step.owl === "happy" || step.owl === "celebrating"}
+        style={{ left: pos.left + pos.w - 112, top: pos.top - 76 }} />}
+      <div ref={card} tabIndex={-1} key={step.id} className={`ob-card ${pos?.side ?? "center"} ${step.final ? "final" : ""} ${step.owl ? "owl" : ""}`}
         style={pos ? { left: pos.left, top: pos.top, width: pos.w } : { visibility: "hidden" }}>
         <button type="button" className="icon-btn ob-x" aria-label="Cerrar el tutorial" onClick={() => finish(false)}><Icon name="x" size={16} /></button>
         <span className="caption ob-count">{label}{count > 1 ? ` · ${i + 1} de ${count}` : ""}</span>

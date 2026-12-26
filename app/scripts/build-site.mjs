@@ -73,7 +73,8 @@ const verification = env.GOOGLE_SITE_VERIFICATION
 
 const TEXT = /\.(html|css|js|txt|xml)$/;
 const { plansHtml } = await import(pathToFileURL(join(here, "plans-html.mjs")).href);
-const fill = (text) => fillOwls(text)
+const { albumPieces, albumSlots, metaData } = await import(pathToFileURL(join(here, "landing-html.mjs")).href);
+const fill = (text) => fillOwls(text.replace("<!--ALBUM_PIECES-->", albumPieces).replace("<!--ALBUM_SLOTS-->", albumSlots))
   .replace("<!--PLANES-->", () => plansHtml())
   .replaceAll("__SUPABASE_URL__", supabaseUrl)
   .replaceAll("__SUPABASE_ANON_KEY__", supabaseKey)
@@ -105,6 +106,8 @@ const { renderRich } = await vite.ssrLoadModule("/src/lib/render.js");
 const { buildSeoPages, injectRelated } = await import(pathToFileURL(join(here, "build-seo.mjs")).href);
 const dataDir = env.ICFES_DATA_DIR || "/mnt/project-files/icfes/data";
 const saber11 = await vite.ssrLoadModule("/src/lib/saber11.js");
+const landing = join(out, "index.html");
+writeFileSync(landing, readFileSync(landing, "utf8").replace("<!--META_DATA-->", () => metaData(saber11)));
 const national = JSON.parse(readFileSync(join(appRoot, "src", "lib", "saber11-national-2022.json"), "utf8"));
 const seoPages = await buildSeoPages({ appRoot, out, siteUrl, dataDir, renderRich, saber11, national });
 await vite.close();

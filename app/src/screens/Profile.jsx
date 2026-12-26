@@ -1,24 +1,26 @@
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
 import { demoEnabled } from "../demo/mode.js";
+import Mascot from "../components/Mascot.jsx";
 import { useMemo, useState } from "react";
 import { useAuth } from "../lib/auth.jsx";
 import { play, setSoundOn, soundOn } from "../lib/motion.js";
 import { fmtInt } from "../lib/brand.js";
 import { loadHistory } from "../lib/local.js";
-import { practiceInsights } from "../lib/student.js";
+import { practiceInsights, studentSubjects } from "../lib/student.js";
 import { DateField, Select } from "../components/Controls.jsx";
 import { DAILY_GOALS, TARGETS, daysUntil, loadGoal, saveGoal } from "../lib/goal.js";
 
 
-// Perfil: who you are, your goal (exam date, daily XP, target score), then
+// Perfil: who you are, your goal (exam date, daily XP, target score), your subjects with their teachers, then
 // settings: theme, sounds, account, error reports and the teacher view. The analysis lives in Progreso.
-export default function Profile({ teacherCodeError = null, theme, onTheme, onTeacher, onReports, onLogin, course, onGo, extra = null }) {
+export default function Profile({ teacherCodeError = null, theme, onTheme, onTeacher, onReports, onLogin, assigned, classes, course, onGo, extra = null }) {
   const auth = useAuth();
   const staff = auth.status === "ready" && auth.profile.role !== "student";
   const [sound, setSound] = useState(soundOn);
   const pickSound = (on) => { setSoundOn(on); setSound(on); if (on) play("correct"); };
   const ins = useMemo(() => practiceInsights(loadHistory()), []);
+  const subjects = useMemo(() => (assigned ? studentSubjects({ classes, assignments: assigned.assignments, attempts: assigned.attempts }) : []), [assigned, classes]);
   const [goal, setGoalState] = useState(loadGoal);
   const setGoal = (patch) => { const next = { ...goal, ...patch }; setGoalState(next); saveGoal(next); };
   const left = daysUntil(goal.examDate);
@@ -30,14 +32,17 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
 
       <div className="sp-grid">
         <div className="sp-col">
-          <div className="pf-me">
-            <strong>{name}</strong>
-            <span className="caption">{auth.status === "ready" ? `${course ? `Curso ${course} · ` : ""}${auth.profile.email}` : "Sin cuenta: tu avance queda en este dispositivo"}</span>
-            <div className="pf-facts">
-              <span><b>{goal.target}</b><span className="caption">mi meta</span></span>
-              <span><b>{ins.streak}</b><span className="caption">{ins.streak === 1 ? "día seguido" : "días seguidos"}</span></span>
-              <span><b>{fmtInt(ins.xp)}</b><span className="caption">XP</span></span>
-              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? fmtInt(ins.answered) : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "preguntas nuevas" : "aciertos a la primera"}</span></span>
+          <div className="card profile-card sp-me">
+            <div className="avatar big" aria-hidden="true">{name[0]}</div>
+            <div className="profile-name">
+              <strong>{name}</strong>
+              <span className="caption">{auth.status === "ready" ? `${course ? `Curso ${course} · ` : ""}${auth.profile.email}` : "Sin cuenta · tu avance queda en este dispositivo"}</span>
+            </div>
+            <div className="sp-kpis">
+              <span><b className="flame-text">{ins.streak}</b><span className="caption">días de racha</span></span>
+              <span><b className="accent-text">{fmtInt(ins.xp)}</b><span className="caption">XP</span></span>
+              <span><b>{ins.sessions}</b><span className="caption">intentos</span></span>
+              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? "—" : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "aciertos: faltan datos" : "aciertos en primer intento"}</span></span>
             </div>
           </div>
 
@@ -54,7 +59,7 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
               </label>
               <label><span className="caption">Puntaje que quiero</span>
                 <Select value={String(goal.target)} onChange={(v) => setGoal({ target: Number(v) })} aria-label="Puntaje meta">
-                  {TARGETS.map((g) => <option key={g} value={String(g)}>{g} de 500</option>)}
+                  {[...new Set([...TARGETS, goal.target])].sort((a, b) => a - b).map((g) => <option key={g} value={String(g)}>{g} de 500</option>)}
                 </Select>
               </label>
             </div>
@@ -63,10 +68,24 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
 
           <div className="sp-links">
             <button type="button" className="card quick-row" onClick={() => onGo?.("progress")}><Icon name="chart" /><span>Mi progreso y análisis por área</span><Icon name="right" /></button>
-            <button type="button" className="card quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mis logros</span><Icon name="right" /></button>
+            <button type="button" className="card quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
             <button type="button" className="card quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
           </div>
           {extra}
+
+          {subjects.length > 0 && (
+            <div className="card sp-card">
+              <div className="section-head"><span className="label">Por materia</span><span className="caption">Tareas de cada docente</span></div>
+              {subjects.map((s) => (
+                <div key={s.id} className="sp-subject" style={{ "--c": s.color }}>
+                  <span className="sp-bar" aria-hidden="true" />
+                  <span className="sp-subject-main"><strong>{s.name}</strong><span className="caption">{s.teacher || "Docente de la clase"} · {s.group}</span></span>
+                  <span className="caption">{s.done}/{s.total} entregadas</span>
+                  <b title="Resultado de tu última actividad">{s.last == null ? "—" : `${s.last} %`}</b>
+                </div>
+              ))}
+            </div>
+          )}
 
         </div>
 

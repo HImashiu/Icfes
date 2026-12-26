@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../Icon.jsx";
+import { OwlPeek } from "../Mascot.jsx";
 
 // «Ayuda»: the list of every function, by section, opened only when someone asks for it (the «?» button or Ayuda
 // in the menu). Nothing pops up on its own. Tapping a function takes you to its screen and shows it there with a
@@ -47,6 +48,7 @@ export default function FeatureIndex({ sections, here = null, seen = () => false
   return createPortal(
     <div className="ob-tour dim fi-wrap" role="dialog" aria-modal="true" aria-labelledby="fi-title" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
       <div className="fi-box">
+      <OwlPeek className="fi-owl" width={92} happy />
       <div ref={card} tabIndex={-1} className="ob-index">
         <header className="fi-head">
           <div>

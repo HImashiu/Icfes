@@ -55,6 +55,8 @@ const SOUNDS = {
   // A short arpeggio for streaks and finishing a session.
   combo: (ac) => [659, 784, 988, 1319].forEach((f, i) => tone(ac, f, i * 0.07, 0.22, { type: "triangle", gain: 0.14 })),
   finish: (ac) => [523, 659, 784, 1047].forEach((f, i) => tone(ac, f, i * 0.11, 0.4, { type: "triangle", gain: 0.15 })),
+  // A sticker pressed onto paper: a dull thump and a short click on top.
+  stick: (ac) => { tone(ac, 150, 0, 0.1, { type: "triangle", gain: 0.26 }); tone(ac, 900, 0.02, 0.05, { type: "triangle", gain: 0.08 }); },
   tap: (ac) => tone(ac, 520, 0, 0.05, { type: "sine", gain: 0.05 }),
 };
 

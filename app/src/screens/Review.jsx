@@ -138,7 +138,7 @@ export default function Review({ questions, attempt, answerKey, keyStatus, notes
           {paneKind && !wide && <TextDock state={dock} onState={setDock} bodyRef={setTextEl} />}
           {paneKind && wide ? (
             <div className="read-split">
-              <aside className="read-text paper-card" ref={setTextEl} aria-label="Texto de la pregunta" />
+              <aside className="read-text paper-card" tabIndex={0} ref={setTextEl} aria-label="Texto de la pregunta" />
               <div className="read-qs">{questionView}</div>
             </div>
           ) : (

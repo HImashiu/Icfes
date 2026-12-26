@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import { Select, confirmDialog } from "../components/Controls.jsx";
 import { areaColor } from "../lib/brand.js";
 import { areaShort } from "../lib/teaching.js";
@@ -50,7 +51,7 @@ export default function Friends({ tab = "amigos", onTab, profileName, addCode = 
         ))}
       </div>
       {error && <p className="notice error" role="alert">{error}</p>}
-      {data === null ? <div className="fr-skeleton card" aria-busy="true"><span className="caption">Buscando a tus amigos…</span></div>
+      {data === null ? <div className="fr-skeleton card" aria-busy="true"><Mascot size={56} idle /><span className="caption">Buscando a tus amigos…</span></div>
         : tab === "parches"
           ? (openGroup
             ? <GroupDetail id={openGroup} friends={data.friends} groupAreas={groupAreas} pickKeys={pickKeys} onPracticeKeys={onPracticeKeys} onBack={() => { setOpenGroup(null); load(); }} />
@@ -75,6 +76,7 @@ function FriendsTab({ data, groups, addCode, reload, setData, onOpenParches }) {
       <div className="section-head"><span className="label">Tus amigos</span>{friends.length > 0 && <span className="caption">{plural(friends.length, ["amigo", "amigos"])} · en orden alfabético</span>}</div>
       {friends.length === 0 ? (
         <div className="card fr-empty">
+          <Mascot size={72} pose="normal" idle />
           <div><strong>Practicar con amigos es más fácil</strong><span className="caption">Comparte tu código. Cuando te acepten, se pueden animar y llevar una racha juntos.</span></div>
         </div>
       ) : (
@@ -101,6 +103,7 @@ function CheersBanner({ cheers, onDone }) {
   const first = cheers[0];
   return (
     <div className="card fr-cheers" ref={ref}>
+      <Mascot size={72} pose="happy" />
       <div>
         <strong>{first.from} {cheerOf(first.kind).line}{first.group ? ` en «${first.group}»` : ""}</strong>
         <span className="fr-bubble">{cheerOf(first.kind).label}</span>
@@ -363,7 +366,7 @@ function Parches({ groups, invites, me, profileName, joinCode, onOpen, reload })
       onOpen(r.id);
     } catch { setMsg(errorText()); }
   };
-  if (groups === null) return <div className="fr-skeleton card" aria-busy="true"></div>;
+  if (groups === null) return <div className="fr-skeleton card" aria-busy="true"><Mascot size={56} idle /></div>;
   return (
     <div className="fr-stack">
       <p className="caption">Un parche es un grupo de hasta 12 personas con racha, misiones y retos compartidos. Aquí nadie compite: suman entre todos.</p>
@@ -379,6 +382,7 @@ function Parches({ groups, invites, me, profileName, joinCode, onOpen, reload })
       {invites.length > 0 && <p className="notice">Tienes {plural(invites.length, ["invitación", "invitaciones"])} a parches en la pestaña Amigos.</p>}
       {groups.length === 0 && !making && (
         <div className="card fr-empty">
+          <Mascot size={80} pose="happy" idle />
           <div><strong>Arma tu primer parche</strong><span className="caption">Racha del parche, misiones de la semana y prácticas con las mismas preguntas para todos.</span></div>
         </div>
       )}
@@ -427,7 +431,7 @@ function GroupDetail({ id, friends, groupAreas, pickKeys, onPracticeKeys, onBack
   const load = useCallback(() => friendsApi.overview(id).then((o) => (o?.error ? setError(errorText(o.error)) : setG(o)), () => setError(errorText())), [id]);
   useEffect(() => { load(); }, [load]);
   if (error) return <div className="fr-stack"><button type="button" className="fr-text fr-back" onClick={onBack}><Icon name="left" size={16} /> Parches</button><p className="notice error">{error}</p></div>;
-  if (!g) return <div className="fr-skeleton card" aria-busy="true"><span className="caption">Abriendo el parche…</span></div>;
+  if (!g) return <div className="fr-skeleton card" aria-busy="true"><Mascot size={56} idle /><span className="caption">Abriendo el parche…</span></div>;
   const pct = Math.min(100, (100 * g.week_total) / Math.max(1, g.weekly_goal));
   const leave = async () => {
     if (!(await confirmDialog(`¿Salir de «${g.name}»?`, { confirmLabel: "Salir", danger: true }))) return;
@@ -507,6 +511,7 @@ function StreakHero({ g, reload }) {
           </span>
         )}
       </div>
+      <Mascot size={78} pose={g.today_done ? "celebrating" : "normal"} idle={!g.today_done} />
     </div>
   );
 }
@@ -752,6 +757,7 @@ export function FriendsPulse({ onOpen }) {
   else return null;
   return (
     <button type="button" className="card fr-pulse" onClick={() => onOpen(tab)}>
+      <Mascot size={52} pose={pose} />
       <span><strong>{line}</strong><span className="caption">{sub}</span></span>
       <Icon name="right" size={18} />
     </button>

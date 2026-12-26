@@ -37,6 +37,8 @@
   <link rel="preload" href="fonts/figtree-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="site.css" />
   <link rel="stylesheet" href="landing.css" />
+  <link rel="stylesheet" href="lamina.css" />
+  <link rel="stylesheet" href="juego.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -282,7 +284,7 @@
                 </ul>
               </div>
               <div class="sc-art">
-                <img src="img/app-inicio.webp" width="390" height="760" loading="lazy" alt="Inicio de Cóndor en un celular: lo que sigue, tu puntaje estimado y tu meta." />
+                <img src="img/app-inicio.webp" width="390" height="760" loading="lazy" alt="Inicio de Cóndor en un celular: la tarea que sigue y tu meta de hoy." />
                 <span class="sticker s-owl"><!--OWL_FULL:owl-wave--></span>
               </div>
             </div>
@@ -316,6 +318,28 @@
       </div>
     </section>
 
+    <!-- 5b · The goal: the owl rides the slider; what that score means comes from the ICFES open data. -->
+    <section class="aim" id="tu-meta" aria-labelledby="aim-t">
+      <div class="wrap">
+        <h2 class="big center reveal" id="aim-t">¿A cuánto <em class="script">le</em> <span class="stk stk-ink">apuntas?</span></h2>
+        <p class="sub center reveal">Lleva al búho hasta el puntaje que quieres.</p>
+        <div class="aim-rail" id="aim" style="--p:0.6">
+          <div class="aim-owl" aria-hidden="true"><span class="aim-n">300</span><!--OWL_FULL--></div>
+          <span class="aim-line" aria-hidden="true"><i></i></span>
+          <input type="range" min="0" max="500" step="5" value="300" aria-label="Tu puntaje meta, de 0 a 500" />
+          <span class="aim-ends" aria-hidden="true"><span>0</span><span>250</span><span>500</span></span>
+        </div>
+        <div class="aim-out">
+          <p class="aim-fact"><b id="aim-avg">60</b><span>de promedio en las cinco pruebas</span></p>
+          <p class="aim-fact"><b id="aim-pct">74 %</b><span>del país sacó menos en 2022</span></p>
+          <div class="aim-lv"><span>Con ese promedio, tus niveles serían</span><ul id="aim-lv"></ul></div>
+        </div>
+        <p class="center"><a class="btn btn-ink" id="aim-go" href="app/?empezar=1&amp;meta=300" data-ev="meta">Poner <span id="aim-go-n">300</span> como mi meta</a></p>
+        <p class="aim-src">Percentiles: ICFES, datos abiertos del Saber 11 2022, calendario A.</p>
+      </div>
+      <script type="application/json" id="aim-data"><!--META_DATA--></script>
+    </section>
+
     <!-- 6 · Common doubts, as cookies that flip to the answer. -->
     <section class="doubts" aria-labelledby="te-suena">
       <div class="wrap">
@@ -336,6 +360,22 @@
           </button>
         </div>
         <p class="center reveal"><a class="btn btn-go" href="app/?empezar=1">Empezar a practicar <span class="go" aria-hidden="true"></span></a></p>
+      </div>
+    </section>
+
+    <!-- 6b · The album: six láminas on the table and their spaces on the page. Tap one, or drag it. -->
+    <section class="album" id="album" aria-labelledby="al-t">
+      <div class="wrap al-grid">
+        <div class="al-copy">
+          <h2 class="big" id="al-t">Llena <em class="script">tu</em> <span class="stk stk-ink">álbum</span></h2>
+          <p>En Cóndor cada práctica te deja láminas. No se compran ni salen al azar: se ganan. Prueba con estas seis.</p>
+          <div class="al-table" id="al-table"><!--ALBUM_PIECES--></div>
+        </div>
+        <div class="al-book">
+          <span class="al-tab"><span id="al-n">0</span> de 6</span>
+          <ul class="al-page" id="al-page"><!--ALBUM_SLOTS--></ul>
+          <p class="al-done" id="al-done" role="status" aria-live="polite"></p>
+        </div>
       </div>
     </section>
 
@@ -505,5 +545,6 @@
   </footer>
 
   <script src="site.js" defer></script>
+  <script src="juego.js" defer></script>
 </body>
 </html>

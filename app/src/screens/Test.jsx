@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import Navigator from "../components/Navigator.jsx";
 import QuestionView, { textPaneKind } from "../components/QuestionView.jsx";
 import Icon from "../components/Icon.jsx";
+import Mascot from "../components/Mascot.jsx";
 import AiAnalysis from "../components/AiAnalysis.jsx";
 import TextToggle from "../components/TextToggle.jsx";
 import { TourButton } from "../components/tour/Tour.jsx";
@@ -255,6 +256,8 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   // Entregar asks first in the app itself (a browser confirm() is blocked inside embedded previews).
   const submit = () => setConfirmOpen(true);
   const blank = questions.length - answered;
+  // A practice with every answer checked has nothing left to confirm.
+  const allChecked = instant && questions.every((x) => attempt.checked?.[x.key]);
 
   const hasKey = Boolean(answerKey);
   // The verdict of one question of the block (every checked question keeps its own), then its AI analysis.
@@ -293,7 +296,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
       <button type="button" className="secondary big" disabled={last} onClick={() => go(current + 1)}>Saltar</button>
     )
   ) : last ? (
-    <button type="button" className="primary big" onClick={submit}>{practice ? "Ver resultados" : "Entregar"}</button>
+    <button type="button" className="primary big" onClick={allChecked ? () => submitNow({ auto: false }) : submit}>{practice ? "Ver resultados" : "Entregar"}</button>
   ) : (
     <button type="button" className="primary big" onClick={() => go(current + 1)}>
       {instant ? "Continuar" : "Siguiente"}
@@ -311,10 +314,10 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
       {verdict === "neutral" ? (
         <span className="verdict-ico" aria-hidden="true"><Icon name="flag" size={22} /></span>
       ) : (
-        <span className="verdict-ico" aria-hidden="true"><Icon name={right ? "check" : "close"} size={22} strokeWidth={3} /></span>
+        <span className="verdict-owl" aria-hidden="true"><Mascot pose={right ? "happy" : "thinking"} size={52} /></span>
       )}
       <div>
-        <strong>{verdict === "neutral" ? "Clave pendiente" : right ? PRAISE[(current + run) % PRAISE.length] : `La respuesta es ${correctLetter}`}</strong>
+        <strong>{verdict === "neutral" ? "Clave pendiente" : right ? PRAISE[(current + run) % PRAISE.length] : `La respuesta es\u00a0${correctLetter}`}</strong>
         <span>{verdict === "neutral" ? "Esta pregunta todavía no tiene clave." : right ? `+${xpFor(q.section, attempt.xpFactor ?? 1)} XP · clave preliminar` : explained ? "Mira la explicación abajo · clave preliminar" : "Clave preliminar, no oficial"}</span>
       </div>
       {cheer && <span className="verdict-run"><Icon name="flame" size={16} /> {cheer}</span>}
@@ -465,7 +468,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   return (
     <div className={verdict ? "test has-verdict" : "test"}>
       {attempt.proctor && <p className="proctor-note" role="note"><Icon name="shield" size={16} /> Este examen está monitoreado: tu docente ve cuándo sales de la pestaña.</p>}
-      <header className="test-top" ref={topRef} data-tour="t-top" style={{ "--area": areaColor(area) }}>
+      <header className="test-top" ref={topRef} data-tour="t-top">
         <div className="test-row">
           <button type="button" className="icon-btn" onClick={onExit} aria-label="Salir del simulacro">
             <Icon name="close" />
@@ -515,7 +518,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
           {dockText && view === "question" && blockNav}
           {sideText ? (
             <div className="read-split">
-              <aside className="read-text paper-card" ref={setTextEl} aria-label="Texto de las preguntas" />
+              <aside className="read-text paper-card" tabIndex={0} ref={setTextEl} aria-label="Texto de las preguntas" />
               <div className="read-qs">
                 {blockNav}
                 {renderBlock(null)}

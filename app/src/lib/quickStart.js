@@ -64,11 +64,12 @@ export function clearQuickStart() {
   try { sessionStorage.removeItem(KEY); sessionStorage.removeItem(EXAM); sessionStorage.removeItem(AREA); sessionStorage.removeItem(QUESTION); } catch { /* blocked */ }
   try {
     const q = new URLSearchParams(window.location.search);
-    const had = q.has("empezar") || q.has("cuadernillo") || q.has("area") || q.has("pregunta");
+    const had = q.has("empezar") || q.has("cuadernillo") || q.has("area") || q.has("pregunta") || q.has("meta");
     q.delete("empezar");
     q.delete("cuadernillo");
     q.delete("area");
     q.delete("pregunta");
+    q.delete("meta");
     if (had || window.location.hash === "#empezar") {
       const search = q.toString();
       history.replaceState(null, "", window.location.pathname + (search ? `?${search}` : "") + (window.location.hash === "#empezar" ? "" : window.location.hash));

@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import tiny from "./fixtures/tiny.golden.json";
 import tinyKey from "./fixtures/tiny.key.json";
 import {
-  AREA_MINUTES, ExamFormatError, formatClock, parseExam, parseKey, parseKeyNotes, questionsFor, scoreAttempt, timedSeconds,
-} from "../src/lib/exam.js";
+  AREA_MINUTES, ExamFormatError, formatClock, parseExam, parseKey, parseKeyNotes, questionsFor, scoreAttempt, timedSeconds, looksCutOff } from "../src/lib/exam.js";
 
 describe("parseExam", () => {
   it("rejects other formats", () => {
@@ -111,4 +110,14 @@ describe("key notes", () => {
   it("returns null without a sidecar", () => {
     expect(parseKeyNotes(null)).toBeNull();
   });
+});
+
+describe("questions that lost their text", () => {
+  const q = (o) => ({ section: "Matemáticas", stimulus_md: "", stem_md: "¿Cuál de los requerimientos es imposible de cumplir?", options: [{ text_md: "1" }, { text_md: "2" }], ...o });
+  it("spots a short stem that stands alone", () => expect(looksCutOff(q())).toBe(true));
+  it("spots one with nothing to choose, or that the bank marks as incomplete", () => {
+    expect(looksCutOff(q({ section: "Inglés", options: [] }))).toBe(true);
+    expect(looksCutOff(q({ stimulus_md: "Un texto", ready: false }))).toBe(true);
+  });
+  it.each([["a text", { stimulus_md: "<p>Un edificio…</p>" }], ["a group", { group_id: "g1" }], ["a figure", { traced: [{ figure_id: "f" }] }], ["an image in the options", { options: [{ text_md: '<img src="x">' }, { text_md: "2" }] }], ["Inglés", { section: "Inglés" }], ["a long stem", { stem_md: "a ".repeat(90) }]])("keeps one with %s", (_, o) => expect(looksCutOff(q(o))).toBe(false));
 });
