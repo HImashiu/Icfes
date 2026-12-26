@@ -1,6 +1,5 @@
 import { noteAuthStart } from "../lib/growth/app.js";
 import { useEffect, useRef, useState } from "react";
-import Mascot from "../components/Mascot.jsx";
 import { claimMessage, pendingInviter, pendingTeacherCode, rememberTeacherCode, useAuth } from "../lib/auth.jsx";
 import { authLanding, microsoftEnabled } from "../lib/supabase.js";
 import { chromeIntent, inAppBrowser, readQuickStart } from "../lib/quickStart.js";
@@ -66,7 +65,7 @@ export default function Login({ onBack, gate = false }) {
   };
 
   if (auth.status === "needs-profile" && !teacher && !autoFailed) {
-    return <section className="profile signin-gate"><div className="card login-card"><Mascot size={64} /><strong>Preparando tu cuenta…</strong></div></section>;
+    return <section className="profile signin-gate"><div className="card login-card"><strong>Preparando tu cuenta…</strong></div></section>;
   }
 
   if (auth.status === "needs-profile") {
@@ -116,20 +115,17 @@ export default function Login({ onBack, gate = false }) {
     <section className={gate ? "profile signin-gate cx-gate" : "profile"}>
       {gate ? (
         <div className="cx-gate-hero">
-          <h1 className="cx-mega">Entra <span className="cx-script">y</span><br />practica <span className="cx-stk">ya</span></h1>
+          <h1>Entra y empieza a practicar</h1>
           <p className="cx-lead">Un toque con tu cuenta de Google y estás en tu primera pregunta del ICFES. Tu avance queda guardado.</p>
-          <div className="cx-gate-owl">
-            <Mascot pose="happy" size={132} />
-            <span className="cx-pills">
-              <span className="cx-pill">+4.000 preguntas de cuadernillos del ICFES</span>
-              <span className="cx-pill">Tu puntaje de 0 a 500 en cada simulacro</span>
-            </span>
-          </div>
+          <ul className="gate-facts">
+            <li>+4.000 preguntas de cuadernillos del ICFES</li>
+            <li>Tu puntaje de 0 a 500 en cada simulacro</li>
+          </ul>
         </div>
       ) : <header className="screen-head"><h1>Ingresar</h1></header>}
       <div className="cx-gate-side">
       <div className="card login-card">
-        {!gate && <Mascot size={64} />}
+        
         <div className="segmented login-who" role="radiogroup" aria-label="Entro como">
           <button type="button" role="radio" aria-checked={!teacher} className={!teacher ? "seg active" : "seg"} onClick={() => setTeacher(false)}>Soy estudiante</button>
           <button type="button" role="radio" aria-checked={teacher} className={teacher ? "seg active" : "seg"} onClick={() => setTeacher(true)}>Soy docente</button>

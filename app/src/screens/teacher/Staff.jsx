@@ -42,7 +42,7 @@ export default function Staff({ api, profile, staff, invites, courses, members, 
               <span className="st-who">
                 <strong>{s.person.full_name || s.person.email}{s.person.id === profile.id && <span className="cg-badge">Tú</span>}{s.person.role === "school_admin" && <span className="cg-badge edit">Coordinación</span>}</strong>
                 <span className="st-areas">
-                  {s.areas.map((a) => <span key={a} className="cg-badge" style={{ boxShadow: `inset 3px 0 0 ${areaColor(a)}` }}>{areaShort(a)}</span>)}
+                  {s.areas.map((a) => <span key={a} className="cg-badge"><i className="key" style={{ background: areaColor(a) }} aria-hidden="true" />{areaShort(a)}</span>)}
                   {s.viewOnly > 0 && <span className="cg-badge view">Solo ve {s.viewOnly}</span>}
                   {!s.areas.length && !s.viewOnly && <span className="caption">Sin clases asignadas</span>}
                 </span>

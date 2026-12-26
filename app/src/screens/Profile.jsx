@@ -1,7 +1,6 @@
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
 import { demoEnabled } from "../demo/mode.js";
-import { OwlPeek } from "../components/Mascot.jsx";
 import { useMemo, useState } from "react";
 import { useAuth } from "../lib/auth.jsx";
 import { play, setSoundOn, soundOn } from "../lib/motion.js";
@@ -31,21 +30,14 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
 
       <div className="sp-grid">
         <div className="sp-col">
-          <div className="carne">
-            <div className="carne-top" aria-hidden="true"><span className="carne-hole" /></div>
-            <div className="carne-main">
-              <span className="carne-photo"><OwlPeek width={104} happy={ins.practicedToday} /></span>
-              <div className="carne-who">
-                <span className="cu-kicker">Carné de estudiante</span>
-                <strong>{name}</strong>
-                <span>{auth.status === "ready" ? `${course ? `Curso ${course} · ` : ""}${auth.profile.email}` : "Sin cuenta · tu avance queda en este dispositivo"}</span>
-              </div>
-            </div>
-            <div className="carne-facts">
-              <span><b>{ins.streak}</b><span>{ins.streak === 1 ? "día seguido" : "días seguidos"}</span></span>
-              <span><b>{fmtInt(ins.xp)}</b><span>XP</span></span>
-              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? fmtInt(ins.answered) : `${ins.pct} %`}</b><span>{ins.pct == null ? "preguntas nuevas" : "aciertos a la primera"}</span></span>
-              <span><b>{goal.target}</b><span>mi meta</span></span>
+          <div className="pf-me">
+            <strong>{name}</strong>
+            <span className="caption">{auth.status === "ready" ? `${course ? `Curso ${course} · ` : ""}${auth.profile.email}` : "Sin cuenta: tu avance queda en este dispositivo"}</span>
+            <div className="pf-facts">
+              <span><b>{goal.target}</b><span className="caption">mi meta</span></span>
+              <span><b>{ins.streak}</b><span className="caption">{ins.streak === 1 ? "día seguido" : "días seguidos"}</span></span>
+              <span><b>{fmtInt(ins.xp)}</b><span className="caption">XP</span></span>
+              <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? fmtInt(ins.answered) : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "preguntas nuevas" : "aciertos a la primera"}</span></span>
             </div>
           </div>
 

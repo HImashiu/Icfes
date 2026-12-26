@@ -253,7 +253,7 @@ export default function AssignmentReport({ api, assignment, course = null, relat
               </div>
             </>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
               <table className="t-table">
                 <thead><tr><th>N.°</th><th>Área</th><th>Acierto</th><th>Dificultad</th><th>Respuestas (A · B · C · D)</th><th>Error común</th><th>Tiempo medio</th><th /></tr></thead>
                 <tbody>
@@ -313,7 +313,7 @@ export default function AssignmentReport({ api, assignment, course = null, relat
                   </button>
                 )}
                 {groupOpen(g.name) && (
-                  <div className="table-wrap">
+                  <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
                     <table className="t-table m-cards">
                       <thead><tr><th>Estudiante</th><th>Estado</th><th>{gradeLabel}</th>{isAdjusted(model) && <th>Aciertos</th>}{timed && <th>Banda estimada</th>}<th>Entregado</th><th>Tiempo</th><th>Intentos</th><th className="no-print" /></tr></thead>
                       <tbody>

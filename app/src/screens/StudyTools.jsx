@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
 import QuestionView from "../components/QuestionView.jsx";
 import { areaColor } from "../lib/brand.js";
 import { CAUSES, causeLabel, causeSummary, filterNotebook, loadNotes, notebook, practiceGroups, saveNote, EMPTY_FILTER } from "../lib/errors.js";
@@ -56,7 +55,6 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
   if (entries.length === 0) {
     return (
       <div className="card sh-allclear">
-        <Mascot size={72} pose="happy" />
         <div><strong>Tu cuaderno de errores está vacío</strong><span className="caption">Cada pregunta que falles en una práctica aparece aquí, para que anotes por qué y la recuperes después.</span></div>
       </div>
     );

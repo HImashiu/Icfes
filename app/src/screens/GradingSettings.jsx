@@ -369,7 +369,7 @@ function RealPreview({ api, fetchExam, profile, target, assignments, courses, mo
           {(passes(before) != null || passes(after) != null) && <div><span className="label">Aprueban</span><strong>{passes(before) ?? "—"} <Icon name="right" size={14} strokeWidth={3} /> {passes(after) ?? "—"}</strong><span className="caption">de {items.length}</span></div>}
           <div><span className="label">Hoy se usa</span><strong className="gw-small">{describeModel(now.model).split(" · ")[0]}</strong></div>
         </div>
-        <div className="table-wrap gw-table">
+        <div className="table-wrap gw-table" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
           <table className="t-table">
             <thead><tr><th>Estudiante</th><th>Aciertos</th><th>Ahora</th><th>Con este método</th>{!all && same && <th>Cambio</th>}{every.map(({ k }) => <th key={k.id}>{PLAIN[k.id].title.split(" (")[0]}</th>)}</tr></thead>
             <tbody>

@@ -91,7 +91,7 @@ export function StudentHistory({ student: s, api, assignments }) {
         </div>
       )}
 
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
         <table className="t-table sth-table">
           <thead><tr><th>Fecha</th><th>Actividad</th><th>Tipo</th><th>Nota</th><th>Aciertos</th>{areas.map((n) => <th key={n} title={n}>{SHORT[n]}</th>)}</tr></thead>
           <tbody>

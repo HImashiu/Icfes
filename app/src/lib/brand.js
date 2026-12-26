@@ -10,9 +10,6 @@ export const AREA_COLORS = {
   "Ciencias naturales": "#5ED3B4",
   "Inglés": "#C79BFF",
 };
-// Each area's mark: big type used as a drawing on its cover and poster (always aria-hidden, the name is beside it).
-const AREA_MARKS = { "Lectura crítica": "Aa", "Matemáticas": "√x", "Sociales y ciudadanas": "§", "Ciencias naturales": "H₂", "Inglés": "Hi" };
-export const areaMark = (name) => AREA_MARKS[name] ?? "?";
 export const areaColor = (name) => AREA_COLORS[name] ?? "#A7B1AA";
 
 const es = new Intl.NumberFormat("es-CO");

@@ -169,7 +169,7 @@ function Roster({ api, course, readOnly, coAccess, guard, setNotice, reload, onI
           )}
         </>
       )}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
         <table className="t-table">
           <thead><tr><th>Estudiante</th><th>Correo</th><th>Estado</th>{!readOnly && <th />}</tr></thead>
           <tbody>

@@ -270,7 +270,7 @@ export default function Students({ api, profile, courses, assignments, guard, se
           )}
 
           <div className="card t-card">
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
               <table className="t-table ws-table m-cards">
                 <thead>
                   <tr>
@@ -683,7 +683,7 @@ export function StudentProfile({ api, userId, student: s, ws, store, guard, say,
             ))}
           </div>
         </div>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
           <table className="t-table">
             <thead><tr><th>Asignación</th><th>Espacio</th><th>Tipo</th><th>Estado</th><th>Resultado</th><th>Tiempo</th><th>Salidas</th><th>Fecha</th><th /></tr></thead>
             <tbody>

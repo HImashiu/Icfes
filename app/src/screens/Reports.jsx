@@ -1,5 +1,4 @@
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
 import { loadReports } from "../lib/local.js";
 
 // Mis reportes: the error reports saved in this browser. There is no review team behind them yet.
@@ -15,7 +14,6 @@ export default function Reports({ onBack, onPractice, onOpen }) {
       </header>
       {reports.length === 0 ? (
         <div className="card empty-state">
-          <Mascot size={72} />
           <p>No has reportado preguntas. Si encuentras un error en una pregunta, usa “Reportar error” debajo de ella.</p>
           <button type="button" className="secondary" onClick={onPractice}>Ir a practicar</button>
         </div>

@@ -46,7 +46,7 @@ export default function ResultsInsights({ api, courses, assignments, fetchExam, 
       <div className="d-two">
         <section className="card t-card">
           <strong>Áreas por curso</strong>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
             <table className="t-table ri-heat">
               <thead><tr><th>Curso</th>{v.grid.cols.map((c) => <th key={c}><span className="dot" style={{ background: areaColor(c) }} /> {c.split(" ")[0]}</th>)}</tr></thead>
               <tbody>

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
-import Mascot, { OwlPeek } from "../../components/Mascot.jsx";
 import { TeacherAnnouncements } from "../../components/Announcements.jsx";
 import MonthCalendar from "../../components/MonthCalendar.jsx";
 import { buildRoster, weeklySummary } from "../../lib/workspace.js";
@@ -57,13 +56,12 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
   const now = new Date();
 
   if (error) return <p className="notice error">{error}</p>;
-  if (!m) return <div className="td-loading"><Mascot pose="thinking" size={72} /><p className="caption">Preparando tu día…</p></div>;
+  if (!m) return <div className="td-loading"><p className="caption">Preparando tu día…</p></div>;
 
   if (courses.length === 0) {
     return (
       <div className="td-empty card ob-empty">
         <div className="ob-empty-head">
-          <Mascot pose="normal" idle size={88} />
           <div>
             <h1>Hola, {firstName(profile)}</h1>
             <p className="caption">{profile.role === "school_admin" ? "Tu colegio está listo para empezar. Arma los cursos y asigna la primera actividad." : "Tu espacio está listo. Crea tu clase (o espera a que coordinación te la asigne) y asigna la primera actividad."}</p>
@@ -92,7 +90,7 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
         <div className="cx-sheet-wrap" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setScanPick(false); }}>
           <div className="cx-sheet td-scan" role="dialog" aria-label="Escanear hojas">
             <span className="cx-sheet-grip" aria-hidden="true" />
-            <strong className="td-scan-title">¿De qué actividad son <em>las hojas?</em></strong>
+            <strong className="td-scan-title">¿De qué actividad son las hojas?</strong>
             {paperList.length ? paperList.slice(0, 8).map((a) => (
               <button key={a.id} type="button" className="cx-sheet-row" onClick={() => openScan(a)}>
                 <Icon name="camera" size={20} />
@@ -111,7 +109,7 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
       <section className="td-hero card">
         <div className="td-hello">
           {(() => { const n = m.attention.length + groupAlerts(shownAlerts).filter((a) => a.severity >= 3).length; const extra = [k.active ? `${k.active} ${k.active === 1 ? "actividad abierta" : "actividades abiertas"}` : "", m.fresh.length ? `${m.fresh.length} con resultados nuevos` : ""].filter(Boolean).join(" · "); return (<>
-            <span className="caption td-date">{cap(now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }))} · {contextName}<span className="td-count">{n ? <><span className="cx-script">hoy hay</span> <span className="cx-stk">{n} {n === 1 ? "cosa" : "cosas"}</span></> : <><span className="cx-script">todo</span> <span className="cx-stk">al día</span></>}</span></span>
+            <span className="caption td-date">{cap(now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }))} · {contextName}<span className="td-count">{n ? `${n} ${n === 1 ? "cosa" : "cosas"} por revisar` : "Todo al día"}</span></span>
             <h1>{greeting(now)}, {firstName(profile)}</h1>
             {extra && <p>{extra}.</p>}
           </>); })()}
@@ -122,7 +120,6 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
           <button type="button" className="secondary" onClick={() => go({ section: "biblioteca", tab: "clases" })}><Icon name="play" size={18} /> Proyectar clase</button>
           <button type="button" className="secondary" onClick={() => go({ section: "actividades", tab: "vivo" })}><Icon name="bolt" size={18} /> Juego en vivo</button>
         </div>
-        <OwlPeek className="td-peek" happy={!m.attention.length} />
       </section>
 
       <BetaNote who="teacher" />

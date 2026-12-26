@@ -3,7 +3,6 @@ import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import Gate from "./Gate.jsx";
 import { AuthProvider } from "./lib/auth.jsx";
-import Backdrop from "./components/Backdrop.jsx";
 
 const QuestionReview = lazy(() => import("./screens/QuestionReview.jsx"));
 
@@ -14,7 +13,6 @@ const reviewOpen = (import.meta.env.DEV || import.meta.env.VITE_QUESTION_REVIEW 
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <Backdrop />
     {reviewOpen ? <Suspense fallback={null}><QuestionReview /></Suspense> : (
       <AuthProvider>
         <Gate />

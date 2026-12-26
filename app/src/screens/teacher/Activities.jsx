@@ -253,7 +253,7 @@ export function NewActivityMenu({ go, disabled, onLive }) {
             <div ref={menu} className={leaving ? "na-sheet leaving" : "na-sheet"} role="menu" aria-label="Qué quieres crear" onPointerDown={startDrag}
               style={drag ? { transform: `translateY(${drag}px)`, transition: "none" } : undefined}>
               <div className="na-grab" aria-hidden="true" />
-              <div className="na-sheet-head"><strong>¿Qué vas <em>a crear?</em></strong><button type="button" className="icon-btn" aria-label="Cerrar" onClick={close}><Icon name="x" size={18} /></button></div>
+              <div className="na-sheet-head"><strong>¿Qué vas a crear?</strong><button type="button" className="icon-btn" aria-label="Cerrar" onClick={close}><Icon name="x" size={18} /></button></div>
               <div className="na-list">{items}</div>
             </div>
           </div>

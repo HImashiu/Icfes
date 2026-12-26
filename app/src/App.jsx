@@ -16,7 +16,6 @@ import DemoBanner from "./demo/DemoBanner.jsx";
 import TeacherCode from "./components/TeacherCode.jsx";
 import LaunchNotice from "./components/LaunchNotice.jsx";
 import Consent from "./screens/Consent.jsx";
-import Mascot from "./components/Mascot.jsx";
 import { tokenFromHash } from "./lib/family.js";
 import { applyOverrides } from "./lib/overrides.js";
 import { TEACHER_SLUG, teacherExam } from "./lib/teacherExam.js";
@@ -91,7 +90,6 @@ class ScreenBoundary extends Component {
     return (
       <main className="frame">
         <div className="card cx-state">
-          <Mascot pose="thinking" size={88} />
           <strong>No pudimos mostrar esta pantalla</strong>
           <span className="caption">Lo que ya respondiste está guardado en este dispositivo. Puede ser la conexión: prueba otra vez.</span>
           <div className="cx-state-actions">
@@ -166,7 +164,6 @@ function FriendsSignIn({ onLogin }) {
     <section className="fr-screen">
       <header className="screen-head"><h1>Amigos</h1></header>
       <div className="card fr-empty">
-        <Mascot size={80} pose="happy" idle />
         <div>
           <strong>Practica con tus amigos</strong>
           <span className="caption">Con una cuenta puedes agregar amigos, animarlos, llevar una racha juntos y armar un parche con misiones de la semana.</span>

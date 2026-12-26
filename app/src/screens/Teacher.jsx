@@ -229,7 +229,7 @@ export default function Teacher({ onExit }) {
 
                 <div className="card t-card">
                   <strong>Estudiantes que necesitan apoyo</strong>
-                  <div className="table-wrap">
+                  <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
                     <table className="t-table">
                       <thead>
                         <tr><th>Estudiante</th><th>Área</th><th>Puntaje</th><th>Racha</th></tr>
@@ -286,7 +286,7 @@ export default function Teacher({ onExit }) {
                   <strong>Estudiantes</strong>
                   <CourseFilter value={course} onChange={setCourse} />
                 </div>
-                <div className="table-wrap">
+                <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
                   <table className="t-table">
                     <thead>
                       <tr><th>Estudiante</th><th>Curso</th><th>Último simulacro</th><th>Racha</th><th>XP</th></tr>
@@ -335,7 +335,7 @@ export default function Teacher({ onExit }) {
               <strong>Resultados por área</strong>
               <CourseFilter value={course} onChange={setCourse} />
             </div>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
               <table className="t-table area-table">
                 <thead>
                   <tr><th>Estudiante</th>{TEACHER_AREAS.map((a) => <th key={a}>{a}</th>)}</tr>

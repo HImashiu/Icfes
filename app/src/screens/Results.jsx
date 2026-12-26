@@ -6,7 +6,6 @@ import Saber11Report from "../components/Saber11Report.jsx";
 import { MIN_ACTIVITY_ITEMS, activityEstimate } from "../lib/saber11.js";
 import { REPEAT_SHARE, seenBefore } from "../lib/firstTry.js";
 import { confetti, play } from "../lib/motion.js";
-import Mascot from "../components/Mascot.jsx";
 import { loadHistory, recordAttempt } from "../lib/local.js";
 import { scoreAttempt } from "../lib/exam.js";
 import { attemptXp } from "../lib/xp.js";
@@ -168,7 +167,6 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
     <section className="results">
       <div className="results-hero card" ref={heroRef}>
         <div className="hero-row">
-          <Mascot pose={pct === null ? "normal" : pct >= 50 ? "celebrating" : "thinking"} size={84} idle={pct === null} />
           <div className="hero-text">
             <h1>{!delivered ? "Intento sin entregar" : headline(pct, score.answered, score.total)}</h1>
             <span className="caption">{title}</span>
@@ -283,13 +281,11 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
 
       {attempt.repechaje && delivered && score.keyed && (
         <div className="card repechaje-card">
-          <Mascot pose={won > 0 ? "celebrating" : "normal"} size={48} />
           <div><strong>Repechaje: recuperaste {fmtInt(won)} de {fmtInt(score.total)}</strong><span className="caption">{won === score.total ? "¡Todas! Esas preguntas ya no están pendientes." : "Las que aún fallas siguen en tu lista de repechaje."}</span></div>
         </div>
       )}
       {!attempt.repechaje && delivered && !locked && again.length > 0 && onRepechaje && (
         <div className="card repechaje-card">
-          <Mascot size={48} />
           <div><strong>Segunda oportunidad</strong><span className="caption">Fallaste {fmtInt(again.length)} {again.length === 1 ? "pregunta" : "preguntas"}. Inténtalas otra vez ahora.</span></div>
           <button type="button" className="primary" onClick={() => onRepechaje(again)}>Repechaje</button>
         </div>

@@ -137,7 +137,7 @@ export default function Gradebook({ api, profile, courses, assignments, models, 
             <span className="caption">{avgFinal.length ? `Nota final promedio ${book.rows.find((r) => r.final)?.final.display.includes("%") ? `${Math.round(avgFinal.reduce((a, b) => a + b, 0) / avgFinal.length)} %` : (avgFinal.reduce((a, b) => a + b, 0) / avgFinal.length).toLocaleString("es-CO", { maximumFractionDigits: 1 })}` : ""}{book.model.kind === "scale" && avgFinal.length ? ` · ${passing} de ${avgFinal.length} aprueban` : ""}</span>
           </div>
           {book.columns.length === 0 ? <p className="caption">Esta clase no tiene actividades en el periodo.</p> : (
-            <div className="table-wrap gb-wrap">
+            <div className="table-wrap gb-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
               <table className="t-table gb-table">
                 <thead>
                   <tr>

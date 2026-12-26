@@ -63,7 +63,7 @@ export default function Reinforcement({ api, courses, exams, fetchExam, guard, s
       </div>
       {plans && (
         <div className="card t-card">
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
             <table className="t-table">
               <thead><tr><th /><th>Estudiante</th><th>Competencias a reforzar</th><th>Preguntas</th></tr></thead>
               <tbody>

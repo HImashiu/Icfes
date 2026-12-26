@@ -389,7 +389,7 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
       <div className="section-head"><strong>{live ? "Tu sala" : lesson ? "Tu clase" : "Tu asignación"}</strong><span className="muted">{summary.total} preguntas</span></div>
       {summary.total > 0 && (
         <div className="b-summary">
-          <span className="chips-row">{summary.areas.map((a) => <span key={a.name} className="badge" style={{ borderLeft: `4px solid ${areaColor(a.name)}` }}>{a.name} · {a.n}</span>)}</span>
+          <span className="chips-row">{summary.areas.map((a) => <span key={a.name} className="badge"><i className="key" style={{ background: areaColor(a.name) }} aria-hidden="true" />{a.name} · {a.n}</span>)}</span>
           <span className="caption">
             Unos {summary.minutes} min (estimado){summary.avgDifficulty ? ` · dificultad media ${summary.avgDifficulty}/5` : ""}
             {summary.noKey ? ` · ${summary.noKey} sin clave` : ""}{summary.doubt ? ` · ${summary.doubt} con clave en duda` : ""}

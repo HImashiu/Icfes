@@ -40,10 +40,6 @@ mkdirSync(out, { recursive: true });
 cpSync(dist, join(out, "app"), { recursive: true });
 cpSync(join(appRoot, "public", "brand"), join(out, "brand"), { recursive: true });
 
-// Juan's owl (src/components/owlArt.js) inline in the pages, so their CSS can blink and move it: the head peeking over
-// the sample question (<!--OWL_PEEK-->) and the whole owl wherever <!--OWL_FULL--> or <!--OWL_FULL:classes--> appears.
-const { fillOwls } = await (await import(pathToFileURL(join(here, "owl-svg.mjs")).href)).owlBuilders(appRoot);
-
 // Analytics, only when its id is set at build time (nothing is loaded otherwise):
 //   CF_ANALYTICS_TOKEN   Cloudflare Web Analytics site token (no cookies)
 //   GA_MEASUREMENT_ID    Google Analytics 4 id, G-XXXXXXX
@@ -73,7 +69,7 @@ const verification = env.GOOGLE_SITE_VERIFICATION
 
 const TEXT = /\.(html|css|js|txt|xml)$/;
 const { plansHtml } = await import(pathToFileURL(join(here, "plans-html.mjs")).href);
-const fill = (text) => fillOwls(text)
+const fill = (text) => text
   .replace("<!--PLANES-->", () => plansHtml())
   .replaceAll("__SUPABASE_URL__", supabaseUrl)
   .replaceAll("__SUPABASE_ANON_KEY__", supabaseKey)

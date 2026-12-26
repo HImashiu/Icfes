@@ -60,7 +60,7 @@ function BarChart({ p, spec }) {
 function Heatmap({ p, spec }) {
   const max = pivotMax(p);
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
       <table className="cb-heat" aria-label={describeSpec(spec)}>
         <thead><tr><th />{p.cols.map((c) => <th key={c}>{label(spec.cols, c)}</th>)}</tr></thead>
         <tbody>
@@ -121,7 +121,7 @@ function LineChart({ p, spec }) {
 
 function DataTable({ p, spec }) {
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
       <table className="t-table" aria-label={describeSpec(spec)}>
         <thead><tr><th>{DIM[spec.rows].label}</th>{p.cols ? <>{p.cols.map((c) => <th key={c}>{label(spec.cols, c)}</th>)}<th>Total</th></> : <><th>{p.metric.label}</th><th>Respuestas</th></>}</tr></thead>
         <tbody>

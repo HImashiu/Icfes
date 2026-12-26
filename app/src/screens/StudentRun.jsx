@@ -52,7 +52,7 @@ export default function StudentRun({ name, attempts, questions, answerKey, avgTi
           <button key={id} type="button" role="tab" aria-selected={filter === id} className={filter === id ? "seg active" : "seg"} onClick={() => setFilter(id)}>{label}</button>
         ))}
       </div>
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
         <table className="t-table">
           <thead>
             <tr><th>N.°</th><th>Área</th><th>Respondió</th><th>Clave</th><th>Resultado</th><th>Tiempo</th><th>Curso</th><th>Pista</th><th>Cambios</th></tr>

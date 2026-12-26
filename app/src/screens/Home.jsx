@@ -2,10 +2,9 @@ import { useMemo } from "react";
 import { BetaNote } from "../components/Beta.jsx";
 import { TourButton } from "../components/tour/Tour.jsx";
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
-import { Climb } from "../components/Andes.jsx";
+import { ScoreRail } from "../components/Measures.jsx";
 import TaskRow, { dueText } from "../components/TaskRow.jsx";
-import { areaMark, fmtInt } from "../lib/brand.js";
+import { fmtInt } from "../lib/brand.js";
 import { formatClock, questionsFor } from "../lib/exam.js";
 import { loadHistory } from "../lib/local.js";
 import { pendingMisses } from "../lib/repechaje.js";
@@ -22,10 +21,8 @@ import { isOpenNow, whenLabel } from "../lib/live.js";
 
 const DAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
-// Inicio: today's climb. The scene on top places the student between base camp and their goal; under it, the trail lists
-// today's stops in order (the next task or practice, the plan, the errors to recover, the simulacro) up to the daily goal.
-// What comes from the school (games, announcements, the other tasks, the subjects) goes after. The analysis, the medals and
-// the week live in Progreso; the calendar in Materias > Tareas. Measured against the student's own goal, never classmates.
+// Inicio: one block says what to do now and where the student's score is against their own goal; the rest is plain lists.
+// The analysis, the medals and the week live in Progreso; the calendar in Materias > Tareas. Never compared with classmates.
 export default function Home({ exam, slug, resumable, onContinue, onPractice, onFirstPractice = null, onSetup, xpSession, assigned, classes, course, onStartAssigned, onLive, realName, independent = false, signedOut, onGo, onOpenSubject, exams = [], onStartSession, liveGames = [], onJoinGame = null, announcements = [], extra = null, condor = null, onFriends = null }) {
   const now = Date.now();
   const todayIndex = (new Date().getDay() + 6) % 7;
@@ -71,84 +68,83 @@ export default function Home({ exam, slug, resumable, onContinue, onPractice, on
       : { id: "score", icon: "chart", kicker: "Tu puntaje de 0 a 500", title: score.latest ? `Vas en ${score.latest.global}` : "Haz un simulacro", text: score.latest ? (score.latest.global >= goal.target ? `Pasaste tu meta de ${goal.target}` : `Te faltan ${goal.target - score.latest.global} para tu meta de ${goal.target}`) : "Con tiempo, como el examen", disabled: !score.latest && !exam, go: () => (score.latest ? onGo?.("progress") : onSetup({ scope: "all", mode: "timed" })) },
   ].filter(Boolean);
   const [first, ...rest] = stops;
+  const latest = score.latest?.global ?? null;
   const openGames = liveGames.filter((g) => isOpenNow(g, now));
   const laterGames = liveGames.filter((g) => !isOpenNow(g, now));
   const more = pending.filter((t) => t !== next || resumable).slice(0, 3);
 
   return (
-    <section className="home cu">
-      <header className="cu-scene">
-        <div className="cu-hello">
-          <div className="cu-who">
-            <span className="cu-kicker">{course ? `Curso ${course}` : realName ? (independent ? "Práctica personal" : "Tu colegio") : "Sin cuenta"}</span>
-            <h1>{realName ? <>Hola, <span className="cx-script">{realName}</span></> : <>Sube a tu <span className="cx-script">cumbre</span></>}</h1>
-          </div>
-          <div className="cu-tools">
-            {signedOut && onGo && <button type="button" className="primary login-btn" onClick={() => onGo("login")}>Iniciar sesión</button>}
-            {onLive && <button type="button" className="cu-tool cu-tool-live" data-tour="s-live" onClick={onLive} aria-label="Juego en vivo" title="Juego en vivo"><Icon name="play" size={18} /><span>Juego en vivo</span></button>}
-            {onFriends && <button type="button" className="cu-tool" data-tour="s-friends" onClick={onFriends} aria-label="Amigos" title="Amigos"><Icon name="users" size={20} /></button>}
-            <TourButton className="cu-tool cu-tool-help" label="Ayuda" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour"))} />
-          </div>
+    <section className="home hm">
+      <header className="hm-top">
+        <div>
+          <h1>{realName ? `Hola, ${realName}` : "Prepara tu Saber 11"}</h1>
+          <span className="caption">{course ? `Curso ${course}` : realName ? (independent ? "Práctica personal" : "Tu colegio") : "Sin cuenta: tu avance queda en este dispositivo"}</span>
         </div>
-        <div className="cu-stats">
-          <button type="button" className="cu-days" data-tour="s-count" onClick={() => onGo?.("profile")}>
-            {left == null || left < 0
-              ? <span>{left == null ? "Pon la fecha de tu Saber 11" : "Ya presentaste el examen"}</span>
-              : <><b>{left === 0 ? "Hoy" : fmtInt(left)}</b><span>{left === 0 ? "es tu Saber 11" : `${left === 1 ? "día" : "días"} para tu Saber 11`}</span></>}
-          </button>
-          <span className="cu-stat"><Icon name="flame" size={16} className="cu-flame" /><b>{streak}</b> {streak === 1 ? "día seguido" : "días seguidos"}</span>
-          <span className="cu-stat"><Icon name="bolt" size={16} className="cu-bolt" /><b>{fmtInt(xp)}</b> XP</span>
+        <div className="hm-tools">
+          {signedOut && onGo && <button type="button" className="primary login-btn" onClick={() => onGo("login")}>Iniciar sesión</button>}
+          {onLive && <button type="button" className="hm-tool hm-live" data-tour="s-live" onClick={onLive} aria-label="Juego en vivo" title="Juego en vivo"><Icon name="play" size={18} /><span>Juego en vivo</span></button>}
+          {onFriends && <button type="button" className="hm-tool" data-tour="s-friends" onClick={onFriends} aria-label="Amigos" title="Amigos"><Icon name="users" size={20} /></button>}
+          <TourButton className="hm-tool" label="Ayuda" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour"))} />
         </div>
-        <Climb score={score.latest?.global ?? null} target={goal.target} happy={ins.practicedToday} />
       </header>
 
-      {openGames.length > 0 && <div className="cu-now"><LiveGames games={openGames} now={now} onJoin={onJoinGame} /></div>}
+      {openGames.length > 0 && <LiveGames games={openGames} now={now} onJoin={onJoinGame} />}
 
-      <div className="cu-grid">
-        <div className="cu-col">
-          <ol className="cu-trail" aria-label="Tu ruta de hoy">
-            <li className="cu-stop now" data-tour="s-hero">
-              <span className="cu-node" aria-hidden="true"><Icon name={first.icon} size={26} strokeWidth={2.6} /></span>
-              <div className="cu-poster">
-                <span className="cu-kicker">{first.kicker}</span>
-                <strong>{first.title}</strong>
-                <span className="cu-text">{first.text}</span>
-                {first.progress != null && <div className="progress thin"><span style={{ width: `${first.progress * 100}%` }} /></div>}
-                <button type="button" className="primary" onClick={first.go} disabled={first.disabled}>{first.cta} <Icon name="arrow" size={18} strokeWidth={3} /></button>
-              </div>
-            </li>
-            {rest.map((s, i) => (
-              <li key={s.id} className={s.done ? "cu-stop done" : "cu-stop"} data-tour={i === 0 ? "s-quick" : undefined}>
-                <span className="cu-node" aria-hidden="true"><Icon name={s.done ? "check" : s.icon} size={20} strokeWidth={s.done ? 3.4 : 2.4} /></span>
-                <button type="button" className="cu-step" onClick={s.go} disabled={s.disabled}>
-                  <span><span className="cu-kicker">{s.done ? `${s.kicker} · listo` : s.kicker}</span><strong>{s.title}</strong><span className="caption">{s.text}</span></span>
-                  <Icon name="right" size={18} strokeWidth={3} />
-                </button>
-              </li>
-            ))}
-            <li className={goalPct >= 1 ? "cu-stop end done" : "cu-stop end"} data-tour="s-goal">
-              <span className="cu-node" aria-hidden="true"><Icon name={goalPct >= 1 ? "check" : "trophy"} size={22} strokeWidth={goalPct >= 1 ? 3.4 : 2.4} /></span>
-              <div className="cu-goal">
-                <span className="cu-goal-top"><strong>{goalPct >= 1 ? "Meta de hoy lograda" : "Meta de hoy"}</strong><b>{fmtInt(today)}/{goal.dailyXp} XP</b></span>
-                <div className="cu-bar" role="img" aria-label={`Meta de hoy: ${today} de ${goal.dailyXp} XP`}><span style={{ width: `${goalPct * 100}%` }} /></div>
-                <div className="week-row mini" role="img" aria-label={`Días con práctica esta semana: ${weekly.filter((v) => v > 0).length}`}>
-                  {DAYS.map((d, i) => {
-                    const state = i < todayIndex ? (weekly[i] > 0 ? "done" : "empty") : i === todayIndex ? (weekly[i] > 0 ? "done today" : "today") : "empty";
-                    return <span key={d + i} className={`day ${state}`}>{d}</span>;
-                  })}
-                </div>
-              </div>
-            </li>
-          </ol>
+      <div className="slab">
+        <div className="slab-main" data-tour="s-hero">
+          <span className="slab-kicker">{first.kicker}</span>
+          <strong>{first.title}</strong>
+          <span className="slab-text">{first.text}</span>
+          {first.progress != null && <span className="slab-bar" aria-hidden="true"><span style={{ width: `${first.progress * 100}%` }} /></span>}
+          <button type="button" className="slab-go" onClick={first.go} disabled={first.disabled}>{first.cta} <Icon name="arrow" size={18} strokeWidth={2.6} /></button>
+        </div>
+        <div className="slab-score">
+          <span className="slab-kicker">{latest == null ? "Tu puntaje" : "Tu puntaje estimado"}</span>
+          {latest == null ? <strong className="none">Aún sin medir</strong> : <strong>{latest}<small>de 500</small></strong>}
+          <ScoreRail score={latest} target={goal.target} />
+          <span className="slab-text">{latest == null ? "Sale con las dos sesiones de un simulacro." : latest >= goal.target ? "Pasaste tu meta." : `Te faltan ${goal.target - latest} puntos para tu meta.`}</span>
+        </div>
+      </div>
+
+      <div className="hm-facts">
+        <button type="button" className="hm-fact" data-tour="s-count" onClick={() => onGo?.("profile")}>
+          {left == null || left < 0
+            ? <><b className="txt">{left == null ? "Pon la fecha" : "Presentado"}</b><span>{left == null ? "de tu Saber 11" : "tu Saber 11"}</span></>
+            : <><b>{left === 0 ? "Hoy" : fmtInt(left)}</b><span>{left === 0 ? "es tu Saber 11" : `${left === 1 ? "día" : "días"} para tu Saber 11`}</span></>}
+        </button>
+        <span className="hm-fact"><b>{streak}</b><span>{streak === 1 ? "día seguido" : "días seguidos"}</span></span>
+        <span className="hm-fact"><b>{fmtInt(xp)}</b><span>XP en total</span></span>
+        <div className="hm-goal" data-tour="s-goal">
+          <span className="hm-goal-top"><strong>{goalPct >= 1 ? "Meta de hoy lograda" : "Meta de hoy"}</strong><b>{fmtInt(today)} de {goal.dailyXp} XP</b></span>
+          <span className="hm-week" role="img" aria-label={`Meta de hoy: ${today} de ${goal.dailyXp} XP. Días con práctica esta semana: ${weekly.filter((v) => v > 0).length}`}>
+            {DAYS.map((d, i) => <span key={d + i} className={i === todayIndex ? "now" : i > todayIndex ? "next" : ""}><i><span style={{ height: `${i === todayIndex ? goalPct * 100 : weekly[i] > 0 && i < todayIndex ? 100 : 0}%` }} /></i>{d}</span>)}
+          </span>
+        </div>
+      </div>
+
+      <div className="hm-grid">
+        <div className="hm-col">
+          {rest.length > 0 && <section className="hm-list">
+            <h2>También hoy</h2>
+            <ol>
+              {rest.map((s, i) => (
+                <li key={s.id} data-tour={i === 0 ? "s-quick" : undefined}>
+                  <button type="button" className={s.done ? "hm-step done" : "hm-step"} onClick={s.go} disabled={s.disabled}>
+                    <span><strong>{s.title}</strong><span className="caption">{s.done ? `${s.kicker}: listo` : s.text}</span></span>
+                    <Icon name={s.done ? "check" : "right"} size={18} strokeWidth={2.6} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>}
           <StudentAnnouncements rows={activeAnnouncements(announcements)} limit={2} subjectOf={(id) => subjects.find((x) => x.courseIds.includes(id)) ?? null} />
           <BetaNote />
         </div>
 
-        <div className="cu-col">
+        <div className="hm-col">
           {laterGames.length > 0 && <LiveGames games={laterGames} now={now} onJoin={onJoinGame} />}
           {!assigned ? (
             <div className="card sh-card sh-allclear">
-              <Mascot size={52} />
               <div><strong>Tus materias y tareas</strong><span className="caption">Inicia sesión para ver cada materia, tu práctica y, si estás en una clase, tus tareas y notas.</span></div>
               {onGo && <button type="button" className="secondary" onClick={() => onGo("login")}>Iniciar sesión</button>}
             </div>
@@ -160,25 +156,24 @@ export default function Home({ exam, slug, resumable, onContinue, onPractice, on
               </div>
               {more.length ? more.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} now={now} />) : !pending.length && (
                 <div className="sh-allclear">
-                  <Mascot size={52} pose="happy" />
                   <div><strong>{condor.rest ? "Hoy descansas" : "Estás al día"}</strong><span className="caption">{condor.rest ? "Profesor Cóndor no te deja tareas hoy: repasa tus notas y descansa." : "Terminaste las tareas de Cóndor de hoy. Mañana te deja las siguientes."}</span></div>
                 </div>
               )}
             </div>
           )}
           {subjects.length > 0 && (
-            <div className="cu-covers-box" data-tour="s-subjects">
-              <div className="section-head"><h2 className="cx-mega">Tus <span className="cx-script">materias</span></h2><button type="button" className="link" onClick={() => onGo?.("subjects")}>Ver materias</button></div>
-              <div className="cu-covers">
-                {subjects.map((s) => (
-                  <button key={s.id} type="button" className="cover small" style={{ "--c": s.color }} onClick={() => onOpenSubject?.(s.id)}>
-                    <span className="cover-mark" aria-hidden="true" data-mark={areaMark(s.area)} />
-                    <strong>{s.name}</strong>
-                    <span className="cover-foot"><b title="Resultado de tu última actividad">{s.last == null ? "—" : `${s.last} %`}</b>{s.pending > 0 && <span className="cover-due">{s.pending} por hacer</span>}</span>
-                  </button>
+            <section className="hm-list" data-tour="s-subjects">
+              <h2>Tus materias <button type="button" className="link" onClick={() => onGo?.("subjects")}>Ver materias</button></h2>
+              <ol>
+                {subjects.map((x) => (
+                  <li key={x.id}><button type="button" className="hm-step subj" onClick={() => onOpenSubject?.(x.id)}>
+                    <i className="key" style={{ background: x.color }} aria-hidden="true" />
+                    <span><strong>{x.name}</strong><span className="caption">{x.pending > 0 ? `${x.pending} por hacer` : "Al día"}</span></span>
+                    <b title="Resultado de tu última actividad">{x.last == null ? "—" : `${x.last} %`}</b>
+                  </button></li>
                 ))}
-              </div>
-            </div>
+              </ol>
+            </section>
           )}
           {extra}
         </div>

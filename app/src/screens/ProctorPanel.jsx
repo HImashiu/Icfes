@@ -29,7 +29,7 @@ export default function ProctorPanel({ api, assignment, members }) {
         </div>
       )}
       {per.length === 0 ? <p className="caption">Todavía no hay salidas registradas. Se registra cuando un estudiante cambia de pestaña o ventana, y cuando el cursor sale del examen.</p> : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
           <table className="t-table">
             <thead><tr><th>Estudiante</th><th>Salidas</th><th>Tiempo fuera</th><th>Cursor fuera</th><th>Inactivo</th><th /></tr></thead>
             <tbody>

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import Icon from "../components/Icon.jsx";
-import Mascot, { OwlPeek } from "../components/Mascot.jsx";
 import { formatClock, questionsFor, timedSeconds } from "../lib/exam.js";
-import { areaColor, areaMark, fmtInt } from "../lib/brand.js";
+import { areaColor, fmtInt } from "../lib/brand.js";
 import { WEAKEST_AREA } from "../data/mock.js";
 import { Select } from "../components/Controls.jsx";
 import { loadOrder, moveArea, normalizeOrder, saveOrder } from "../lib/order.js";
@@ -66,14 +65,13 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         <button type="button" className="icon-btn" onClick={onBack} aria-label="Volver">
           <Icon name="left" />
         </button>
-        <h1>{full ? <>Tu <span className="cx-script">simulacro</span></> : <>¿Qué <span className="cx-script">practicas</span> hoy?</>}</h1>
+        <h1>{full ? "Tu simulacro" : "¿Qué practicas hoy?"}</h1>
       </header>
 
       <div className="su-grid">
       <div className="su-col">
       {spent && (
         <div className="card su-spent">
-          <Mascot size={64} pose="happy" />
           <div>
             <strong>{quota ? `¡Hiciste tus ${fmtInt(quota.limit)} preguntas de hoy!` : "¡Hiciste tus preguntas de hoy!"}</strong>
             <span className="caption">Mañana tienes otras nuevas. Mientras tanto, esto no gasta tu cupo:</span>
@@ -86,17 +84,13 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
         </div>
       )}
 
-      <div className="posters" role="radiogroup" aria-label="Qué practicar">
-        <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "poster whole on" : "poster whole"} onClick={() => setScope("all")}>
-          <OwlPeek className="poster-owl" width={84} happy={scope === "all"} />
-          <strong>{wholeName}</strong>
-          <span>{fmtInt(exam.questions.length)} preguntas</span>
-        </button>
-        {exam.sections.map((s) => (
-          <button key={s.name} type="button" role="radio" aria-checked={scope === s.name} className={scope === s.name ? "poster on" : "poster"} style={{ "--c": areaColor(s.name) }} onClick={() => setScope(s.name)}>
-            <span className="cover-mark" aria-hidden="true" data-mark={areaMark(s.name)} />
-            <strong>{s.name}</strong>
-            <span>{fmtInt(s.questions.length)} preguntas{mine[s.name]?.enough ? <> · <b>{mine[s.name].pct} %</b></> : null}</span>
+      <div className="pick" role="radiogroup" aria-label="Qué practicar">
+        {[{ name: "all", title: wholeName, n: exam.questions.length }, ...exam.sections.map((x) => ({ name: x.name, title: x.name, n: x.questions.length, color: areaColor(x.name), pct: mine[x.name]?.enough ? mine[x.name].pct : null }))].map((o) => (
+          <button key={o.name} type="button" role="radio" aria-checked={scope === o.name} className={scope === o.name ? "pick-row on" : "pick-row"} onClick={() => setScope(o.name)}>
+            <span className="pick-dot" aria-hidden="true" />
+            <strong>{o.color && <i className="key" style={{ background: o.color }} aria-hidden="true" />}{o.title}</strong>
+            {o.pct != null && <span className="caption">{o.pct} % de aciertos</span>}
+            <span className="pick-n">{fmtInt(o.n)} preguntas</span>
           </button>
         ))}
       </div>
@@ -137,7 +131,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
 
       {pendingKeys.length > 0 && onRepechaje && !spent && (
         <div className="card repechaje-card">
-          <Mascot size={48} />
           <div>
             <strong>Repechaje</strong>
             <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta que fallaste" : "preguntas que fallaste"} te esperan para una segunda oportunidad.</span>
@@ -188,7 +181,6 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
           {pendingKeys.length > 0 && <span className="caption">{pendingKeys.length} {pendingKeys.length === 1 ? "pregunta fallada espera" : "preguntas falladas esperan"} repechaje.</span>}
         </div>
         <div className="tip card">
-          <Mascot size={56} pose={ins.weakest && scope === ins.weakest.name ? "happy" : "normal"} />
           <p>{ins.weakest && scope !== ins.weakest.name ? `Tu área con menos aciertos es ${ins.weakest.name} (${ins.weakest.pct} %). Un rato ahí sube tu puntaje rápido.` : "Practica unos minutos cada día para mantener tu racha."}</p>
         </div>
         {ins.weakest && scope !== ins.weakest.name && exam.sections.some((x) => x.name === ins.weakest.name) && (

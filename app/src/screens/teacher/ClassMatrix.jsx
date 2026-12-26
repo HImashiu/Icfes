@@ -130,7 +130,7 @@ export default function ClassMatrix({ api, profile, courses, members, directors,
           {grade ? `Todavía no hay cursos de ${gradeLabel(grade)}.` : "Todavía no hay cursos."} <button type="button" className="link" onClick={() => setCreating(true)}>Crear {grade ? `cursos de ${gradeLabel(grade)}` : "el primero"}</button>
         </div>
       ) : (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
           <table className="cm2-table">
             <thead>
               <tr>

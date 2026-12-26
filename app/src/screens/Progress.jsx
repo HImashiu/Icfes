@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
 import History from "./History.jsx";
 import { ErrorNotebook, StudyPlan } from "./StudyTools.jsx";
 import { fmtInt } from "../lib/brand.js";
@@ -8,7 +7,7 @@ import { loadHistory } from "../lib/local.js";
 import { achievements } from "../lib/achievements.js";
 import { scoreSummary } from "../lib/simulacro.js";
 import { loadGoal } from "../lib/goal.js";
-import { Cordillera } from "../components/Andes.jsx";
+import { AreaBars } from "../components/Measures.jsx";
 import ScoreCard from "../components/ScoreCard.jsx";
 import { MIN_AREA_ANSWERS, practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
 import { areaShort, contextColor } from "../lib/teaching.js";
@@ -49,7 +48,7 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
       {tab === "plan" && <StudyPlan onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
       {tab === "resumen" && (
         <>
-          {ins.sessions > 0 && <Cordillera areas={ins.areas} onPick={onPracticeArea} />}
+          {ins.sessions > 0 && <AreaBars areas={ins.areas} onPick={onPracticeArea} />}
           <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} />
           {score.trend.length > 1 && <ScoreTrend summary={score} target={goal.target} />}
           <Summary ins={ins} history={history} onPracticeArea={onPracticeArea} onNew={onNew} />
@@ -63,7 +62,6 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
   if (ins.sessions === 0) {
     return (
       <div className="card sh-allclear">
-        <Mascot size={72} pose="thinking" />
         <div><strong>Tu análisis aparece con tu primer simulacro</strong><span className="caption">Verás tus aciertos por área, cómo vas cambiando y en qué te demoras más.</span></div>
         <button type="button" className="primary" onClick={onNew}>Practicar</button>
       </div>
@@ -152,7 +150,6 @@ function Badges({ badges }) {
   return (
     <>
       <div className="card pg-badge-head">
-        <Mascot size={64} pose={got.length ? "happy" : "normal"} />
         <div><strong>{got.length} de {badges.length} logros</strong><span className="caption">Cada logro se gana practicando y entregando a tiempo. Solo cuentas tú: nadie compite contra nadie.</span></div>
       </div>
       <div className="pg-badges">

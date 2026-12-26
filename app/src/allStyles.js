@@ -18,4 +18,3 @@ import "./screens/growth/growth.css";
 import "./screens/friends.css";
 import "./styles.css";
 import "./cx.css";
-import "./cumbre.css";
