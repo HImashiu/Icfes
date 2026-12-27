@@ -345,6 +345,29 @@ export function readKey(lines, numbers, ocr = false) {
   return Object.keys(got).length >= Math.max(2, numbers.length * 0.6) ? got : {};
 }
 
+// What one box drawn on a page holds: a whole question (`full`), or a piece of it (then everything is in `stem`).
+export function readPiece(page) {
+  let items = readingOrder([page]);
+  // Leftovers of the question before ("D. Jueves" above "2. …") and the heading of the next group are not part of it.
+  const starts = items.findIndex((e) => e.kind === "text" && (TITLED.test(e.text) || NUMBERED.test(e.text)));
+  if (starts > 0 && items.slice(0, starts).every((e) => e.kind === "text") && /^\(?[A-D]\s*[.)]/.test(items[0].text)) items = items.slice(starts);
+  const ends = items.findIndex((e, i) => i > 2 && e.kind === "text" && SHARED.test(e.text));
+  if (ends > 0) items = items.slice(0, ends);
+  const several = splitQuestions(items).found.filter((q) => q.options);
+  const opts = { bold: true, quotes: false };
+  if (several.length > 1) return { several: several.map((q) => readOne({ ...q, group: null }, opts)) };
+  const at = items.findIndex((e) => e.kind === "text");
+  const m = at >= 0 && (TITLED.exec(items[at].text) ?? NUMBERED.exec(items[at].text));
+  if (m && items.length > at + 1) items[at] = { ...items[at], skip: m[0].length };
+  const q = readOne({ number: 0, page: page.number, items, group: null }, opts);
+  const filled = q.options.filter((o, i) => o || q.optionPictures[i]).length;
+  if (filled >= 2) return { ...q, full: true };
+  // Read again without looking for options: "A. Lunes" alone is a piece of text.
+  const pictures = [];
+  const text = join(blocks(items, opts).map((b) => (b.kind === "para" ? paraSource(b, opts) : b.kind === "table" ? tableSource(b, opts) : `[[figura:p${pictures.push({ id: `p${pictures.length}`, page: b.page, box: b.box, url: b.url }) - 1}]]`)));
+  return { full: false, stimulus: "", stem: text, options: ["", "", "", ""], optionPictures: [null, null, null, null], pictures };
+}
+
 // `pages`: [{ number, lines, figures, tables, raw }], `raw` being every line of the page (the key may sit in a table).
 export function readQuestions(pages) {
   const items = readingOrder(withoutHeaders(pages));

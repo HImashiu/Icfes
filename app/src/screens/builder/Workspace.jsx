@@ -8,14 +8,16 @@ import RichText from "../../components/RichText.jsx";
 import { DIFFICULTY_LABEL } from "../../lib/bank.js";
 import { areaColor } from "../../lib/brand.js";
 import { openSource } from "../../lib/builder/pdfSource.js";
-import { draftOf, importDocument, scannedPages } from "../../lib/builder/importDoc.js";
+import { draftOf, importDocument, readBox, scannedPages } from "../../lib/builder/importDoc.js";
 import { numericOrder, reorderOptions, reviewDraft, shuffled } from "../../lib/builder/review.js";
+import { parsePasted } from "../../lib/builder/pasteText.js";
 import { cleanText, parseQuestionText, splitOptions } from "../../lib/builder/richSource.js";
 import { forgetDoc, recentDocs, rememberDoc, saveSession, clearSession, touchDoc } from "../../lib/builder/docStore.js";
 import { draftToRow, emptyDraft, rowToQuestion, shrinkImage, TEACHER_AREAS, validateDraft } from "../../lib/teacherExam.js";
 import CropDialog from "./CropDialog.jsx";
 import FormulaDialog from "./FormulaDialog.jsx";
 import { ImportDialog, PagesDialog, ReadingDialog } from "./ImportDialog.jsx";
+import KeyDialog from "./KeyDialog.jsx";
 import PasteDialog from "./PasteDialog.jsx";
 import { placeFigure, placeFormula, RichCtx, RichField, Toolbar, useRichFields } from "./RichField.jsx";
 import SourcePane from "./SourcePane.jsx";
@@ -26,6 +28,14 @@ const LETTERS = ["A", "B", "C", "D"];
 const uid = () => Math.random().toString(36).slice(2, 10);
 const OCR_ALONE = 8; // scanned pages read without asking which ones
 const newFigId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+const filled = (x, i) => Boolean(x.options[i]?.trim() || x.optionImages?.[i]);
+const joined = (...list) => list.filter((t) => t?.trim()).join("\n\n");
+// Where the next piece of a question goes: its text, then the options in order, then another question.
+const nextPlace = (x) => {
+  if (!x.stem.trim()) return "stem";
+  const i = [0, 1, 2, 3].findIndex((k) => !filled(x, k));
+  return i < 0 ? "new" : `opt-${LETTERS[i]}`;
+};
 const withUid = (d) => ({ ...d, uid: d.uid ?? uid() });
 
 const isBlank = (x) => !x.id && !x.stem.trim() && !x.stimulus.trim() && x.options.every((o) => !o.trim()) && !(x.optionImages ?? []).some(Boolean) && !(x.figures ?? []).length;
@@ -61,14 +71,19 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   const wide = () => typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1101px)").matches;
   const [student, setStudent] = useState(wide);
   const [pasting, setPasting] = useState(false);
+  const [keying, setKeying] = useState(false);
   const [extras, setExtras] = useState({}); // parts opened by hand, by question: { uid: { stimulus: true } }
   const anySaved = useRef(false);
 
   const d = drafts[cur] ?? drafts[0];
-  const notify = useCallback((text, bad = false) => setToast({ text, bad, at: Date.now() }), []);
+  const notify = useCallback((text, bad = false, undo = null) => setToast({ text, bad, undo, at: Date.now() }), []);
+  // The questions as they are now, to undo a step that filled several fields at once.
+  const now = useRef(null);
+  now.current = { drafts, cur };
+  const undoTo = (snap) => () => { setDrafts(snap.drafts); setCur(snap.cur); setToast(null); };
   useEffect(() => {
     if (!toast) return undefined;
-    const t = setTimeout(() => setToast(null), 4200);
+    const t = setTimeout(() => setToast(null), toast.undo ? 8000 : 4200);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -96,7 +111,87 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   const rich = useRichFields({ figs, onFormula: openFormula, onImage: (name, file) => {
     const part = name.slice(d.uid.length + 1);
     uploadTo([file], part === "group" ? "group" : /^opt[A-D]$/.test(part) ? `opt-${part.slice(3)}` : "fig");
-  } });
+  }, onKey: (name, e, field) => fieldKey(name.slice(d.uid.length + 1), e, field),
+  onPasted: (name, src, text) => pasted(name.slice(d.uid.length + 1), src, text),
+  onTyped: (name, src, field) => typed(name.slice(d.uid.length + 1), src, field) });
+
+  // ---- from one field to the next --------------------------------------------------------------------------
+  const focusField = (label) => setTimeout(() => {
+    const q = (s) => document.querySelector(`.qb-work ${s}`);
+    if (label === "answer") { (q('.qb-letter[aria-pressed="true"]') ?? q(".qb-letter"))?.focus(); return; }
+    q(`[data-field="${label}"] [role="textbox"], .qb-work [data-field="${label}"] textarea, .qb-work [data-field="${label}"] input`)?.focus();
+  }, 30);
+  const focusMissing = (x) => { const to = nextPlace(x); focusField(to === "stem" ? (x.groupId && x.groupText.trim() ? "optA" : "stem") : to === "new" ? "answer" : `opt${to.slice(4)}`); };
+  const afterOption = (i) => { const k = [0, 1, 2, 3].find((n) => n > i && !d.optionImages?.[n]); focusField(k == null ? "answer" : `opt${LETTERS[k]}`); };
+  // Enter goes on: from an option to the next, from the last one to the answer. In the question's text it is still a new
+  // paragraph; twice in a row, or Tab, goes to option A. Shift+Enter always breaks the line.
+  const fieldKey = (part, e, field) => {
+    if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent?.isComposing) return false;
+    const at = window.getSelection()?.anchorNode;
+    const here = at?.nodeType === 1 ? at : at?.parentElement;
+    if (here?.closest("td,th,li")) return false;
+    const opt = /^opt([A-D])$/.exec(part);
+    if (opt) { if (e.key !== "Enter") return false; afterOption(LETTERS.indexOf(opt[1])); return true; } // Tab still reaches the option's buttons
+    if (e.key === "Tab" && (part === "stimulus" || part === "group")) { focusField("stem"); return true; }
+    if (part !== "stem") return false;
+    if (e.key === "Enter") {
+      const root = field.el();
+      let block = here;
+      while (block && block !== root && block.parentElement !== root) block = block.parentElement;
+      if (!root || block === root || block !== root.lastElementChild || block.textContent.trim() || block.querySelector("img,table") || !root.textContent.trim()) return false;
+      block.remove();
+      field.emit();
+    }
+    afterOption(-1);
+    return true;
+  };
+  // Writing "A." on a new line of the question starts the options; the letter of its own option is not needed.
+  const typed = (part, src, field) => {
+    const opt = /^opt([A-D])$/.exec(part)?.[1];
+    const text = field.el()?.innerText ?? "";
+    if (opt && new RegExp(`^\\s*\\(?${opt}[.)][ \\u00a0]$`, "i").test(text)) { field.setSource(""); return; }
+    if (part === "stem" && /\S[\s\S]*\n\s*\(?a[.)][ \u00a0]$/i.test(text)) { field.setSource((src ?? "").replace(/\s*\(?a[.)]\s*$/i, "")); afterOption(-1); }
+  };
+  // Pasted text with options shares itself out; several questions become several. Anything else is pasted as it is.
+  const pasted = (part, src, text) => {
+    const snap = now.current;
+    const undo = undoTo(snap);
+    const count = (list) => list.reduce((n, q) => n + q.options.filter(Boolean).length, 0);
+    const plain = parsePasted(text);
+    const rich2 = src && src !== text ? parsePasted(src) : plain;
+    const list = rich2.length === plain.length && count(rich2) >= count(plain) ? rich2 : plain;
+    if ((part === "stem" || part === "stimulus") && list.length > 1 && list.every((q) => q.options.filter(Boolean).length >= 2)) {
+      addPasted(list, undo);
+      return true;
+    }
+    const [q] = list;
+    if (q && list.length === 1 && q.options.filter(Boolean).length >= 2 && (part === "stem" || part === "stimulus" || /^opt/.test(part))) {
+      const head = part === "stem" || part === "stimulus" || !d.stem.trim();
+      update((x) => ({ ...x, stimulus: head ? joined(x.stimulus, q.stimulus) : x.stimulus, stem: head ? joined(x.stem, q.stem) : x.stem,
+        options: x.options.map((o, i) => q.options[i] || o), answer: q.answer || x.answer, explanation: q.explanation || x.explanation }));
+      notify(q.answer ? "Pregunta repartida, con su respuesta." : "Pregunta repartida. Escribe la letra de la correcta.", false, undo);
+      focusField(q.answer ? "stem" : "answer");
+      return true;
+    }
+    // Four loose lines on an empty option: one for each.
+    const opt = /^opt([A-D])$/.exec(part)?.[1];
+    const lines = (src || text).split("\n").map((l) => l.replace(/^\s*(?:[-•*·]|\d[.)])\s+/, "").trim()).filter(Boolean);
+    const from = LETTERS.indexOf(opt);
+    if (opt && !d.options[from].trim() && lines.length > 1 && lines.length === 4 - from && !/<(table|ul|ol)\b/.test(src || "")) {
+      update((x) => ({ ...x, options: x.options.map((o, i) => (i >= from ? lines[i - from] : o)) }));
+      notify("Una línea en cada opción.", false, undo);
+      focusField("answer");
+      return true;
+    }
+    return false;
+  };
+  const setAnswers = (got) => {
+    const undo = undoTo(now.current);
+    setDrafts((ds) => ds.map((x, i) => (got[i] && got[i] !== x.answer ? { ...x, answer: got[i], dirty: true } : x)));
+    setKeying(false);
+    const n = Object.keys(got).length;
+    notify(n === 1 ? "Respuesta puesta." : `${n} respuestas puestas.`, false, undo);
+  };
 
   // ---- the document --------------------------------------------------------------------------------------
   const openFiles = async (files) => {
@@ -112,7 +207,6 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
       const id = await rememberDoc(profile.id, files, next.name);
       setDocEntry({ id, name: next.name, files });
       setRecent((await recentDocs(profile.id)) ?? []);
-      readDoc(next);
     } catch (e) {
       notify(e.message?.startsWith("Elige") ? e.message : "No se pudo abrir ese archivo. ¿Es un PDF o una foto?", true);
     } finally {
@@ -128,9 +222,76 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     ...LETTERS.map((l) => ({ id: `opt-${l}`, label: `Opción ${l}` })),
   ];
   const targetLabel = (id) => targets.find((t) => t.id === id)?.label ?? id;
+  // The box drawn on the page goes straight to its place, and the place moves on. A box around a whole question fills it all.
+  const places = [
+    { id: "stem", label: "Enunciado", say: "el enunciado" }, ...LETTERS.map((l) => ({ id: `opt-${l}`, label: l, name: `Opción ${l}`, say: `la opción ${l}` })),
+    { id: "stimulus", label: "Texto de apoyo", say: "el texto de apoyo" }, ...(d.groupId ? [{ id: "group", label: "Texto compartido", say: "el texto compartido" }] : []),
+    { id: "fig", label: "Imagen", say: "la imagen" }, { id: "explanation", label: "Explicación", say: "la explicación" }, ...(saver ? [] : [{ id: "new", label: "Otra pregunta" }]),
+  ];
+  const place = pending && !pending.image ? pending.id : nextPlace(d) === "new" && saver ? "fig" : nextPlace(d);
+  const takeBox = async (box, n) => {
+    setBusy("Leyendo el recuadro…");
+    const slow = setTimeout(() => setBusy("Leyendo la página… solo tarda la primera vez"), 900);
+    try {
+      const got = await readBox(doc, n, box, { option: place.startsWith("opt-") });
+      const source = { page: n, box };
+      const snap = now.current;
+      const undo = undoTo(snap);
+      const x = snap.drafts[snap.cur];
+      const fresh = () => ({ ...emptyDraft({ area: x.area, visibility: x.visibility, competencia: x.competencia, tema: x.tema }) });
+      const made = (q) => { const { answer, ...rest } = draftOf({ ...q, area: null, group: null }, {}, newFigId); return rest; };
+      setPending(null);
+      if (got.several && !saver) {
+        append(got.several.map((q) => withUid({ ...fresh(), ...made(q), dirty: true })), true);
+        notify(`Agregué ${got.several.length} preguntas.`, false, undo);
+        return;
+      }
+      const piece = got.several ? got.several[0] : got;
+      const only = piece.stem.replace(/\n*\[\[figura:[^\]]+\]\]\n*/g, " ").trim();
+      let next;
+      let said;
+      const base = place === "new" ? fresh() : x;
+      // An option's picture goes without the "A." printed beside it.
+      const alone = piece.pictures.length === 1 && !only.replace(/^\(?[A-Da-d]\s*[.)]?\s*$/, "") ? piece.pictures[0].url : got.image;
+      const image = (to) => (to === "fig" ? { ...base, figures: [...(base.figures ?? []), { id: newFigId(), url: got.image }] } : { ...base, optionImages: LETTERS.map((l, i) => (to === `opt-${l}` ? alone : base.optionImages?.[i] ?? null)) });
+      if (place === "fig") { next = image("fig"); said = "Imagen agregada."; }
+      else if (piece.full && !["group", "explanation"].includes(place)) {
+        const q = made(piece);
+        next = { ...base, stimulus: joined(base.stimulus, q.stimulus), stem: joined(base.stem, q.stem), figures: [...(base.figures ?? []), ...q.figures],
+          options: base.options.map((o, i) => (q.optionImages[i] ? q.options[i] : q.options[i] || o)), optionImages: LETTERS.map((_, i) => q.optionImages[i] ?? base.optionImages?.[i] ?? null) };
+        said = LETTERS.every((_, i) => filled(next, i)) ? "Pregunta puesta. Marca la respuesta, o encierra la siguiente." : "Puse lo que leí. Encierra lo que falta.";
+      } else if (place.startsWith("opt-")) {
+        const i = LETTERS.indexOf(place.slice(4));
+        const text = only.replace(/^\(?[A-Da-d]\s*[.)]\s*/, "").replace(/\n+/g, " ");
+        const asText = text && !piece.pictures.length;
+        next = asText ? { ...base, options: base.options.map((o, k) => (k === i ? text : o)), optionImages: LETTERS.map((_, k) => (k === i ? null : base.optionImages?.[k] ?? null)) } : image(place);
+        said = `${asText ? "Texto" : "Imagen"} en la opción ${place.slice(4)}.`;
+      } else if (!only) { next = image("fig"); said = "Imagen agregada."; }
+      else {
+        const q = made(piece);
+        const text = joined(q.stimulus, q.stem);
+        if (place === "group") { setGroup((g) => ({ groupText: joined(g.groupText, text), groupFigures: [...(g.groupFigures ?? []), ...q.figures] })); notify("Texto compartido puesto.", false, undo); return; }
+        const key = place === "new" ? "stem" : place;
+        next = { ...base, [key]: joined(base[key], text), figures: [...(base.figures ?? []), ...q.figures] };
+        said = `${{ stem: "Enunciado puesto", stimulus: "Texto de apoyo puesto", explanation: "Explicación puesta" }[key]}.`;
+      }
+      next = { ...next, source: base.source ?? source, dirty: true };
+      if (place === "new") {
+        setDrafts((ds) => [...ds.slice(0, snap.cur + 1), withUid({ ...next, uid: undefined }), ...ds.slice(snap.cur + 1)]);
+        setCur(snap.cur + 1);
+        setProblems([]);
+      } else setDrafts((ds) => ds.map((y) => (y.uid === x.uid ? { ...y, ...next } : y)));
+      notify(said, false, undo);
+    } catch {
+      notify("No pude leer ese recuadro. Inténtalo otra vez, o elige qué hacer con él.", true);
+    } finally {
+      clearTimeout(slow);
+      setBusy("");
+    }
+  };
   const askCrop = (id) => {
     if (!doc) { notify("Primero abre tu PDF o tus fotos."); }
-    if (doc) setPending({ id, label: targetLabel(id) });
+    if (doc) setPending({ id, label: targetLabel(id), image: true });
     setPdf(true);
     setTab("pdf");
   };
@@ -196,20 +357,20 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   };
   const stopReading = () => { if (reading.current) reading.current.stop = true; reading.current = null; setReadState(null); };
   // New questions go after the ones being written; an untouched blank one makes room.
-  const append = (made) => {
+  const append = (made, stay = false) => {
     const kept = drafts.filter((x) => !isBlank(x));
     setDrafts([...kept, ...made]);
     setCur(kept.length);
     setProblems([]);
     setStarting(false);
     if (!wide()) setStudent(false);
-    setTab("form");
+    if (!stay) setTab("form");
   };
-  const addPasted = (list) => {
+  const addPasted = (list, undo = null) => {
     append(list.map(({ number, ...q }) => withUid({ ...emptyDraft({ area: d.area, visibility: d.visibility }), ...q, dirty: true })));
     setPasting(false);
     const missing = list.filter((q) => !q.answer).length;
-    notify(`${list.length === 1 ? "Pregunta agregada." : `Agregué ${list.length} preguntas.`} ${missing ? "Toca la letra de la respuesta correcta donde falte." : "Revísalas y guarda."}`);
+    notify(`${list.length === 1 ? "Pregunta agregada." : `Agregué ${list.length} preguntas.`} ${missing ? "Toca la letra de la respuesta correcta donde falte." : "Revísalas y guarda."}`, false, undo);
   };
   const addImported = () => {
     const { questions, key, off } = imported;
@@ -233,6 +394,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     setCur(cur + 1);
     setProblems([]);
     if (!wide()) setStudent(false);
+    focusField("stem");
   };
   const duplicate = () => {
     const copy = { ...withUid({ ...d, id: undefined, uid: undefined }), dirty: true };
@@ -291,7 +453,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   const save = async (all) => {
     const list = all ? drafts.map((x, i) => [x, i]).filter(([x]) => x.dirty && !isBlank(x)) : [[d, cur]];
     const bad = list.map(([x, i]) => [i, validateDraft(x)]).filter(([, p]) => p.length);
-    if (!all && bad.length) { setProblems(bad[0][1]); return false; }
+    if (!all && bad.length) { setProblems(bad[0][1]); focusMissing(d); return false; }
     setProblems([]);
     setSaving(true);
     let done = 0;
@@ -311,7 +473,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     }
     return done > 0;
   };
-  const saveAndNext = async () => { if (await save(false)) { if (cur < drafts.length - 1) setCur(cur + 1); else add(false); } };
+  const saveAndNext = async () => { if (await save(false)) { if (cur < drafts.length - 1) { setCur(cur + 1); focusMissing(drafts[cur + 1]); } else add(false); } };
   const dirtyCount = drafts.filter((x) => x.dirty && !isBlank(x)).length;
   const close = (force = false) => {
     if (!force && dirtyCount) { setLeaving(true); return; }
@@ -323,11 +485,26 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   useEffect(() => {
     const key = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); save(e.shiftKey); }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !starting && !saving && !document.querySelector(".qb-overlay")) { e.preventDefault(); if (saver) save(false); else saveAndNext(); }
       if (e.altKey && e.key === "ArrowRight") { e.preventDefault(); setCur((c) => Math.min(drafts.length - 1, c + 1)); }
       if (e.altKey && e.key === "ArrowLeft") { e.preventDefault(); setCur((c) => Math.max(0, c - 1)); }
     };
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
+  });
+  // Something pasted with no field open: a screenshot goes to the question, and a question shares itself out.
+  useEffect(() => {
+    const paste = (e) => {
+      if (starting || e.defaultPrevented || document.querySelector(".qb-overlay") || e.target?.closest?.('[contenteditable], input, textarea')) return;
+      const pic = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      if (pic && !text) { e.preventDefault(); uploadTo([pic], "fig"); notify("Imagen agregada a la pregunta."); return; }
+      if (!text.trim()) return;
+      e.preventDefault();
+      if (!pasted("stem", text, text)) { update((x) => ({ ...x, stem: joined(x.stem, cleanText(text)) })); focusField("stem"); }
+    };
+    document.addEventListener("paste", paste);
+    return () => document.removeEventListener("paste", paste);
   });
   useEffect(() => {
     const warn = (e) => { if (dirtyCount) { e.preventDefault(); e.returnValue = ""; } };
@@ -353,7 +530,6 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     hint: open("hint") || Boolean(d.hint?.trim()),
     feedback: open("feedback") || (d.feedback ?? []).some((x) => x.trim()),
   };
-  const focusField = (label) => setTimeout(() => document.querySelector(`.qb-work [data-field="${label}"] [role="textbox"], .qb-work [data-field="${label}"] textarea, .qb-work [data-field="${label}"] input`)?.focus(), 30);
   const addPart = (part) => { setExtras((e) => ({ ...e, [d.uid]: { ...e[d.uid], [part]: true } })); focusField(part); };
   const optionsDone = d.options.filter((o, i) => o.trim() || d.optionImages?.[i]).length;
   const checks = [
@@ -362,6 +538,15 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     { id: "answer", done: Boolean(d.answer), label: d.answer ? `Respuesta: ${d.answer}` : "Respuesta" },
   ];
   const ready = checks.every((c) => c.done);
+  // On the letters, the keyboard answers: A to D (or 1 to 4) marks it, the arrows go up and down.
+  const answerKey = (e) => {
+    if (!e.target.classList?.contains("qb-letter") || e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = "abcd".includes(e.key.toLowerCase()) && e.key.length === 1 ? "abcd".indexOf(e.key.toLowerCase()) : "1234".includes(e.key) && e.key.length === 1 ? Number(e.key) - 1 : -1;
+    const all = [...e.currentTarget.querySelectorAll(".qb-letter")];
+    if (i >= 0) { e.preventDefault(); set("answer")(LETTERS[i]); setTimeout(() => document.querySelector(".qb-work .qb-go")?.focus(), 30); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); all[(all.indexOf(e.target) + (e.key === "ArrowDown" ? 1 : 3)) % 4]?.focus(); }
+  };
+  const unanswered = drafts.filter((x) => !isBlank(x) && !x.answer).length;
   const tips = reviewDraft(d, drafts);
   const fixTip = (id) => {
     if (id === "order") update((x) => reorderOptions(x, numericOrder(x.options) ?? [0, 1, 2, 3]));
@@ -433,7 +618,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
             <button type="button" className="qb-way sol" onClick={() => setPasting(true)}>
               <Icon name="grid" /><strong>Pegarla</strong><span>Desde Word, un correo o WhatsApp. Una o varias a la vez.</span></button>
             <FileButton className="qb-way cielo" accept="application/pdf,image/*" multiple onFiles={openFiles} label="Abrir PDF o fotos">
-              <Icon name="camera" /><strong>Abrir PDF o fotos</strong><span>Saca solo las preguntas, sus gráficas y el formato. También lee escaneados.</span></FileButton>
+              <Icon name="camera" /><strong>Abrir PDF o fotos</strong><span>Encierra cada pregunta y se llena sola: texto, opciones y gráficas.</span></FileButton>
           </div>
           {recent.length > 0 && (
             <div className="qb-recent">
@@ -454,7 +639,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
           {pdf && (
             <section className="qb-pane pdf" aria-label="Documento">
               <SourcePane doc={doc} page={page} setPage={setPage} anchor={d.source} recent={recent} onOpenFiles={openFiles} onOpenRecent={openRecent} onForget={forget} onHide={() => { setPdf(false); setTab("form"); }}
-                onDetect={() => readDoc(doc)} targets={targets} activeName={rich.activeName} onImage={onImage} onText={onText} busy={busy} setBusy={setBusy} notify={notify} pendingTarget={pending} />
+                onDetect={() => readDoc(doc)} places={places} place={place} onPlace={(p) => setPending(p.id === place && pending ? null : { id: p.id, label: p.name ?? p.label })} onBox={takeBox} askAnswer={!d.answer && nextPlace(d) === "new" ? (l) => { set("answer")(l); notify(`Respuesta ${l}. Encierra la siguiente pregunta.`); } : null} targets={targets} activeName={rich.activeName} onImage={onImage} onText={onText} busy={busy} setBusy={setBusy} notify={notify} pendingTarget={pending} />
             </section>
           )}
 
@@ -493,10 +678,10 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
 
                         {has.stimulus && <div data-field="stimulus"><RichField {...field("stimulus")} key={`${d.uid}-s`} label={d.groupId ? "Texto propio de esta pregunta" : "Texto de apoyo"} value={d.stimulus} onChange={set("stimulus")} placeholder="La lectura, la situación o los datos" /></div>}
                         {figureList(d.figures, false)}
-                        <div data-field="stem" className="qb-stem"><RichField {...field("stem")} key={`${d.uid}-q`} label="Enunciado" value={d.stem} onChange={set("stem")} placeholder="Escribe aquí la pregunta. También puedes pegar una imagen; Ctrl+M escribe una fórmula." /></div>
+                        <div data-field="stem" className="qb-stem"><RichField {...field("stem")} key={`${d.uid}-q`} label="Enunciado" value={d.stem} onChange={set("stem")} placeholder="Escribe o pega aquí la pregunta. Si la pegas con sus opciones, se reparte sola." /></div>
 
-                        <div className="qb-opts" role="group" aria-label="Opciones">
-                          {!d.answer && <span className="qb-tip">Toca la letra de la respuesta correcta</span>}
+                        <div className="qb-opts" role="group" aria-label="Opciones" onKeyDown={answerKey}>
+                          {!d.answer && <span className="qb-tip">{optionsDone === 4 ? "Toca o escribe la letra correcta" : "Toca la letra de la respuesta correcta"}</span>}
                           {LETTERS.map((l, i) => (
                             <div key={l} className={d.answer === l ? "qb-opt right" : "qb-opt"} data-field={`opt${l}`}>
                               <button type="button" className="qb-letter" aria-pressed={d.answer === l} aria-label={`Opción ${l} es la correcta`} onClick={() => set("answer")(l)}>{d.answer === l ? <Icon name="check" /> : l}</button>
@@ -526,6 +711,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
                         {has.explanation && <div data-field="explanation"><RichField {...field("expl")} key={`${d.uid}-e`} label="Explicación (al revisar)" value={d.explanation} onChange={set("explanation")} placeholder="Por qué esa es la respuesta" /></div>}
                       </article>
 
+                      <p className="qb-keyshelp caption"><span><kbd>Enter</kbd> pasa a la siguiente opción</span><span><kbd>A</kbd>–<kbd>D</kbd> marca la correcta</span><span><kbd>Ctrl</kbd> <kbd>Enter</kbd> guarda y sigue</span><span><kbd>Ctrl</kbd> <kbd>M</kbd> fórmula</span></p>
                       <div className="qb-adds" role="group" aria-label="Agregar a la pregunta">
                         <button type="button" className="qb-add" onClick={shuffle}><Icon name="repeat" /> Barajar opciones</button>
                         {!has.stimulus && <button type="button" className="qb-add" onClick={() => addPart("stimulus")}><Icon name="book" /> Texto de apoyo</button>}
@@ -571,15 +757,16 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
               <div className={ready ? "qb-ready done" : "qb-ready"} role="group" aria-label="Qué le falta">
                 <strong>{ready ? "Lista para usar" : "Le falta"}</strong>
                 {checks.map((c) => (
-                  <button key={c.id} type="button" className={c.done ? "qb-check done" : "qb-check"} disabled={c.done || c.id === "answer"} onClick={() => focusField(c.id)}>
+                  <button key={c.id} type="button" className={c.done ? "qb-check done" : "qb-check"} disabled={c.done} onClick={() => focusField(c.id)}>
                     <span className="qb-dot" aria-hidden="true">{c.done && <Icon name="check" />}</span>{c.label}</button>
                 ))}
               </div>
               <div className="qb-row">
                 {!saver && <button type="button" className="qb-tool" onClick={() => setPasting(true)}>Pegar preguntas</button>}
+                {!saver && unanswered > 1 && <button type="button" className="qb-tool" onClick={() => setKeying(true)}>Poner las respuestas</button>}
                 <span className="qb-grow" />
                 {cur < drafts.length - 1 && <button type="button" className="qb-tool" onClick={() => { setCur(cur + 1); setProblems([]); }}>Siguiente</button>}
-                {!saver && <button type="button" className="secondary" disabled={saving} onClick={saveAndNext}>{cur < drafts.length - 1 ? "Guardar y seguir" : "Guardar y otra"}</button>}
+                {!saver && <button type="button" className="secondary qb-go" disabled={saving} onClick={saveAndNext} title="Ctrl+Enter">{cur < drafts.length - 1 ? "Guardar y seguir" : "Guardar y otra"}</button>}
                 <button type="button" className="primary" disabled={saving} onClick={() => save(false)} title="Ctrl+S">{saving ? "Guardando…" : "Guardar"}</button>
               </div>
             </footer>
@@ -609,7 +796,8 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
       )}
 
       {pasting && <PasteDialog onClose={() => setPasting(false)} onDone={addPasted} />}
-      {toast && <div className={toast.bad ? "qb-toast bad" : "qb-toast"} role="status">{toast.text}</div>}
+      {toast && <div className={toast.bad ? "qb-toast bad" : "qb-toast"} role="status">{toast.text}{toast.undo && <button type="button" onClick={toast.undo}>Deshacer</button>}</div>}
+      {keying && <KeyDialog answers={drafts.map((x) => x.answer)} onClose={() => setKeying(false)} onDone={setAnswers} />}
       {formula && (
         <FormulaDialog initial={formula.tex} chem={formula.chem}
           onClose={() => setFormula(null)}

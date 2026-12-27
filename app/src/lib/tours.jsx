@@ -228,7 +228,7 @@ function bibliotecaSteps() {
     { id: "b-mias", route: { section: "biblioteca", tab: "preguntas" }, target: "tab-preguntas", title: "Mis preguntas", bullets: [
       "Nueva pregunta: escríbela en la hoja, tal como la verá el estudiante, y toca la letra correcta.",
       "Pega preguntas desde Word o WhatsApp, una o varias a la vez: Cóndor separa enunciado, opciones y respuesta.",
-      "Abre un PDF o fotos: salen solas las preguntas, con sus gráficas, su formato y la clave. También lee escaneados (OCR); lo que falte se recorta de la página.",
+      "Abre un PDF o fotos y encierra cada pregunta: el texto, las opciones y las gráficas se ponen solos en su lugar. También lee escaneados (OCR).",
       "Copiar y editar, Borrar. Tus preguntas se usan igual que las del ICFES en cualquier actividad.",
     ] },
     { id: "b-clases", route: { section: "biblioteca", tab: "clases" }, target: "tab-clases", title: "Clases para proyectar", bullets: [

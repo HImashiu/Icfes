@@ -144,7 +144,8 @@ const words = (t) => t.split(/\s+/).filter(Boolean).length;
 // The pictures and tables of a page and the text that is left for the questions. `lines` come from the PDF or from
 // OCR; the ones printed inside a picture (axis labels, a map's names) go with the picture.
 // Returns { figures: [{ box }], tables: [{ box, rows: [[lines]] }], lines }.
-export function pageParts(map, given) {
+// `piece`: the map is a cut of a page, with no edges of paper nor page numbers.
+export function pageParts(map, given, { piece = false } = {}) {
   // "C.      D." read as one line: a letter for each picture.
   const lines = given.flatMap((l) => (/^(\(?[A-D]\s*[.)]\s*){2,}$/.test(l.text) && l.parts?.length > 1
     ? l.parts.map((p) => ({ ...l, text: p.text.trim(), parts: [{ ...p, text: p.text.trim() }], box: { ...l.box, x: p.x0, w: p.x1 - p.x0 } })) : [l]));
@@ -158,7 +159,7 @@ export function pageParts(map, given) {
   underline(map, text, em);
   // The page number and the tag it is printed on.
   for (const t of text) {
-    if (!/^\d{1,3}$/.test(t.l.text.trim()) || (t.y0 > H * 0.07 && t.y1 < H * 0.93)) continue;
+    if (piece || !/^\d{1,3}$/.test(t.l.text.trim()) || (t.y0 > H * 0.07 && t.y1 < H * 0.93)) continue;
     for (const c of list) if (c.w < em * 6 && c.h < em * 4 && gapX(c, t) === 0 && gapY(c, t) === 0) c.n = 0;
     t.mark = true;
   }
@@ -179,7 +180,7 @@ export function pageParts(map, given) {
       if ((boxed || !inText(c)) && c.n > 6) loose.push(c);
       continue;
     }
-    if (c.w > W * 0.9 && c.h > H * 0.8) continue; // the paper's edge or a page border
+    if (!piece && c.w > W * 0.9 && c.h > H * 0.8) continue; // the paper's edge or a page border
     if (c.w > em * 6 && c.h > em * 1.5) {
       const r = rules(c, label, W);
       const thin = [...r.ys, ...r.xs].every(([a, b]) => b - a < em * 0.5);

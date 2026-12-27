@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { parseQuestionText, splitOptions, toSource, toVisual } from "../src/lib/builder/richSource.js";
 import { answerKeyFrom, groupLines, orderLines } from "../src/lib/builder/pdfSource.js";
 import { draftFromRow, draftToRow, emptyDraft, teacherExam, validateDraft } from "../src/lib/teacherExam.js";
+import { readPiece } from "../src/lib/builder/readQuestions.js";
+import { readAnswers } from "../src/screens/builder/KeyDialog.jsx";
 import QuestionBuilder from "../src/screens/QuestionBuilder.jsx";
 
 afterEach(cleanup);
@@ -104,7 +106,7 @@ describe("QuestionBuilder workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Agregar 2 preguntas" }));
     expect(screen.getByText("Lista para usar")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Pregunta 2/ }));
-    expect(screen.getByText("Toca la letra de la respuesta correcta")).toBeTruthy();
+    expect(screen.getByText("Toca o escribe la letra correcta")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Opción C es la correcta" }));
     fireEvent.click(screen.getByRole("button", { name: "Guardar todo" }));
     await waitFor(() => expect(api.saveTeacherQuestion).toHaveBeenCalledTimes(2));
@@ -117,5 +119,50 @@ describe("QuestionBuilder workspace", () => {
     expect(screen.queryByRole("textbox", { name: "Explicación (al revisar)" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Explicación" }));
     expect(screen.getByRole("textbox", { name: "Explicación (al revisar)" })).toBeTruthy();
+  });
+
+  const paste = (box, text) => fireEvent.paste(box, { clipboardData: { files: [], items: [], getData: (k) => (k === "text/plain" ? text : "") } });
+  const box = (name) => screen.getByRole("textbox", { name });
+  const open = async (api = {}) => {
+    render(<QuestionBuilder api={{ teacherQuestions: vi.fn().mockResolvedValue([]), ...api }} profile={profile} guard={guard} setNotice={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Nueva pregunta" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Escribirla/ }));
+  };
+  it("shares out a whole question pasted in the text, and takes it back", async () => {
+    await open();
+    paste(box("Enunciado"), "1. ¿Capital de Colombia?\nA. Cali\nB. Medellín\n*C. Bogotá\nD. Pasto");
+    expect(box("Enunciado").textContent).toBe("¿Capital de Colombia?");
+    expect("ABCD".split("").map((l) => box(`Opción ${l}`).textContent)).toEqual(["Cali", "Medellín", "Bogotá", "Pasto"]);
+    expect(screen.getByRole("button", { name: "Opción C es la correcta" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Deshacer" }));
+    expect(box("Opción A").textContent).toBe("");
+  });
+  it("puts four pasted lines in the four options", async () => {
+    await open();
+    paste(box("Opción A"), "uno\ndos\ntres\ncuatro");
+    expect("ABCD".split("").map((l) => box(`Opción ${l}`).textContent)).toEqual(["uno", "dos", "tres", "cuatro"]);
+  });
+  it("goes on with Enter and answers with a letter", async () => {
+    await open();
+    type("Opción A", "uno");
+    fireEvent.keyDown(box("Opción A"), { key: "Enter" });
+    await waitFor(() => expect(document.activeElement).toBe(box("Opción B")));
+    fireEvent.keyDown(box("Opción D"), { key: "Enter" });
+    const a = screen.getByRole("button", { name: "Opción A es la correcta" });
+    await waitFor(() => expect(document.activeElement).toBe(a));
+    fireEvent.keyDown(a, { key: "c" });
+    expect(screen.getByRole("button", { name: "Opción C es la correcta" }).getAttribute("aria-pressed")).toBe("true");
+    expect(fireEvent.keyDown(box("Opción A"), { key: "Tab" })).toBe(true); // never trapped among the options
+  });
+  it("reads a list of answers typed or pasted", () => {
+    expect(readAnswers("bc-a", 4)).toEqual({ 0: "B", 1: "C", 3: "A" });
+    expect(readAnswers("1. B 2) d\n4-A 9. C", 4)).toEqual({ 0: "B", 1: "D", 3: "A" });
+  });
+  it("tells a whole question from a piece of one in a box", () => {
+    const line = (text, y, x = 0.1) => ({ text, parts: [{ text, x0: x, x1: x + 0.4 }], box: { x, y, w: 0.4, h: 0.015 } });
+    const page = (...rows) => ({ number: 1, lines: rows.map((r, i) => line(r, 0.1 + i * 0.03)), figures: [], tables: [] });
+    const whole = readPiece(page("D. Jueves", "2. ¿Cuánto es 2 + 2?", "A. 3", "B. 4", "C. 5", "D. 6"));
+    expect(whole).toMatchObject({ full: true, stem: "¿Cuánto es 2 + 2?", options: ["3", "4", "5", "6"] });
+    expect(readPiece(page("A. Lunes"))).toMatchObject({ full: false, stem: "A. Lunes" });
   });
 });

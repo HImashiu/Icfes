@@ -5,7 +5,12 @@ import { cleanText, figBlock, gapChip, mathChip, RICH_BLOCK, sourceFromHtml, toS
 // The toolbar acts on the field that last had the caret (ctx.active).
 export const RichCtx = createContext(null);
 
-export function useRichFields({ figs, onFormula, onImage = null }) {
+// `onKey(name, event, field)`: Enter and Tab on the way from one field to the next; true when it was used.
+// `onPasted(name, source, field)`: text pasted that may be a whole question; true when it was shared out.
+// `onTyped(name, source, field)`: after typing.
+export function useRichFields({ figs, onFormula, onImage = null, onKey = null, onPasted = null, onTyped = null }) {
+  const flow = useRef({});
+  flow.current = { onKey, onPasted, onTyped };
   const image = useRef(onImage);
   image.current = onImage;
   const active = useRef(null);
@@ -17,6 +22,7 @@ export function useRichFields({ figs, onFormula, onImage = null }) {
     setActive(api) { active.current = api; setActiveName(api?.name ?? ""); },
     setInTable,
     onImage: (name, file) => image.current?.(name, file),
+    flow,
   }), [figs, code, onFormula]);
   return { ctx, activeName, code, setCode, inTable };
 }
@@ -133,12 +139,14 @@ export function RichField({ name, label, value, onChange, small = false, placeho
     const html = e.clipboardData?.getData("text/html");
     const text = e.clipboardData?.getData("text/plain") ?? "";
     const src = html ? sourceFromHtml(html) : text;
+    if (ctx.flow.current.onPasted?.(name, src, text, api)) return;
     document.execCommand("insertHTML", false, toVisual(src, figsRef.current));
     api.emit();
   };
   const onKeyDown = (e) => {
     const k = e.key.toLowerCase();
-    if ((e.ctrlKey || e.metaKey) && k === "m") { e.preventDefault(); ctx.onFormula?.(api, null); }
+    if ((e.ctrlKey || e.metaKey) && k === "m") { e.preventDefault(); ctx.onFormula?.(api, null); return; }
+    if ((e.key === "Enter" || e.key === "Tab") && ctx.flow.current.onKey?.(name, e, api)) e.preventDefault();
   };
   const track = () => {
     api.save();
@@ -161,7 +169,7 @@ export function RichField({ name, label, value, onChange, small = false, placeho
         spellCheck
         lang="es"
         onFocus={() => ctx.setActive(api)}
-        onInput={api.emit}
+        onInput={() => { api.emit(); ctx.flow.current.onTyped?.(name, last.current, api); }}
         onKeyUp={track}
         onMouseUp={track}
         onBlur={api.save}
