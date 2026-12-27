@@ -24,6 +24,13 @@ describe("the rounds of /jugar/", () => {
     expect(new Set(all).size).toBe(15);
     expect(all.join()).not.toMatch(/formula|largo/);
   });
+  it("leave out the exam's instructions for the English conversations", () => {
+    const g = { passage_md: "<p>Complete las siete conversaciones.</p> <p>Ejemplo:</p>" };
+    const pool = (area) => ["a", "b", "c"].map((n, i) => item(`${area}-${n}`, i + 1, "¿Cuál?", area === "Inglés" ? { g } : {}));
+    const english = chooseRounds(pool).flat().filter((it) => it.areaName === "Inglés");
+    expect(english).toHaveLength(3);
+    expect(english.some((it) => it.withText)).toBe(false);
+  });
   it("take a question with its text when a test has none on its own", () => {
     const pool = (area) => ["a", "b", "c"].map((n, i) => item(`${area}-${n}`, i + 1, "¿Cuál?", area === "Lectura crítica" ? { g: { passage_md: "Texto ".repeat(9 - i) } } : {}));
     const rounds = chooseRounds(pool);

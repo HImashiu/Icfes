@@ -14,6 +14,10 @@ const WITH_TEXT = new Set(["ICFES-2019-1_1ra-39", "ICFES-2018-1_1ra-62"].map((x)
 const idOf = (it) => `${it.b.name}-${it.q.number}`.toLowerCase();
 const sizeOf = (it) => [it.q.stimulus_md, it.q.stem_md, ...it.q.options.map((o) => o.text_md)].join(" ").length;
 
+// The instructions of «Complete las siete conversaciones» (with their worked example) are not a text to read: the card
+// asks «¿Cómo sigue la conversación?» instead.
+const onlyInstructions = (g) => /complete\s+las\s+\S+\s+conversaciones/i.test(String(g?.passage_md ?? "").replace(/<[^>]+>|&nbsp;/g, " "));
+
 // The rounds, filled from the public questions of each test. Exported for tests.
 export function chooseRounds(publicItems, find = () => null, rounds = ROUNDS) {
   const taken = new Set();
@@ -33,7 +37,7 @@ export function chooseRounds(publicItems, find = () => null, rounds = ROUNDS) {
     const hit = own ?? (from ? spare(from) : null);
     if (!hit) return null;
     taken.add(idOf(hit));
-    return { ...hit, areaName: from, withText: WITH_TEXT.has(idOf(hit)) || (!own && Boolean(hit.g)) };
+    return { ...hit, areaName: from, withText: WITH_TEXT.has(idOf(hit)) || (!own && Boolean(hit.g) && !onlyInstructions(hit.g)) };
   }).filter(Boolean)).filter((r) => r.length === 5);
 }
 
