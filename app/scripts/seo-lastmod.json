@@ -1,11 +1,11 @@
 {
  "": {
-  "hash": "a8c7bcc6f54f022d",
+  "hash": "fd9c9c690f65cc05",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "aliados/": {
-  "hash": "3aaa308916d5e37b",
+  "hash": "7033083aea74e86e",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -30,8 +30,8 @@
   "first": "2026-11-13"
  },
  "becas-icfes/jovenes-a-la-e/": {
-  "hash": "18641d15e1990253",
-  "date": "2026-11-13",
+  "hash": "6f805d20dfe6245c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "becas-icfes/matricula-cero/": {
@@ -45,8 +45,8 @@
   "first": "2026-11-13"
  },
  "blog/": {
-  "hash": "6e8f4bf6d798ecf4",
-  "date": "2026-11-13",
+  "hash": "00dc8e49920e7e75",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "blog/como-mejorar-en-lectura-critica-icfes/": {
@@ -75,8 +75,8 @@
   "first": "2026-11-13"
  },
  "como-prepararse-para-el-icfes/": {
-  "hash": "b4b5e6779f8f4f22",
-  "date": "2026-11-13",
+  "hash": "140bfcbfe782c3b0",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "competencias-icfes/": {
@@ -135,8 +135,8 @@
   "first": "2026-11-13"
  },
  "competencias-icfes/reflexionar-y-evaluar-un-texto/": {
-  "hash": "c43e378eab427526",
-  "date": "2026-11-13",
+  "hash": "2af7d359f41d1664",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "competencias-icfes/uso-comprensivo-del-conocimiento-cientifico/": {
@@ -145,7 +145,7 @@
   "first": "2026-11-13"
  },
  "cuantas-preguntas-acertar-icfes/": {
-  "hash": "7acf9a29672d6ad8",
+  "hash": "e7bedb663f8803b0",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -170,8 +170,8 @@
   "first": "2026-11-13"
  },
  "estructura-examen-icfes/": {
-  "hash": "4462a5fdcc8c7bf6",
-  "date": "2026-11-13",
+  "hash": "fe2d435fd610ac15",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/": {
@@ -180,187 +180,187 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/": {
-  "hash": "924775d48e77f366",
+  "hash": "b7330e0cedea91c1",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/ciencias-naturales/": {
-  "hash": "14cab43da77f08ac",
-  "date": "2026-11-13",
+  "hash": "846f6d4c56e5b6ce",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/ingles/": {
-  "hash": "1071400367f9e1f2",
-  "date": "2026-11-13",
+  "hash": "a8a5ff8b72fae54c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/lectura-critica/": {
-  "hash": "9e9d3e9517db5d92",
-  "date": "2026-11-13",
+  "hash": "e1407af927a2b18c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/matematicas/": {
-  "hash": "73e5bfd61aecce71",
-  "date": "2026-11-13",
+  "hash": "979eafca942bd273",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/sociales-y-ciudadanas/": {
-  "hash": "b9039029d0751f12",
-  "date": "2026-11-13",
+  "hash": "65f99a2fb9add1dd",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2015-2018/": {
-  "hash": "82f34b277804af02",
+  "hash": "d6b23f584ba6d743",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/": {
-  "hash": "18e6175bff249935",
+  "hash": "aff1b75d6f633179",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/ciencias-naturales/": {
-  "hash": "96e02b062098fdb3",
-  "date": "2026-11-13",
+  "hash": "58c7074ecef9f8d4",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/ingles/": {
-  "hash": "6efd57cd046f51a6",
-  "date": "2026-11-13",
+  "hash": "5dd39e16e0618a31",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/lectura-critica/": {
-  "hash": "f2860bee49ca639f",
-  "date": "2026-11-13",
+  "hash": "423a55e6788230b5",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/matematicas/": {
-  "hash": "10000d4bfb16a779",
-  "date": "2026-11-13",
+  "hash": "edf755def1c1d542",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/sociales-y-ciudadanas/": {
-  "hash": "f1ddf5dd88d6dbb0",
-  "date": "2026-11-13",
+  "hash": "64da570f7dd28ecb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/": {
-  "hash": "e67cdd8a9502e397",
+  "hash": "f59feaacbb003521",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/ciencias-naturales/": {
-  "hash": "6f89c6674cf6f2de",
-  "date": "2026-11-13",
+  "hash": "e087a72d390c945f",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/ingles/": {
-  "hash": "cf38e42995cbc207",
-  "date": "2026-11-13",
+  "hash": "4eaef36616c3931b",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/matematicas/": {
-  "hash": "6e742b189c36b4bd",
-  "date": "2026-11-13",
+  "hash": "179ac5e4c4c24170",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/sociales-y-ciudadanas/": {
-  "hash": "8198ad767f24136c",
-  "date": "2026-11-13",
+  "hash": "988795511faa517f",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/": {
-  "hash": "9fb6ed8efdf107f0",
+  "hash": "6854f2b2591c3216",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/ciencias-naturales/": {
-  "hash": "86f8b322351520b3",
-  "date": "2026-11-13",
+  "hash": "0e9b3af29a6bf593",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/ingles/": {
-  "hash": "7841e4b8d2a9a8c3",
-  "date": "2026-11-13",
+  "hash": "0afe71e119ca0371",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/lectura-critica/": {
-  "hash": "3b3a28484ebeb122",
-  "date": "2026-11-13",
+  "hash": "aa151dfd0ed68c22",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/matematicas/": {
-  "hash": "48fdfeced754f5af",
-  "date": "2026-11-13",
+  "hash": "387a3ba39f2119d0",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/sociales-y-ciudadanas/": {
-  "hash": "9baa46676947098a",
-  "date": "2026-11-13",
+  "hash": "b6ff132e9818ab9f",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/": {
-  "hash": "60b564f5e51d0f97",
+  "hash": "5baa634759278913",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/ciencias-naturales/": {
-  "hash": "fe4fe376f0918ca0",
-  "date": "2026-11-13",
+  "hash": "11e14f7c81e64f91",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/ingles/": {
-  "hash": "abda7f2d1d8efec4",
-  "date": "2026-11-13",
+  "hash": "c48c66c48ddd9c1b",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/lectura-critica/": {
-  "hash": "e19c8966cd9ff280",
-  "date": "2026-11-13",
+  "hash": "365d02584677cff8",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/matematicas/": {
-  "hash": "89fba538aabc9fdd",
-  "date": "2026-11-13",
+  "hash": "122d815477f84f31",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/sociales-y-ciudadanas/": {
-  "hash": "af36e577e724abbb",
-  "date": "2026-11-13",
+  "hash": "0548471be8698c4a",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/": {
-  "hash": "b418ac1ca42520a3",
+  "hash": "77a9454210e6407f",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/ciencias-naturales/": {
-  "hash": "969df6cb905d707d",
-  "date": "2026-11-13",
+  "hash": "60ccddefa3366ac8",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/ingles/": {
-  "hash": "84d581394e976236",
-  "date": "2026-11-13",
+  "hash": "5c9c6abccdf87b16",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/lectura-critica/": {
-  "hash": "0e1037895120a75e",
-  "date": "2026-11-13",
+  "hash": "2f6d41ce404ca519",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/matematicas/": {
-  "hash": "afb5380302bb1083",
-  "date": "2026-11-13",
+  "hash": "7996b890a8898329",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/sociales-y-ciudadanas/": {
-  "hash": "a86c98ba2c797283",
-  "date": "2026-11-13",
+  "hash": "511bed943c5a99e0",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2021-lectura-critica/": {
-  "hash": "e7e4d69efabdf8f0",
+  "hash": "ce2db566da0d8c72",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -385,7 +385,7 @@
   "first": "2026-11-13"
  },
  "formulas-icfes/quimica/": {
-  "hash": "816822820e25bf79",
+  "hash": "89ad30ae0f6ee246",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -400,7 +400,7 @@
   "first": "2026-11-13"
  },
  "inscripcion-icfes/": {
-  "hash": "2853a9ed2cd2213e",
+  "hash": "6dba5eb15b1139f7",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -420,8 +420,8 @@
   "first": "2026-11-13"
  },
  "novedades/": {
-  "hash": "b8f2505ee2012269",
-  "date": "2026-11-13",
+  "hash": "2391646d1d6c802d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "numero-de-registro-icfes/": {
@@ -450,8 +450,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ciencias-naturales/calor-y-masa-calentar-el-doble-de-agua/": {
-  "hash": "3a09efbb410b8e24",
-  "date": "2026-11-13",
+  "hash": "4d2c3af063efb1fb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/ciencias-naturales/choque-y-movimiento-rectilineo-uniforme/": {
@@ -505,8 +505,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ciencias-naturales/electronegatividad-que-enlace-es-ionico/": {
-  "hash": "1dac15a9ad88b1a0",
-  "date": "2026-11-13",
+  "hash": "2f187e7ac773aa64",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/ciencias-naturales/estado-de-oxidacion-ion-aluminio/": {
@@ -630,8 +630,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-adverbio-served-quickly/": {
-  "hash": "58d358afab1cc9f7",
-  "date": "2026-11-13",
+  "hash": "eb2a002007b00da8",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-completar-texto-all-kinds/": {
@@ -645,8 +645,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-completar-texto-were-using/": {
-  "hash": "9ca7e000b736d77e",
-  "date": "2026-11-13",
+  "hash": "b6f5624395b74222",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-conversacion-cold-sandwich/": {
@@ -750,8 +750,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-vocabulario-comida-sopa-verduras/": {
-  "hash": "b02895da8c2c8550",
-  "date": "2026-11-13",
+  "hash": "67b41aa21e2a88f1",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/ingles-vocabulario-comida-soup/": {
@@ -770,8 +770,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/ingles/pagina-2/": {
-  "hash": "602158aed0d509d0",
-  "date": "2026-11-13",
+  "hash": "ef517d19ed9f0173",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/": {
@@ -805,13 +805,13 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/conclusion-texto-ironico-mark-twain/": {
-  "hash": "0ec925240633856e",
-  "date": "2026-11-13",
+  "hash": "ed79884705bd7429",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/consejos-mark-twain-obedecer-y-mentir/": {
-  "hash": "627fb7090e7f70b3",
-  "date": "2026-11-13",
+  "hash": "e6cc220c2634803c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/descartes-sueno-y-vigilia/": {
@@ -840,8 +840,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/espuma-y-nada-mas-arroyo-escarlata/": {
-  "hash": "6c143416775aa7c7",
-  "date": "2026-11-13",
+  "hash": "e4c2750f7f21e6a7",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/lectura-critica/estado-paternalista-regular-lo-privado/": {
@@ -915,8 +915,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/": {
-  "hash": "518c66a5bfe236ff",
-  "date": "2026-11-13",
+  "hash": "fb7da08f06f4fc9d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/autos-electricos-filtrar-tabla-condiciones/": {
@@ -925,8 +925,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/cambio-de-divisas-error-en-procedimiento/": {
-  "hash": "4ececa1a7547937a",
-  "date": "2026-11-13",
+  "hash": "3a6bfcb688d5ce96",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/coeficiente-de-correlacion-datos-suficientes/": {
@@ -935,8 +935,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/combinaciones-grupos-para-un-foro/": {
-  "hash": "597029df8b9e6df2",
-  "date": "2026-11-13",
+  "hash": "f228a98988ae3f83",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/combinaciones-o-permutaciones-deportes/": {
@@ -1040,8 +1040,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/probabilidad-condicional-error-del-profesor/": {
-  "hash": "db4d68cfecc07505",
-  "date": "2026-11-13",
+  "hash": "315c158502ae29f9",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/matematicas/promedio-ponderado-por-que-reprobo/": {
@@ -1150,8 +1150,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/decision-del-director-desventaja-escuela/": {
-  "hash": "315ab2e072143d23",
-  "date": "2026-11-13",
+  "hash": "fa6b4f68d85c6cdd",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/declaracion-del-ministro-sobre-indigenas/": {
@@ -1170,13 +1170,13 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/descentralizacion-plan-de-gaviria/": {
-  "hash": "74b170fc25e5a74b",
-  "date": "2026-11-13",
+  "hash": "f06d43420244f573",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/dickens-y-la-revolucion-industrial/": {
-  "hash": "d0c7024121e8fbe3",
-  "date": "2026-11-13",
+  "hash": "358b6b7c66241785",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/discurso-tengo-un-sueno-derechos-civiles/": {
@@ -1260,8 +1260,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/pena-de-muerte-y-constitucion-de-1991/": {
-  "hash": "2ca8ce58184f94ba",
-  "date": "2026-11-13",
+  "hash": "44f361c64e15726d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/prohibicion-del-burka-en-francia-conflicto/": {
@@ -1315,8 +1315,8 @@
   "first": "2026-11-13"
  },
  "pregunta-icfes/sociales-y-ciudadanas/voto-obligatorio-en-colombia-que-considerar/": {
-  "hash": "85b46f47c5a1b449",
-  "date": "2026-11-13",
+  "hash": "b277ec6d8f50bc75",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "preguntas-icfes/": {
@@ -1365,8 +1365,8 @@
   "first": "2026-11-13"
  },
  "preguntas-icfes/ingles/comprension-de-lectura-ingles/": {
-  "hash": "63b16a1489798c00",
-  "date": "2026-11-13",
+  "hash": "df57880cfa90a6cb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "preguntas-icfes/ingles/conversaciones-ingles/": {
@@ -1395,8 +1395,8 @@
   "first": "2026-11-13"
  },
  "preguntas-icfes/lectura-critica/idea-principal-y-resumen/": {
-  "hash": "3f02287024177329",
-  "date": "2026-11-13",
+  "hash": "a886d27f11bf4db8",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "preguntas-icfes/lectura-critica/informacion-explicita/": {
@@ -1415,8 +1415,8 @@
   "first": "2026-11-13"
  },
  "preguntas-icfes/matematicas/": {
-  "hash": "34bdff00b6918fd6",
-  "date": "2026-11-13",
+  "hash": "3e08610faa35b5db",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "preguntas-icfes/matematicas/algebra-y-funciones/": {
@@ -1485,8 +1485,8 @@
   "first": "2026-11-13"
  },
  "preguntas-icfes/sociales-y-ciudadanas/fuentes-y-perspectivas/": {
-  "hash": "c74442ad4bc2dc83",
-  "date": "2026-11-13",
+  "hash": "40a4c2d9635ee71b",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "preguntas-icfes/sociales-y-ciudadanas/historia-de-colombia-y-del-mundo/": {
@@ -1505,7 +1505,7 @@
   "first": "2026-11-13"
  },
  "privacidad": {
-  "hash": "7650afd9ec9cd97e",
+  "hash": "0bd0d6b67fe2fa9a",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -1515,8 +1515,8 @@
   "first": "2026-11-13"
  },
  "prueba-docente/": {
-  "hash": "e28fed57ba0e613f",
-  "date": "2026-11-13",
+  "hash": "94be614acf8fc20a",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/": {
@@ -1530,8 +1530,8 @@
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/biologia/": {
-  "hash": "9cdfaeea24790bb2",
-  "date": "2026-11-13",
+  "hash": "159dd453ada1b1e6",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/contaduria-publica/": {
@@ -1575,8 +1575,8 @@
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/ingenieria-industrial/": {
-  "hash": "bb33afae41779ee0",
-  "date": "2026-11-13",
+  "hash": "157a18a5a27159d7",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/ingenieria-mecanica/": {
@@ -1590,8 +1590,8 @@
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/odontologia/": {
-  "hash": "f61b43fae69a07cf",
-  "date": "2026-11-13",
+  "hash": "76dfa524fec4a583",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/carreras/psicologia/": {
@@ -1620,13 +1620,13 @@
   "first": "2026-11-13"
  },
  "puntaje-icfes/universidad-de-antioquia/": {
-  "hash": "e8feace62b4b752e",
-  "date": "2026-11-13",
+  "hash": "7ab0129ad910c269",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/universidad-de-caldas/": {
-  "hash": "cf76f0d10aa40c81",
-  "date": "2026-11-13",
+  "hash": "57250718c1c7b1f6",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "puntaje-icfes/universidad-del-atlantico/": {
@@ -1660,52 +1660,52 @@
   "first": "2026-11-13"
  },
  "resultados-icfes/": {
-  "hash": "75405b24fd99a29d",
-  "date": "2026-11-13",
+  "hash": "1ff50dfe8ed40896",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "reto-icfes/": {
-  "hash": "4da254b27c7f6e48",
+  "hash": "f0f7206fa9c69b17",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes-para-imprimir/": {
-  "hash": "46d704fa111ce60b",
-  "date": "2026-11-13",
+  "hash": "eb79f86b0398810c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/": {
-  "hash": "db0d4b98d8f825ef",
-  "date": "2026-11-13",
+  "hash": "3b586532d60b4297",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/ciencias-naturales/": {
-  "hash": "6bb0e0b9b6d54881",
-  "date": "2026-11-13",
+  "hash": "da4a77cce4b7af63",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/ingles/": {
-  "hash": "8669fa09d712a990",
-  "date": "2026-11-13",
+  "hash": "757e7c27897e75eb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/lectura-critica/": {
-  "hash": "78881981715f1613",
-  "date": "2026-11-13",
+  "hash": "7e2d0c3555b270eb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/matematicas/": {
-  "hash": "1360bff3068fdb30",
-  "date": "2026-11-13",
+  "hash": "09fd6cbf48aad5d3",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes/sociales-y-ciudadanas/": {
-  "hash": "38dcf53f04140158",
-  "date": "2026-11-13",
+  "hash": "8ffc83627f3987ed",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-nacional/": {
-  "hash": "648aa9b3e5d2e92d",
+  "hash": "d1ea3913d05c05f6",
   "date": "2026-12-27",
   "first": "2026-11-13"
  }
