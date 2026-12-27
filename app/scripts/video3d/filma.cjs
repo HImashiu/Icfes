@@ -1,0 +1,8 @@
+// node filma.cjs prueba f1,f2,... | node filma.cjs parte i n
+const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');const D=__dirname;const T={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png'};
+const srv=http.createServer((q,r)=>{const f=path.join(D,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(D)||!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'Content-Type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(0,'127.0.0.1',async()=>{
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:1080,height:1920}});p.on('console',m=>/Driver/.test(m.text())||console.log('>',m.text().slice(0,400)));p.on('pageerror',e=>console.log('ERR',e.message.slice(0,800)));
+await p.goto(`http://127.0.0.1:${srv.address().port}/video.html`);await p.waitForFunction('window.listo',null,{timeout:60000});const[,,m,a,n]=process.argv;const G=await p.evaluate('G'),N=Math.round(G.dur*G.fps);
+const F=m==='prueba'?a.split(',').map(Number):[...Array(N).keys()].filter(f=>f>=Math.floor(N*a/n)&&f<Math.floor(N*(+a+1)/n));fs.mkdirSync(D+'/cuadros',{recursive:true});
+for(const f of F){const t=Date.now(),o=D+`/cuadros/${m==='prueba'?'p':'f'}${String(f).padStart(4,'0')}.jpg`;if(m!=='prueba'&&fs.existsSync(o))continue;await p.evaluate(f=>frame(f),f);await p.screenshot({path:o,type:'jpeg',quality:95});if(m==='prueba')console.log(f,Date.now()-t,'ms')}
+console.log('fin',a);await b.close();srv.close()});
