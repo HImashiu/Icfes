@@ -25,6 +25,8 @@
   ],
   // Hourly: the day's practice reminders by Web Push (worker/growth.js). Needs the secrets VAPID_PRIVATE_JWK,
   // VAPID_PUBLIC (node scripts/vapid-keys.mjs prints both) and PUSH_CRON_TOKEN (growth_secrets.push_cron, migration 0050).
+  // Also the monthly charges of Cóndor Plus (worker/pay.js). Needs the secrets WOMPI_PUBLIC, WOMPI_PRIVATE, WOMPI_EVENTS,
+  // WOMPI_INTEGRITY and PAY_TOKEN (growth_secrets.pay_worker, migration 0059): docs/pagos-wompi.md.
   "triggers": { "crons": ["5 * * * *"] },
   // Burst limits for the exam files (worker/index.js). Cloudflare counts per location; periods can be 10 or 60 s.
   // Posts about the ICFES found by the radar worker (radar/wrangler.jsonc), read by /app/api/radar.

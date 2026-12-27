@@ -17,6 +17,8 @@ export const PRICES = {
   // COP a month (working hypothesis, 2026-12-26). That day: saber911.com 19.900, mentevo.app 29.900, RedSaber 30.000,
   // pilas11.com 59.000 a month; Duolingo Super 14.900 in Colombia (geopriced.com).
   plus: 19900,
+  // Free days before the first charge, once per account and per card (migration 0059). 0 turns the trial off.
+  trialDays: 7,
   // COP per student per year, by how many students the school enrols: [from, price]. Working hypothesis, 2026-12-26.
   // Reference that day: sabero.co/es/colegios charges 112.000 (10-29 students) down to 48.000 (100 or more).
   school: [[1, 90000], [50, 70000], [150, 55000]],
@@ -36,9 +38,9 @@ export const PLANS = [
     name: "Cóndor Plus",
     who: "Para practicar más cada día",
     paid: true,
-    state: "En preparación",
+    state: PRICES.published ? "Disponible" : "En preparación",
     unit: "al mes",
-    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "8 exámenes abiertos cada mes, en vez de 2", "Pagas mes a mes: lo dejas cuando quieras"],
+    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "8 exámenes abiertos cada mes, en vez de 2", `${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"],
     note: `El plan gratis sigue: ${DEFAULT_DAILY_QUESTIONS} preguntas cada día.`,
   },
   {

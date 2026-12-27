@@ -1,20 +1,38 @@
 import ScreenHead from "../components/ScreenHead.jsx";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
 import { demoEnabled } from "../demo/mode.js";
 import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
-import { FAIR_PRICES, PLANS, planById, priceOf } from "../lib/plans.js";
+import { payApi } from "../lib/pay.js";
+import { FAIR_PRICES, PLANS, PRICES, planById, priceOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { visitorId } from "../lib/usage.js";
+import PlusPay from "./PlusPay.jsx";
 
 const DONE = "condor:plus-reserved";
 const reserved = () => { try { return localStorage.getItem(DONE) === "1"; } catch { return false; } };
 
-// Planes (#planes): what is free today, what Cóndor Plus will add and what a school gets. Nothing is sold here:
-// reserving Plus leaves an email and what the student finds a fair price.
-export default function Plans({ email: initial = "", onBack, onInvite = null, save = call }) {
+// Planes (#planes): what is free, what Cóndor Plus adds and what a school gets. While Plus cannot be paid (the server
+// says so, worker/pay.js), reserving it leaves an email and what the student finds a fair price.
+export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES }) {
+  const [me, setMe] = useState(null);
+  const reload = useCallback(async () => {
+    if (!signedIn || demoEnabled) return;
+    try { setMe(await pay.me()); } catch { /* payments are not there: the reservation stays */ }
+  }, [signedIn, pay]);
+  useEffect(() => { reload(); }, [reload]);
+  const paying = Boolean(me && (me.on || me.until || (me.sub && me.sub.status !== "canceled")));
+  const member = Boolean(me?.until);
+  const toPlus = (e) => {
+    e.preventDefault();
+    track("plan:open", { plan: "plus" });
+    if (prices.published && !signedIn) return onLogin?.();
+    document.getElementById(paying ? "pagar-plus" : "reservar-plus")?.scrollIntoView({ behavior: "smooth", block: paying ? "start" : "center" });
+    if (!paying) document.getElementById("pl-email")?.focus({ preventScroll: true });
+    return undefined;
+  };
   const [email, setEmail] = useState(initial);
   const [fair, setFair] = useState(null);
   const [consent, setConsent] = useState(false);
@@ -41,26 +59,30 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
 
   return (
     <section className="plans">
-      <ScreenHead title="Planes" pre="los" tone="sol" mark="$0" onBack={onBack} sub="Practicar es gratis todos los días. Aquí está lo que viene." />
+      <ScreenHead title="Planes" pre="los" tone="sol" mark="$0" onBack={onBack} sub={prices.published ? "Practicar es gratis todos los días. Plus es para practicar más." : "Practicar es gratis todos los días. Aquí está lo que viene."} />
       <div className="pl-grid">
         {PLANS.map((p) => {
-          const price = priceOf(p);
+          const price = priceOf(p, p.id === "plus" && me?.on ? { ...prices, published: true } : prices);
+          const mine = p.id === (member ? "plus" : "libre");
           return (
             <article key={p.id} className={`pl-card pl-${p.id}`}>
-              <span className="pl-state">{p.state}</span>
+              <span className="pl-state">{mine && signedIn ? "Tu plan" : p.id === "plus" && me?.on ? "Disponible" : p.state}</span>
               <h2>{p.name}</h2>
               <p className="pl-who">{p.who}</p>
               <p className="pl-price"><b>{price.main}</b>{price.sub && <span>{price.sub}</span>}</p>
               <ul>{p.items.map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3.4} /> <span>{t}</span></li>)}</ul>
-              {p.id === "libre" && <p className="pl-foot">Es el plan que tienes hoy.{onInvite && <> <button type="button" className="link" onClick={onInvite}>Invita amigos y suma preguntas</button></>}</p>}
-              {p.id === "plus" && <p className="pl-foot"><a className="primary btn-like" href="#reservar-plus" onClick={(e) => { e.preventDefault(); track("plan:open", { plan: "plus" }); document.getElementById("reservar-plus")?.scrollIntoView({ behavior: "smooth", block: "center" }); document.getElementById("pl-email")?.focus({ preventScroll: true }); }}>{state === "done" ? "Ya reservaste" : "Reservar mi descuento"}</a></p>}
+              {p.id === "libre" && <p className="pl-foot">{member ? "Vuelves a este plan si dejas Plus." : "Es el plan que tienes hoy."}{onInvite && <> <button type="button" className="link" onClick={onInvite}>Invita amigos y suma preguntas</button></>}</p>}
+              {p.id === "plus" && <p className="pl-foot"><a className="primary btn-like" href={paying ? "#pagar-plus" : "#reservar-plus"} onClick={toPlus}>{member ? "Ver mi plan" : me?.on ? (me.trial ? `Probar ${me.trial} días gratis` : "Suscribirme") : prices.published && !signedIn ? "Entrar para suscribirme" : state === "done" ? "Ya reservaste" : "Reservar mi descuento"}</a></p>}
               {p.id === "colegio" && <p className="pl-foot"><a className="secondary btn-like" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>Armar la propuesta</a></p>}
             </article>
           );
         })}
       </div>
 
-      <div className="card pl-reserve" id="reservar-plus">
+      {me?.missing && <p className="notice" role="status">Solo lo ve el equipo: para cobrar con Wompi falta configurar {me.missing.join(", ")} (docs/pagos-wompi.md).</p>}
+      {paying && <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} />}
+
+      {!paying && !prices.published && <div className="card pl-reserve" id="reservar-plus">
         <Mascot size={84} pose={state === "done" ? "celebrating" : "happy"} />
         {state === "done" ? (
           <div role="status"><h2>¡Reservado!</h2><p>Te escribimos cuando Cóndor Plus esté listo, con tu descuento de lanzamiento. No tienes que pagar nada ahora.</p></div>
@@ -83,7 +105,7 @@ export default function Plans({ email: initial = "", onBack, onInvite = null, sa
             {error && <p className="notice error" role="alert">{error}</p>}
           </form>
         )}
-      </div>
+      </div>}
     </section>
   );
 }

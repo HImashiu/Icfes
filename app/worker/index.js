@@ -19,6 +19,7 @@
 // the browser is never trusted.
 
 import { growthCron, growthRoute } from "./growth.js";
+import { payCron, payRoute } from "./pay.js";
 
 const OK_FOR = 5 * 60 * 1000;
 const users = new Map(); // token -> { id, role, until }
@@ -60,7 +61,7 @@ async function userOf(token, env) {
     if (payload.exp) until = Math.min(until, payload.exp * 1000);
   } catch { /* keep the default */ }
   trim(users);
-  const out = { id: user.id, role, staff: STAFF.has(role), until };
+  const out = { id: user.id, role, staff: STAFF.has(role), guest: Boolean(user.is_anonymous), until };
   users.set(token, out);
   return out;
 }
@@ -342,8 +343,10 @@ export default {
     if (who) console.log(JSON.stringify({ crawl: 1, ...who, path: new URL(request.url).pathname, status: res.status, method: request.method }));
     return res;
   },
-  // Hourly (wrangler.jsonc triggers): the day's practice reminders (worker/growth.js).
+  // Hourly (wrangler.jsonc triggers): the Plus renewals that are due (worker/pay.js), and then the day's practice
+  // reminders (worker/growth.js), which can use up the run's outgoing calls.
   async scheduled(event, env, ctx) {
+    await payCron(env).catch((e) => console.log(JSON.stringify({ pay: 1, error: String(e).slice(0, 200) })));
     ctx.waitUntil(growthCron(env).catch((e) => console.log(JSON.stringify({ push: 1, error: String(e).slice(0, 200) }))));
   },
 };
@@ -365,6 +368,8 @@ async function handle(request, env) {
       }
     }
     if (path === "/app/api/radar") return radar(request, env);
+    const paid = await payRoute(request, env, url, { userOf, underLimit });
+    if (paid) return paid;
     const isApi = path === "/app/api/reveal";
     const isExamFile = path.startsWith("/app/exams/") && path !== "/app/exams/index.json";
     if ((!isApi && !isExamFile) || request.method === "OPTIONS") return env.ASSETS.fetch(request);

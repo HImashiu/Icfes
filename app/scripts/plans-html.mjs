@@ -1,10 +1,12 @@
 // The landing's plan tickets, from the same data the app shows (src/lib/plans.js). Placeholder: <!--PLANES-->.
-import { PLANS, priceOf } from "../src/lib/plans.js";
+import { PLANS, PRICES, priceOf } from "../src/lib/plans.js";
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CTA = {
   libre: '<a class="btn btn-primary" href="app/?empezar=1&amp;fuente=planes" data-ev="plan:libre">Practicar gratis</a>',
-  plus: '<a class="btn btn-ink" href="#form-lista" data-ev="plan:plus">Reservar mi descuento</a>',
+  plus: PRICES.published
+    ? `<a class="btn btn-ink" href="app/#planes" data-ev="plan:plus">${PRICES.trialDays ? `Probar ${PRICES.trialDays} días gratis` : "Suscribirme"}</a>`
+    : '<a class="btn btn-ink" href="#form-lista" data-ev="plan:plus">Reservar mi descuento</a>',
   colegio: '<a class="btn btn-cream" href="propuesta-colegios/?fuente=planes" data-ev="plan:colegio">Armar la propuesta</a>',
 };
 

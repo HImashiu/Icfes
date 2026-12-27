@@ -239,14 +239,14 @@ const hashes = new Set();
 const supa = new URL(supabaseUrl);
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].join(" ")} https://static.cloudflareinsights.com https://www.googletagmanager.com`.replace(/\s+/g, " "),
+  `script-src 'self' 'wasm-unsafe-eval' ${[...hashes].join(" ")} https://static.cloudflareinsights.com https://www.googletagmanager.com https://checkout.wompi.co`.replace(/\s+/g, " "),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob:",
   `connect-src 'self' data: blob: ${supa.origin} wss://${supa.host} https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.reddit.com https://old.reddit.com https://public.api.bsky.app https://mastodon.social https://mstdn.social https://mastodon.online`,
   "worker-src 'self' blob:",
-  "frame-src 'none'",
+  "frame-src https://checkout.wompi.co", // Wompi's window, where the card is typed (src/lib/pay.js)
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

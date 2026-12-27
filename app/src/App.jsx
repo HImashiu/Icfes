@@ -261,6 +261,7 @@ export default function App() {
   }, []);
   // Today's free-practice allowance (null until read). A run that is starting blocks a second start.
   const [quota, setQuota] = useState(null);
+  const [plusAt, setPlusAt] = useState(0); // Plus just started (screens/PlusPay.jsx): read again what this month opens
   const startingRef = useRef(false);
   const [theme, setTheme] = useState(() => currentTheme());
 
@@ -411,7 +412,7 @@ export default function App() {
     const late = setTimeout(() => { if (live) setMonth((m) => (m === undefined ? null : m)); }, 5000);
     auth.api.bankMonth().then((m) => { if (live) { setMonth(m ?? null); rememberMonth(studentUid, m); } }, () => { if (live) setMonth((m) => m ?? null); });
     return () => { live = false; clearTimeout(late); };
-  }, [studentUid, auth.api, rootAuth.status]);
+  }, [studentUid, auth.api, rootAuth.status, plusAt]);
 
   // Open a booklet once the index is known: the one with an unfinished attempt in this browser, else one at random
   // among those the student has used least, preferring one that has Inglés (the 1ra booklets have none). It used to be
@@ -1150,7 +1151,7 @@ export default function App() {
         ? <InvitePanel profile={auth.profile} onBack={() => { if (window.location.hash === "#invitar") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("home"); }} />
         : <FriendsSignIn onLogin={() => setView("login")} />)}
       {view === "login" && <Login onBack={() => setView("home")} />}
-      {view === "plans" && <Plans email={signedIn ? auth.profile?.email ?? "" : ""} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
+      {view === "plans" && <Plans email={signedIn ? auth.profile?.email ?? "" : ""} signedIn={signedIn} onLogin={() => go("login")} onPlus={() => setPlusAt(Date.now())} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
         onBack={() => { if (window.location.hash === "#planes") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />}
       {NEXT_VIEWS.has(view) && !(view === "subjects" && subjectId) && !(view === "friends" && !signedIn && !demoEnabled) && <StudentNext view={view} tab={view === "progress" ? progressTab : null} go={go} />}
       {view === "history" && <History onBack={() => setView("home")} onNew={() => setView("setup")} onOpen={openFromHistory} />}
