@@ -32,7 +32,7 @@ describe("paying for Plus", () => {
   it("with payments closed the screen stays as it was, with no price", async () => {
     const { pay } = show({ on: false });
     await waitFor(() => expect(pay.me).toHaveBeenCalled());
-    expect(screen.getByText("Reserva tu descuento de Cóndor Plus")).toBeTruthy();
+    expect(await screen.findByText("Reserva tu descuento de Cóndor Plus")).toBeTruthy();
     expect(screen.queryByText(/19[.,]900/)).toBeNull();
   });
   it("tells the team what is missing", async () => {

@@ -417,14 +417,12 @@ body { transition: background-color 0.45s var(--cx-ease); }
   #root .progress-screen .score-card:not(.compact, .cx-empty) .score-areas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
   #root .progress-screen .score-card:not(.compact, .cx-empty) .score-area { grid-column: span 2; } #root .progress-screen .score-card:not(.compact, .cx-empty) .score-area:nth-child(n+4) { grid-column: span 3; }
 }
-@media (min-width: 900px) { #root .test-main .q-split:not(.solo) > .q-context, #root .test-main .read-split > .read-text { align-self: stretch; align-content: start; } }
+@media (min-width: 900px) { #root .test-main .q-split:not(.solo) > .q-context, #root .test-main .read-split > .read-text { align-self: start; align-content: start; } }
 #root .test-main .q-question { align-content: start; }
-/* On a tall window the question and its answers stretch to the bottom bar. */
+/* Every sheet ends where its text ends: no blank ruled paper. On a tall window the text is larger instead. */
 @media (min-width: 1100px) and (min-height: 760px) {
-  #root .test-main :not(.read-qs, .read-qs *) > .q-split.solo .q-main > .options:not(.charts, .match-letters) { grid-auto-rows: 1fr; min-height: min(calc(100vh - 360px), 620px); }
-  #root .test-main :not(.read-qs, .read-qs *) > .q-split.solo .q-main:has(> .options) > .q-question { min-height: min(calc(100vh - 360px), 620px); }
-  #root .test-main .options:not(.read-qs *) > li > .option { height: 100%; align-content: center; }
-  #root .test-main :not(.read-qs, .read-qs *) > .q-split.solo .q-question .stem { font-size: 20px; line-height: 1.5; }
+  #root .test-main .options:not(.read-qs *) > li > .option { min-height: 78px; align-content: center; }
+  #root .test-main :not(.read-qs, .read-qs *) > .q-split.solo .q-question .stem { font-size: 22px; line-height: 1.5; }
 }
 #root .qu-badge.warn, #root .cg-badge.warn { background: #FFD48A; color: #0D110F; } #root .hd-grid .hd-group :is(td, .num, .num > span) { color: var(--text); opacity: 1; }
 

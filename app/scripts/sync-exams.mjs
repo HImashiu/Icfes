@@ -16,6 +16,7 @@ import { join, dirname, basename, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { normalizeField } from "../src/lib/text-normalize.js";
+import { lostContext } from "../src/lib/lostContext.js";
 // The figure engine validates specs; a spec it cannot draw hides its question (the app never shows an error box).
 const figureEngine = createRequire(import.meta.url)("../../icfes_figures/render.js");
 
@@ -232,6 +233,8 @@ function prepareExam(exam, specPath, slug, report) {
     const linked = [].concat(q.figure ?? []).concat((q.options ?? []).flatMap((o) => [].concat(o.figure ?? [])));
     if (linked.some((id) => badSpecIds.has(id)) || badStemQuestions.has(q.number)) reasons.push("figure_render_error");
     if (invalidQuestions.has(q.number)) reasons.push("figure_render_error");
+    // "¿Qué se enuncia en el texto?" with no text: the scan lost it and left no mark.
+    if (lostContext(q, { figure })) reasons.push("lost_context");
     if ((MANUAL_HOLD[slug] ?? []).includes(q.number)) reasons.push("manual_crop_needed");
     return { q, figure, reasons };
   });
