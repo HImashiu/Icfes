@@ -35,6 +35,7 @@ import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./compo
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
 import { pendingMisses, repechajeKeys } from "./lib/repechaje.js";
+import { FREE_REVIEWS, hasTools, reviewsLeft, spendReviews } from "./lib/freeLimits.js";
 import { hiddenFor, withoutHidden } from "./lib/questionUse.js";
 import { useBackButton } from "./lib/backButton.js";
 import { orderQuestions } from "./lib/order.js";
@@ -470,7 +471,9 @@ export default function App() {
     const valid = new Set(exam.questions.map((q) => q.key));
     return pendingMisses(loadHistory(), slug).filter((k) => valid.has(k));
   };
-  const startRepechaje = (keys) => {
+  const startRepechaje = async (missed) => {
+    const keys = await allowReviews(missed);
+    if (!keys?.length) return;
     clearAttempt(selected.slug, "repechaje");
     setAttempt({
       slug: selected.slug, scope: "all", keys: repechajeKeys(keys), repechaje: true, mode: "practice", durationSec: null,
@@ -486,7 +489,11 @@ export default function App() {
     if (!sel || keys.length === 0) return;
     // A practice made of chosen questions counts against today's allowance too (a teacher's assignment does not).
     // It is not trimmed: the student is asked to choose fewer when the day's allowance is short.
-    if (slug !== TEACHER_SLUG) {
+    // Mistakes have their own daily count instead (lib/freeLimits.js).
+    if (opts.review) {
+      keys = await allowReviews(keys);
+      if (!keys?.length) return;
+    } else if (slug !== TEACHER_SLUG) {
       const left = await readQuota();
       if (left.remaining < keys.length) {
         return left.remaining > 0 ? setOpenError(`Hoy te quedan ${left.remaining} preguntas de práctica. Elige hasta ${left.remaining}.`) : outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.", !left.plus);
@@ -497,7 +504,7 @@ export default function App() {
     const qs = questionsForAttempt(sel.exam, { scope: "all", keys });
     clearAttempt(slug, "custom");
     setAttempt({
-      slug, scope: "all", keys, custom: { label: opts.label || "Práctica a medida", ...(opts.condor ? { condor: opts.condor.id, kind: opts.condor.kind, area: opts.condor.area ?? null } : {}) }, mode,
+      slug, scope: "all", keys, custom: { label: opts.label || "Práctica a medida", ...(opts.review ? { review: true } : {}), ...(opts.condor ? { condor: opts.condor.id, kind: opts.condor.kind, area: opts.condor.area ?? null } : {}) }, mode,
       durationSec: mode === "timed" ? (opts.perQuestionSec ? opts.perQuestionSec * qs.length : timedSeconds(qs)) : null,
       startedAt: Date.now(), answers: {}, flags: {}, checked: {}, xp: 0, current: 0, submittedAt: null, auto: false,
     });
@@ -527,8 +534,19 @@ export default function App() {
   };
   // When the day's questions or the month's simulacros run out: the way to get more.
   const outOf = (text, plus = false) => setOpenError(<InviteNudge text={text} onInvite={() => { setOpenError(null); go(signedIn ? "invite" : "login"); }} onPlus={plus ? () => { setOpenError(null); go("plans"); } : null} />);
+  // The free plan reviews a few mistakes a day; Plus, all of them.
+  const toolsWith = (q) => hasTools({ signedIn, role: auth.profile?.role, quota: demoEnabled ? { plus: false } : q });
+  const allowReviews = async (keys) => {
+    if (toolsWith(await readQuota()) !== false) return keys;
+    const some = keys.slice(0, reviewsLeft());
+    if (some.length) spendReviews(some.length);
+    else setOpenError(<InviteNudge text={`Hoy ya repasaste ${FREE_REVIEWS} errores. Mañana puedes repasar otros ${FREE_REVIEWS}; con Plus, todos.`} onPlus={() => { setOpenError(null); go("plans"); }} />);
+    return some;
+  };
+  const freePlan = toolsWith(quota) === false;
+  const reviewLeft = freePlan ? reviewsLeft() : null;
   useEffect(() => {
-    if (view === "setup" || view === "home" || view === "custom") readQuota().then(setQuota).catch(() => null);
+    if (view === "setup" || view === "home" || view === "custom" || view === "progress") readQuota().then(setQuota).catch(() => null);
   }, [view, readQuota]);
 
   // Free practice: the questions are drawn at random from the booklet, within today's allowance, and shown in a random
@@ -1071,7 +1089,9 @@ export default function App() {
 
       {view === "setup" && selected && (
         <Setup
-          onCustom={() => { setPreset(null); setView("custom"); }}
+          onCustom={() => { if (freePlan) return go("plans"); setPreset(null); setView("custom"); }}
+          freePlan={freePlan}
+          reviewLeft={reviewLeft}
           exam={practiceExam}
           slug={selected.slug}
           exams={studentExams}
@@ -1135,7 +1155,7 @@ export default function App() {
             const exam = withoutHidden(selected.exam, hidden, selected.slug);
             const keys = quickKeys(exam, 5, new Set(attempt.keys ?? []));
             if (keys.length) startKeys(selected.slug, keys, { label: MORE_PRACTICE, mode: "practice" });
-          } : attempt.custom ? () => startKeys(attempt.slug, attempt.keys, { label: attempt.custom.label, mode: attempt.mode }) : () => startAttempt(attempt.scope, attempt.mode, attempt.order, attempt.mode === "practice" ? questions.length : null)}
+          } : attempt.custom ? () => startKeys(attempt.slug, attempt.keys, { label: attempt.custom.label, mode: attempt.mode, review: attempt.custom.review }) : () => startAttempt(attempt.scope, attempt.mode, attempt.order, attempt.mode === "practice" ? questions.length : null)}
           onReviewTimes={(n) => { setReviewStart(n); setView("review"); }}
           exams={studentExams}
           onStartSession={startSession}
@@ -1177,7 +1197,7 @@ export default function App() {
         onStartAssigned={startAssigned} onPracticeArea={practiceArea} onLogin={() => setView("login")} />}
       {view === "progress" && <Progress tab={progressTab} plan={month?.plan ?? null} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
         onPracticeArea={practiceArea} onNew={() => go("setup")} onOpen={openFromHistory} exams={studentExams} onStartSession={startSession}
-        fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("profile")}
+        fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("profile")} freePlan={freePlan} reviewLeft={reviewLeft} onPlus={() => go("plans")}
         onSimulacro={() => { setPreset({ scope: "all", mode: "timed" }); setView("setup"); }}
         onMix={() => selected && startKeys(selected.slug, mixedKeys(selected.exam), { label: "Mezcla de áreas", mode: "timed", perQuestionSec: 120 })} />}
       {view === "friends" && (signedIn || demoEnabled

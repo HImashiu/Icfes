@@ -171,3 +171,12 @@
   #root .results-hero h1 { font-size: clamp(28px, 2.7vw, 42px); }
   #root .results-hero .res-stk { font-size: clamp(44px, 4.2vw, 62px); }
 }
+/* What free leaves out. */
+#root .u-plus { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--cx-ink); border: 2px solid var(--cx-ink); font: 800 11.5px/1.3 Figtree, sans-serif; letter-spacing: 0; text-transform: none; vertical-align: middle; }
+#root .su-plus { width: 100%; }
+#root .sy-day.locked { --c: var(--surface); background: var(--surface); color: var(--text); border-style: dashed; box-shadow: none; } #root .sy-day.locked .caption { color: var(--text-2); } #root .sy-day.locked .sy-check { background: var(--surface-2); color: var(--text-2); border-color: currentColor; rotate: none; }
+@media (max-width: 999px) { #root .sy-day.locked { display: none; } }
+#root .pl-tools { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+#root .pl-tool { display: grid; gap: 10px; align-content: start; padding: 14px 18px 16px; } #root .pl-tool > strong { display: flex; align-items: center; gap: 9px; font: 800 18px/1.15 var(--cx-display); }
+#root .pl-tool dl { margin: 0; display: grid; gap: 6px; } #root .pl-tool dl > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; align-items: baseline; } #root .pl-tool dt { font-size: 13.5px; font-weight: 700; color: var(--text-2); } #root .pl-tool dd { margin: 0; font-size: 15px; color: var(--text-2); } #root .pl-tool .on dt { color: var(--accent-ink); } #root .pl-tool .on dd { color: var(--text); font-weight: 700; }
+@media (max-width: 767px) { #root .pl-tools { grid-template-columns: minmax(0, 1fr); gap: 10px; } #root .pl-tool { padding: 12px 14px 13px; gap: 7px; } }

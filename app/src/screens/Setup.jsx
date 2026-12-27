@@ -33,7 +33,7 @@ function initialScope(exam, preset) {
   return exam.sections[0]?.name ?? "all";
 }
 
-export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, quota = null, onInvite = null, onPlus = null, month = null }) {
+export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, freePlan = false, reviewLeft = null, quota = null, onInvite = null, onPlus = null, month = null }) {
   const [scope, setScope] = useState(() => initialScope(exam, preset));
   const [mode, setMode] = useState(preset?.mode ?? "practice");
   const [examView, setExamView] = useState(loadExamView);
@@ -65,7 +65,8 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
   const sessions = book && book.sessions.length > 1 ? book.sessions : null;
   const mine = Object.fromEntries(ins.areas.filter((a) => a.enough).map((a) => [a.name, a]));
   const lastHere = ins.recent.find((h) => h.snapshot?.slug === slug && (h.snapshot?.scope ?? "all") === scope);
-  const errors = pendingKeys.length;
+  const missed = pendingKeys.length;
+  const errors = reviewLeft == null ? missed : Math.min(missed, reviewLeft); // the ones that can be reviewed now
   const timed = mode === "timed";
 
   const sessionPicker = sessions && (
@@ -135,14 +136,14 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
               {!timed && goErrors && !spent && (
                 <button type="button" className="card su-custom su-err" onClick={onRepechaje}>
                   <Icon name="repeat" />
-                  <span><strong>Repasar tus errores</strong><span className="caption">{errors} {errors === 1 ? "pregunta que fallaste" : "preguntas que fallaste"}. No gasta tu cupo.</span></span>
+                  <span><strong>Repasar tus errores</strong><span className="caption">{errors < missed ? `${errors} de ${fmtInt(missed)}. Con Plus, todos` : `${errors} ${errors === 1 ? "pregunta que fallaste" : "preguntas que fallaste"}`}. No gasta tu cupo.</span></span>
                   <Icon name="right" />
                 </button>
               )}
               {!timed && onCustom && (
-                <button type="button" className="card su-custom" onClick={onCustom}>
-                  <Icon name="pencil" />
-                  <span><strong>Práctica a medida</strong><span className="caption">Eliges competencias, dificultad y cuántas.</span></span>
+                <button type="button" className={freePlan ? "card su-custom locked" : "card su-custom"} onClick={onCustom}>
+                  <Icon name={freePlan ? "lock" : "pencil"} />
+                  <span><strong>Práctica a medida{freePlan && <em className="u-plus">Plus</em>}</strong><span className="caption">Eliges competencias, dificultad y cuántas.</span></span>
                   <Icon name="right" />
                 </button>
               )}

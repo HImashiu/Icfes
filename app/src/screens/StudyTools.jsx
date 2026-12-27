@@ -3,12 +3,14 @@ import Empty from "../components/Empty.jsx";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
+import PlusSlab from "../components/PlusSlab.jsx";
 import QuestionView from "../components/QuestionView.jsx";
 import { areaColor } from "../lib/brand.js";
 import { CAUSES, causeLabel, causeSummary, filterNotebook, loadNotes, notebook, practiceGroups, saveNote, EMPTY_FILTER } from "../lib/errors.js";
 import { explanationOf } from "../lib/lesson.js";
 import { plainText } from "../lib/render.js";
 import { loadHistory } from "../lib/local.js";
+import { FREE_REVIEWS } from "../lib/freeLimits.js";
 import { bookletCode, sessionOf } from "../lib/booklets.js";
 import { daysUntil, loadGoal } from "../lib/goal.js";
 import { practiceInsights } from "../lib/student.js";
@@ -34,7 +36,9 @@ const bookName = (slug) => { const n = sessionOf(slug); return `Cuadernillo ${bo
 
 // Cuaderno de errores: cada pregunta fallada, con por qué crees que la fallaste, una nota tuya, la pregunta a la
 // vista con tu respuesta y la explicación, y rondas para practicar las pendientes. Solo lo ves tú.
-export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
+// `reviewLeft`: how many the free plan can still review today; null with Plus.
+export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, onPlus = null }) {
+  const round = (n) => Math.min(20, n, reviewLeft || 20);
   const [notes, setNotes] = useState(() => loadNotes());
   const entries = useMemo(() => notebook(loadHistory(), notes), [notes]);
   const [f, setF] = useState(EMPTY_FILTER);
@@ -89,15 +93,15 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
       {groups.length > 0 && (
         <div className="sy-groups">
           {groups.map((g) => (
-            <button key={g.slug} type="button" className="card sy-group" onClick={() => onPracticeKeys?.(g.slug, g.keys.slice(0, 20), { label: "Errores por recuperar" })}>
+            <button key={g.slug} type="button" className="card sy-group" onClick={() => onPracticeKeys?.(g.slug, g.keys.slice(0, 20), { label: "Errores por recuperar", review: true })}>
               <b className="sy-n" aria-hidden="true">{g.keys.length}</b>
-              <span><b>{bookName(g.slug)}</b><span className="caption">Recuperar {Math.min(20, g.keys.length)} {g.keys.length === 1 ? "error" : "errores"}{g.keys.length > 20 ? ", las que más fallas" : ""}</span></span>
+              <span><b>{bookName(g.slug)}</b><span className="caption">Recuperar {round(g.keys.length)} {round(g.keys.length) === 1 ? "error" : "errores"}{round(g.keys.length) < g.keys.length ? ", los que más fallas" : ""}</span></span>
               <Icon name="right" />
             </button>
           ))}
         </div>
       )}
-
+      {reviewLeft != null && groups.length > 0 && <PlusSlab title="Con Plus los repasas todos" text={reviewLeft ? `Gratis son ${FREE_REVIEWS} al día: hoy te quedan ${reviewLeft}` : `Hoy ya hiciste tus ${FREE_REVIEWS}. Mañana tienes otros`} onClick={onPlus} />}
       </aside>
       <div className="sy-mainlist">
       <div className="sy-filters">
@@ -152,7 +156,7 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
                         <textarea rows={2} maxLength={400} defaultValue={e.note} placeholder="Ej.: confundí porcentaje con proporción" onBlur={(ev) => tag(e.id, { note: ev.target.value.trim() })} /></label>
                       <div className="report-actions">
                         {q && <button type="button" className="secondary" onClick={() => setShow(show === e.id ? null : e.id)}>{show === e.id ? "Ocultar la pregunta" : "Ver la pregunta completa"}</button>}
-                        <button type="button" className="primary" onClick={() => onPracticeKeys?.(e.slug, [e.key], { label: "Errores por recuperar" })}>Intentarla otra vez</button>
+                        <button type="button" className="primary" onClick={() => onPracticeKeys?.(e.slug, [e.key], { label: "Errores por recuperar", review: true })}>Intentarla otra vez</button>
                       </div>
                       {show === e.id && q && (
                         <>
@@ -196,7 +200,8 @@ function RutaBoard({ plan, history }) {
   );
 }
 
-export function StudyPlan({ plan: bought = null, onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
+// `todayOnly`: the free plan sees what to do today; the other days open with Plus.
+export function StudyPlan({ plan: bought = null, todayOnly = false, onPlus = null, onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
   const history = useMemo(() => loadHistory(), []);
   const goal = useMemo(() => loadGoal(), []);
   const ins = useMemo(() => practiceInsights(history), [history]);
@@ -217,8 +222,14 @@ export function StudyPlan({ plan: bought = null, onPracticeArea, onSimulacro, on
         <span className="caption">{plan.due ? `Llevas ${plan.done} de ${plan.due} días cumplidos esta semana` : "La semana empieza hoy"} · unas {plan.perDay} preguntas al día según {weekly ? "tu ruta" : "tu meta de XP"}.</span>
         {(left == null || !goal.examDate) && <button type="button" className="secondary" onClick={onGoal}>Poner la fecha de mi examen</button>}
       </div>
+      {todayOnly && <PlusSlab title="Tu semana completa es de Plus" text="Mira qué practicar cada día y organízate. Gratis ves el día de hoy" onClick={onPlus} />}
       <ol className="sy-days">
-        {plan.days.map((d, i) => (
+        {plan.days.map((d, i) => todayOnly && !d.today ? (
+          <li key={d.date} className="card sy-day locked">
+            <span className="sy-check" aria-hidden="true"><Icon name="lock" size={18} strokeWidth={2.6} /></span>
+            <span className="sy-main"><b>{DAYN[i]}</b><span className="caption">{d.done && d.kind !== "rest" ? "Practicaste" : "Con Plus"}</span></span>
+          </li>
+        ) : (
           <li key={d.date} className={`card sy-day${d.today ? " today" : ""}${d.done && d.kind !== "rest" ? " done" : ""}${d.past && !d.done ? " missed" : ""}${d.kind === "rest" ? " rest" : ""}`} style={{ "--c": d.area ? areaColor(d.area) : d.kind === "simulacro" ? "#C8F04A" : d.kind === "errors" ? "#FF8FBF" : "#F6F3EA" }}>
             {d.area && <AreaGlyph area={d.area} />}
             <span className="sy-check" aria-hidden="true">{d.kind === "rest" ? "☾" : d.done ? "✓" : d.today ? "●" : ""}</span>

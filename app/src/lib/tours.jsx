@@ -372,8 +372,8 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
         "Elige el cuadernillo y la sesión (Sesión 1 o 2), como en el examen real.",
         "Examen completo o un área, con tu dominio y las preguntas pendientes de cada una; cambia el orden de las áreas.",
         "Modo Práctica (respuesta inmediata, sin tiempo) o Cronometrado (resultados al entregar).",
-        "Práctica a medida: elige competencias, dificultad y cuántas preguntas.",
-        "Repechaje: solo las que fallaste antes.",
+        "Práctica a medida (con Plus): elige competencias, dificultad y cuántas preguntas.",
+        "Repechaje: solo las que fallaste antes, 5 al día o todas con Plus.",
       ] },
     ] },
     simulacro: { label: "Guía · Simulacro", steps: seen([

@@ -6,6 +6,7 @@ import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
 import { payApi, readParcheCode } from "../lib/pay.js";
 import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
+import { FREE_REVIEWS } from "../lib/freeLimits.js";
 import { FAIR_PRICES, PRICES, openPlans, planById, priceOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { visitorId } from "../lib/usage.js";
@@ -14,7 +15,7 @@ import PlusPay from "./PlusPay.jsx";
 const DONE = "condor:plus-reserved";
 const reserved = () => { try { return localStorage.getItem(DONE) === "1"; } catch { return false; } };
 
-// Planes (#planes), read as one decision: what Plus changes (only that), how long you want it (four choices) and
+// Planes (#planes), read as one decision: what Plus changes, how long you want it (four choices) and
 // paying, always beside the choice. While Plus cannot be paid (the server says so, worker/pay.js), reserving it leaves
 // an email and what the student finds a fair price.
 const n = (v) => v.toLocaleString("es-CO");
@@ -22,6 +23,11 @@ const n = (v) => v.toLocaleString("es-CO");
 const DIFF = [
   [n(DEFAULT_DAILY_QUESTIONS), n(PLUS_DAILY_QUESTIONS), "preguntas cada día"],
   ["2", "5", "exámenes abiertos cada mes"],
+];
+const TOOLS = [
+  ["pencil", "Práctica a medida", "No la trae", "Eliges competencia, dificultad y cuántas"],
+  ["clock", "Plan de estudio", "Solo el día de hoy", "Tu semana completa"],
+  ["repeat", "Repaso de errores", `${FREE_REVIEWS} al día`, "Todos, cuando quieras"],
 ];
 const LABEL = { plus: "Mes a mes" };
 export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES }) {
@@ -81,7 +87,13 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
             <strong>{t}</strong>
           </div>
         ))}
-        <p className="card pl-same"><b>Igual en los dos</b><span>Simulacros con puntaje de 0 a 500, plan de estudio, repaso de errores (no gasta preguntas), amigos y álbum.</span></p>
+        <div className="pl-tools">
+          {TOOLS.map(([icon, name, free, plus]) => (
+            <div key={name} className="card pl-tool"><strong><Icon name={icon} size={20} strokeWidth={2.6} /> {name}</strong>
+              <dl><div><dt>Gratis</dt><dd>{free}</dd></div><div className="on"><dt>Plus</dt><dd>{plus}</dd></div></dl></div>
+          ))}
+        </div>
+        <p className="card pl-same"><b>Igual en los dos</b><span>Simulacros con puntaje de 0 a 500, corrección al instante, tareas de tus docentes, amigos y álbum.</span></p>
       </div>
 
       {code && !signedIn && <p className="notice" role="status">Te guardaron un puesto en un parche de Plus. <button type="button" className="link" onClick={() => onLogin?.()}>Entra con tu cuenta</button> para usarlo.</p>}
@@ -104,7 +116,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
                     </button>
                     {on && (
                       <div className="pl-more">
-                        <ul>{p.items.map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3} /> <span>{t}</span></li>)}</ul>
+                        <ul>{(p.how ?? p.items).map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3} /> <span>{t}</span></li>)}</ul>
                         {p.terms && <p>{p.note} <a href={`../${p.terms}`} target="_blank" rel="noopener">Condiciones</a></p>}
                       </div>
                     )}

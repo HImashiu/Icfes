@@ -91,7 +91,7 @@ export function InviteNudge({ text, onInvite, onPlus = null }) {
     <span className="gr-nudge">
       <span>{text}</span>
       {onInvite && <button type="button" className="secondary small" onClick={onInvite}>Invita amigos y estudia más</button>}
-      {onPlus && <button type="button" className="link" onClick={onPlus}>Conoce Cóndor Plus</button>}
+      {onPlus && <button type="button" className={onInvite ? "link" : "secondary small"} onClick={onPlus}>Conoce Cóndor Plus</button>}
     </span>
   );
 }

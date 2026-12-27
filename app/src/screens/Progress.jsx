@@ -25,7 +25,7 @@ const SUB_OF = { resumen: "Te comparas contigo, nunca con tus compañeros.", pla
 
 // Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
 // Always against the student's own past, never against classmates.
-export default function Progress({ tab = "resumen", onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal, plan = null }) {
+export default function Progress({ tab = "resumen", onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal, plan = null, freePlan = false, reviewLeft = null, onPlus = null }) {
   const history = useMemo(() => loadHistory(), []);
   const ins = useMemo(() => practiceInsights(history), [history]);
   const tasks = useMemo(() => {
@@ -43,8 +43,8 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
       </ScreenHead>
       {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
       {tab === "historial" && <History embedded onNew={onNew} onOpen={onOpen} />}
-      {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} />}
-      {tab === "plan" && <StudyPlan plan={plan} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
+      {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} reviewLeft={reviewLeft} onPlus={onPlus} />}
+      {tab === "plan" && <StudyPlan plan={plan} todayOnly={freePlan} onPlus={onPlus} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
       {tab === "resumen" && (
         <>
           <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} />

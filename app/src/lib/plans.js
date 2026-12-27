@@ -3,7 +3,9 @@
 //
 // What Plus sells (Juan, 2026-12-26: "keep the limit and make the plus plan let the use of more questions"): a bigger
 // daily allowance, and more exams open each month. It has limits too ("we dont want someone to rob all questions",
-// migration 0060). Everyone keeps the free one, and no plan sells answers or simulacros (`isAllowed`).
+// migration 0060). And the tools to study with
+// them (lib/freeLimits.js: "Remove from free"). Everyone keeps the free one, and no plan sells answers or simulacros
+// (`isAllowed`).
 //
 // Every paid plan for a student is the same Plus for a different need: a month at a time (plus), until the day of the
 // exam (examen, calendario A or B), twelve weeks towards a score (ruta) or four friends together (parche). None lasts a
@@ -16,6 +18,7 @@
 // PRICES.published stays false until the prices are decided and the use of the ICFES material in a paid product is
 // cleared with the ICFES or a lawyer. While it is false every page says «precio por definir» and nobody is charged.
 import { EXAM_DATES, TARGETS } from "./goal.js";
+import { FREE_REVIEWS } from "./freeLimits.js";
 import { PROMISE } from "./guarantee.js";
 import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "./practiceQuota.js";
 
@@ -67,7 +70,7 @@ export const PLANS = [
     who: "Para practicar por tu cuenta",
     price: "Gratis",
     state: "Disponible",
-    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día (${FIRST_DAY_QUESTIONS} el primero), con corrección al instante`, "Un grupo nuevo de preguntas cada mes", "Simulacros con puntaje de 0 a 500", "Repaso de errores, plan y meta diaria", "Amigos y parches de estudio"],
+    items: [`${DEFAULT_DAILY_QUESTIONS} preguntas del ICFES al día (${FIRST_DAY_QUESTIONS} el primero), con corrección al instante`, "Un grupo nuevo de preguntas cada mes", "Simulacros con puntaje de 0 a 500", `Qué practicar hoy y ${FREE_REVIEWS} errores para repasar cada día`, "Amigos y parches de estudio"],
   },
   {
     id: "plus",
@@ -77,7 +80,8 @@ export const PLANS = [
     student: true,
     state: soon,
     unit: "al mes",
-    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "5 exámenes abiertos cada mes, en vez de 2", `${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"],
+    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "5 exámenes abiertos cada mes, en vez de 2", "Práctica a medida: eliges competencia y dificultad", "Tu plan de la semana y todos tus errores para repasar", `${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"],
+    how: [`${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"], // on Planes, where what it gives is already above
     note: `El plan gratis sigue: ${DEFAULT_DAILY_QUESTIONS} preguntas cada día.`,
   },
   {
