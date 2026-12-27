@@ -7,13 +7,15 @@ import QuestionView from "../../components/QuestionView.jsx";
 import RichText from "../../components/RichText.jsx";
 import { DIFFICULTY_LABEL } from "../../lib/bank.js";
 import { areaColor } from "../../lib/brand.js";
-import { answerKeyFrom, detectQuestions, openSource } from "../../lib/builder/pdfSource.js";
+import { openSource } from "../../lib/builder/pdfSource.js";
+import { draftOf, importDocument, scannedPages } from "../../lib/builder/importDoc.js";
 import { numericOrder, reorderOptions, reviewDraft, shuffled } from "../../lib/builder/review.js";
 import { cleanText, parseQuestionText, splitOptions } from "../../lib/builder/richSource.js";
 import { forgetDoc, recentDocs, rememberDoc, saveSession, clearSession, touchDoc } from "../../lib/builder/docStore.js";
 import { draftToRow, emptyDraft, rowToQuestion, shrinkImage, TEACHER_AREAS, validateDraft } from "../../lib/teacherExam.js";
 import CropDialog from "./CropDialog.jsx";
 import FormulaDialog from "./FormulaDialog.jsx";
+import { ImportDialog, PagesDialog, ReadingDialog } from "./ImportDialog.jsx";
 import PasteDialog from "./PasteDialog.jsx";
 import { placeFigure, placeFormula, RichCtx, RichField, Toolbar, useRichFields } from "./RichField.jsx";
 import SourcePane from "./SourcePane.jsx";
@@ -22,6 +24,7 @@ import { Dialog, FileButton, Segmented } from "./ui.jsx";
 
 const LETTERS = ["A", "B", "C", "D"];
 const uid = () => Math.random().toString(36).slice(2, 10);
+const OCR_ALONE = 8; // scanned pages read without asking which ones
 const newFigId = () => `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const withUid = (d) => ({ ...d, uid: d.uid ?? uid() });
 
@@ -46,7 +49,10 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
   const [problems, setProblems] = useState([]);
   const [saving, setSaving] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const [detected, setDetected] = useState(null);
+  const [readState, setReadState] = useState(null); // the document being read: { at, of, scan }
+  const [choosePages, setChoosePages] = useState(null);
+  const [imported, setImported] = useState(null); // what was found in it, to review
+  const reading = useRef(null);
   const [tab, setTab] = useState("form"); // on small screens: "form" | "pdf"
   const [showKey, setShowKey] = useState(false);
   const [starting, setStarting] = useState(initial.length === 0); // how to begin: write, paste or a document
@@ -106,6 +112,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
       const id = await rememberDoc(profile.id, files, next.name);
       setDocEntry({ id, name: next.name, files });
       setRecent((await recentDocs(profile.id)) ?? []);
+      readDoc(next);
     } catch (e) {
       notify(e.message?.startsWith("Elige") ? e.message : "No se pudo abrir ese archivo. ¿Es un PDF o una foto?", true);
     } finally {
@@ -163,27 +170,31 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     setTab("form");
   };
 
-  const detect = async (useOcr = false) => {
-    setBusy(useOcr ? "Leyendo cada página con OCR… puede tardar un minuto" : "Buscando preguntas numeradas…");
+  // Reads the whole document: its questions, their pictures and the key, to review before adding them. A long scan asks
+  // which pages first, because OCR takes a few seconds a page.
+  const readDoc = async (source = doc, range = null) => {
+    if (!source) return;
+    const run = { stop: false };
+    reading.current = run;
+    const live = () => reading.current === run && !run.stop;
+    setImported(null);
+    setReadState({ at: 0, of: source.count });
     try {
-      const found = await detectQuestions(doc, { useOcr, onProgress: (n, total) => setBusy(`${useOcr ? "OCR" : "Buscando"}: página ${n} de ${total}…`) });
-      if (!found.length) {
-        const scanned = !useOcr && (await doc.page(1).textLines()).length < 3;
-        setDetected({ found: [], scanned });
-        return;
-      }
-      const all = found.map((q) => q.text).join("\n");
-      const key = answerKeyFrom(all, found.map((q) => q.number));
-      const last = found[found.length - 1];
-      const cut = last.text.search(/\n\s*(clave|respuestas|hoja de respuestas|solucionario)\b/i);
-      if (cut > 0) last.text = last.text.slice(0, cut);
-      setDetected({ found, key });
+      const all = Array.from({ length: source.count }, (_, k) => k + 1);
+      const pages = range ? all.filter((n) => n >= range[0] && n <= range[1]) : all;
+      const scans = (await scannedPages(source)).filter((n) => pages.includes(n));
+      if (!live()) return;
+      if (!range && scans.length > OCR_ALONE) { setReadState(null); setChoosePages({ from: 1, to: Math.min(source.count, 10), count: source.count }); return; }
+      const out = await importDocument(source, { pages, ocr: scans, onProgress: (s) => { if (live()) setReadState(s); }, stopped: () => !live() });
+      if (!out || !live()) return;
+      setImported({ ...out, off: new Set(), scan: scans.length > 0 });
     } catch {
-      notify("No pude leer el documento para buscar preguntas.", true);
+      if (live()) notify("No pude leer el documento. Puedes recortar cada pregunta de la página.", true);
     } finally {
-      setBusy("");
+      if (reading.current === run) { reading.current = null; setReadState(null); }
     }
   };
+  const stopReading = () => { if (reading.current) reading.current.stop = true; reading.current = null; setReadState(null); };
   // New questions go after the ones being written; an untouched blank one makes room.
   const append = (made) => {
     const kept = drafts.filter((x) => !isBlank(x));
@@ -200,17 +211,13 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
     const missing = list.filter((q) => !q.answer).length;
     notify(`${list.length === 1 ? "Pregunta agregada." : `Agregué ${list.length} preguntas.`} ${missing ? "Toca la letra de la respuesta correcta donde falte." : "Revísalas y guarda."}`);
   };
-  const addDetected = () => {
-    const { found, key } = detected;
-    const meta = { area: d.area, visibility: d.visibility, competencia: "", tema: "" };
-    const made = found.map((q) => {
-      const p = parseQuestionText(q.text);
-      return withUid({ ...emptyDraft(meta), stimulus: p.stimulus, stem: p.stem, options: p.options ?? ["", "", "", ""], answer: key[q.number] ?? "", source: { page: q.page, box: q.box, number: q.number }, dirty: true });
-    });
-    append(made);
-    setDetected(null);
-    setTab("form");
-    notify(`Agregué ${made.length} preguntas${Object.keys(key).length ? " con la respuesta de la clave del documento" : ""}. Revisa cada una, recorta sus gráficas y guarda.`);
+  const addImported = () => {
+    const { questions, key, off } = imported;
+    const list = questions.filter((q) => !off.has(q.number));
+    append(list.map((q) => withUid({ ...emptyDraft({ area: d.area, visibility: d.visibility }), ...draftOf(q, key, newFigId), dirty: true })));
+    setImported(null);
+    const missing = list.filter((q) => !key[q.number]).length;
+    notify(`${list.length === 1 ? "Pregunta agregada" : `Agregué ${list.length} preguntas`}. ${missing ? "Compárala con la página y marca la respuesta donde falte." : "Compáralas con la página y guarda."}`);
   };
 
   // ---- questions and groups --------------------------------------------------------------------------------
@@ -426,7 +433,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
             <button type="button" className="qb-way sol" onClick={() => setPasting(true)}>
               <Icon name="grid" /><strong>Pegarla</strong><span>Desde Word, un correo o WhatsApp. Una o varias a la vez.</span></button>
             <FileButton className="qb-way cielo" accept="application/pdf,image/*" multiple onFiles={openFiles} label="Abrir PDF o fotos">
-              <Icon name="camera" /><strong>Abrir PDF o fotos</strong><span>Recortas las gráficas y el texto se lee solo.</span></FileButton>
+              <Icon name="camera" /><strong>Abrir PDF o fotos</strong><span>Saca solo las preguntas, sus gráficas y el formato. También lee escaneados.</span></FileButton>
           </div>
           {recent.length > 0 && (
             <div className="qb-recent">
@@ -447,7 +454,7 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
           {pdf && (
             <section className="qb-pane pdf" aria-label="Documento">
               <SourcePane doc={doc} page={page} setPage={setPage} anchor={d.source} recent={recent} onOpenFiles={openFiles} onOpenRecent={openRecent} onForget={forget} onHide={() => { setPdf(false); setTab("form"); }}
-                onDetect={() => detect(false)} targets={targets} activeName={rich.activeName} onImage={onImage} onText={onText} busy={busy} setBusy={setBusy} notify={notify} pendingTarget={pending} />
+                onDetect={() => readDoc(doc)} targets={targets} activeName={rich.activeName} onImage={onImage} onText={onText} busy={busy} setBusy={setBusy} notify={notify} pendingTarget={pending} />
             </section>
           )}
 
@@ -614,28 +621,9 @@ export default function Workspace({ api, profile, guard, initial, startAt = 0, o
           }} />
       )}
       {crop && <CropDialog source={crop.canvas} target={targetLabel(crop.target)} onClose={() => setCrop(null)} onDone={useImage} />}
-      {detected && (
-        <Dialog title="Detectar preguntas" onClose={() => setDetected(null)}>
-          {detected.found.length ? (
-            <>
-              <p>Encontré <b>{detected.found.length}</b> preguntas numeradas ({detected.found[0].number} a {detected.found[detected.found.length - 1].number}){Object.keys(detected.key).length ? <>, y la clave de respuestas de <b>{Object.keys(detected.key).length}</b>.</> : "."}</p>
-              <p className="caption">Las agrego a la lista con su enunciado y opciones. Después revisa cada una con la página al lado, recorta sus gráficas y marca la respuesta si falta.</p>
-              <div className="report-actions">
-                <button type="button" className="secondary" onClick={() => setDetected(null)}>Cancelar</button>
-                <button type="button" className="primary" onClick={addDetected}>Agregar {detected.found.length} preguntas</button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p>{detected.scanned ? "Este documento es escaneado (sus páginas son imágenes). Puedo leerlo con OCR, que tarda más y se equivoca más que un PDF con texto." : "No encontré preguntas numeradas (1., 2., 3. …) en el documento."}</p>
-              <div className="report-actions">
-                <button type="button" className="secondary" onClick={() => setDetected(null)}>Cerrar</button>
-                {detected.scanned && <button type="button" className="primary" onClick={() => { setDetected(null); detect(true); }}>Leer con OCR</button>}
-              </div>
-            </>
-          )}
-        </Dialog>
-      )}
+      {readState && <ReadingDialog state={readState} onStop={stopReading} />}
+      {choosePages && <PagesDialog value={choosePages} onClose={() => setChoosePages(null)} onRead={(range) => { setChoosePages(null); readDoc(doc, range); }} />}
+      {imported && <ImportDialog value={imported} onChange={setImported} onAdd={addImported} onClose={() => setImported(null)} />}
       {leaving && (
         <Dialog title="Hay preguntas sin guardar" onClose={() => setLeaving(false)}>
           <p>{dirtyCount === 1 ? "Una pregunta tiene" : `${dirtyCount} preguntas tienen`} cambios sin guardar. Quedan guardados en este navegador por si vuelves.</p>

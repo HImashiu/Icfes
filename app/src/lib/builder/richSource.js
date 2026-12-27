@@ -174,6 +174,7 @@ export function cleanText(t) {
     .replace(/ +([,.;:?!)])/g, "$1")
     .replace(/([¿¡(]) +/g, "$1")
     .replace(/\n{3,}/g, "\n\n")
+    .replace(/\*\*([A-D][.)])\*\*/g, "$1").replace(/\*\* \*\*/g, " ").replace(/<\/(em|u)> <\1>/g, " ") // format cut by the line breaks
     .trim();
 }
 

@@ -386,3 +386,24 @@
 #root .qb-seen .q-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 #root .qb-seen .q-context { position: static; max-height: none; overflow: visible; }
 #root .qb-seen .paper-card { border: 2.5px solid var(--edge); }
+/* Import of a whole document: progress, pages to read and what was found. */
+.qi-bar { height: 16px; border: 2.5px solid var(--edge); border-radius: 99px; overflow: hidden; background: var(--surface-2); }
+.qi-bar span { display: block; height: 100%; background: var(--cx-lima, var(--accent)); transition: width 0.25s; }
+.qi-pages { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
+.qi-pages label { display: grid; gap: 5px; font-weight: 700; }
+.qi-pages input { width: 120px; min-height: 46px; font-size: 17px; }
+.qi-sum { display: flex; flex-wrap: wrap; gap: 6px 16px; font-weight: 700; margin: 0 0 10px; }
+.qi-list { list-style: none; margin: 0; padding: 3px; display: grid; gap: 8px; max-height: min(52vh, 520px); overflow-y: auto; }
+#root .qi-row { width: 100%; display: grid; grid-template-columns: 26px auto minmax(0, 1fr) auto; gap: 11px; align-items: center; text-align: left; padding: 10px 12px; min-height: 60px; border: 2px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--text); font: inherit; opacity: 0.6; }
+#root .qi-row.on { border-color: var(--edge); opacity: 1; }
+.qi-tick { width: 26px; height: 26px; border-radius: 8px; border: 2.5px solid var(--edge); display: grid; place-items: center; }
+.qi-row.on .qi-tick { background: var(--cx-lima, var(--accent)); color: var(--cx-ink); }
+.qi-n { font: 800 20px/1 "Bricolage Grotesque", Figtree, sans-serif; min-width: 26px; text-align: center; }
+.qi-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; font-weight: 500; }
+.qi-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.qi-tags:empty { display: none; }
+.qi-tags i { font: 700 12.5px/1 Figtree, sans-serif; padding: 4px 8px; border-radius: 8px; background: var(--surface-2); color: var(--text); }
+.qi-tags i.ok { background: var(--ok-soft); color: var(--ok); }
+.qi-tags i.bad { border: 1.5px solid currentColor; background: none; color: var(--red, #b3261e); }
+.qi-row img { width: 86px; height: 58px; object-fit: contain; background: #fff; border-radius: 8px; border: 1.5px solid var(--line); }
+@media (max-width: 700px) { #root .qi-row { grid-template-columns: 26px auto minmax(0, 1fr); } .qi-row img { grid-column: 3; width: 120px; height: 72px; } }

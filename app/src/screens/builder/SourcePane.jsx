@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cropCanvas, linesInBox } from "../../lib/builder/pdfSource.js";
+import { richLine } from "../../lib/builder/readQuestions.js";
 import { FileButton } from "./ui.jsx";
 
 // Left pane: the teacher's PDF or photos, one page at a time. Dragging on the page draws a box; the box's menu
@@ -72,13 +73,14 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
   };
   const read = async (kind) => {
     const b = box;
+    const as = kind === "copy" ? undefined : (l) => richLine(l); // bold, italics and super/subscripts come along
     setBusy(doc.kind === "pdf" ? "Leyendo el texto…" : "Leyendo con OCR… la primera vez descarga el lector (unos segundos)");
     try {
       const p = doc.page(page);
-      let text = linesInBox(await p.textLines(), b);
+      let text = linesInBox(await p.textLines(), b, as);
       if (!text.trim()) {
         setBusy("Esta página es una imagen: leyendo con OCR… la primera vez descarga el lector (unos segundos)");
-        text = linesInBox(await p.lines(), b);
+        text = linesInBox(await p.lines(), b, as);
       }
       if (!text.trim()) { notify("No encontré texto en el recuadro."); return; }
       setBox(null);
@@ -132,7 +134,7 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
         <button type="button" className="qb-tool" aria-label="Alejar" onClick={() => zoomBy(1 / 1.25)}>−</button>
         <button type="button" className={zoom === "fit" ? "qb-tool on" : "qb-tool"} onClick={() => setZoom("fit")}>Ancho</button>
         <button type="button" className="qb-tool" aria-label="Acercar" onClick={() => zoomBy(1.25)}>+</button>
-        <button type="button" className="qb-tool" onClick={onDetect} title="Encuentra las preguntas numeradas del documento y crea una por cada una">Detectar preguntas</button>
+        <button type="button" className="qb-tool" onClick={onDetect} title="Lee el documento: separa las preguntas, recorta sus gráficas y conserva el formato">Sacar las preguntas</button>
         <FileButton className="qb-tool" accept="application/pdf,image/*" multiple onFiles={onOpenFiles} label="Abrir otro documento">Otro…</FileButton>
         {onHide && <button type="button" className="qb-icon" aria-label="Ocultar el documento" title="Ocultar el documento" onClick={onHide}>✕</button>}
       </div>
