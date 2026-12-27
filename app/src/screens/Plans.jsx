@@ -5,6 +5,7 @@ import { demoEnabled } from "../demo/mode.js";
 import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
 import { payApi, readParcheCode } from "../lib/pay.js";
+import { inPlay, playAnswers, playStore } from "../lib/playStore.js";
 import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import { FREE_REVIEWS, PLUS_EXAMS } from "../lib/freeLimits.js";
 import Countdown from "../components/Countdown.jsx";
@@ -31,15 +32,22 @@ const TOOLS = [
   ["repeat", "Repaso de errores", `${FREE_REVIEWS} al día`, "Todos, cuando quieras"],
 ];
 const LABEL = { plus: "Mes a mes" };
-export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES }) {
+export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES, google: shop }) {
+  const [google, setGoogle] = useState(() => (shop !== undefined ? shop : inPlay() ? playStore : null));
+  useEffect(() => { let on = true; if (shop === undefined && !google) playAnswers().then((yes) => yes && on && setGoogle(playStore)); return () => { on = false; }; }, [shop, google]);
   const [me, setMe] = useState(null);
   const [asked, setAsked] = useState(!signedIn || demoEnabled); // the server said whether Plus can be paid
   const reload = useCallback(async () => {
     if (!signedIn || demoEnabled) return;
-    try { setMe(await pay.me()); } catch { /* payments are not there: the reservation stays */ }
+    try { setMe(await pay.me(google ? "play" : "web")); } catch { /* payments are not there: the reservation stays */ }
     setAsked(true);
-  }, [signedIn, pay]);
-  useEffect(() => { reload(); }, [reload]);
+  }, [signedIn, pay, google]);
+  // In the Android app: a purchase that was paid but not written down (the phone died, or it was paid in cash) counts now.
+  useEffect(() => {
+    let on = true;
+    (async () => { if (google && signedIn && !demoEnabled) await google.settle(pay).catch(() => 0); if (on) reload(); })();
+    return () => { on = false; };
+  }, [reload, google, signedIn, pay]);
   const paying = Boolean(me && (me.on || me.until || me.ruta || (me.sub && me.sub.status !== "canceled")));
   const member = Boolean(me?.until);
   const live = Boolean(me?.sub && me.sub.status !== "canceled");
@@ -109,7 +117,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
       </div>
 
       {code && !signedIn && <p className="notice" role="status">Te guardaron un puesto en un parche de Plus. <button type="button" className="link" onClick={() => onLogin?.()}>Entra con tu cuenta</button> para usarlo.</p>}
-      {me?.missing && <p className="notice" role="status">Solo lo ve el equipo: para cobrar con Wompi falta configurar {me.missing.join(", ")} (docs/pagos-wompi.md).</p>}
+      {me?.missing && <p className="notice" role="status">Solo lo ve el equipo: para cobrar falta configurar {me.missing.join(", ")} ({google ? "docs/app-android.md" : "docs/pagos-wompi.md"}).</p>}
 
       <div className={choosing ? "pl-buy two" : "pl-buy"}>
         {choosing && (
@@ -139,7 +147,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
           </section>
         )}
         <div className="pl-side">
-          {paying ? <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} plan={chosen.id} prices={prices} />
+          {paying ? <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} plan={chosen.id} prices={prices} store={google} />
             : !asked ? <div className="card pl-wait" aria-hidden="true" />
               : prices.published ? (
                 <div className="card pl-reserve"><h2>Entra para suscribirte</h2><p>Plus queda en tu cuenta de Cóndor.</p>
@@ -171,10 +179,10 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
             <span><strong>Más preguntas sin pagar</strong><span className="caption">Invita amigos y suma preguntas a tu día</span></span><Icon name="right" />
           </button>
         )}
-        <a className="card su-custom" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>
+        {!google && <a className="card su-custom" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>
           <Icon name="school" />
           <span><strong>¿Eres de un colegio?</strong><span className="caption">{planById("colegio").who}. Arma la propuesta aquí</span></span><Icon name="right" />
-        </a>
+        </a>}
       </div>
       </div>
     </section>

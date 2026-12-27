@@ -144,6 +144,12 @@ export async function adminDashboard({ from, to, role = null, channel = null, sc
   if (error) throw new Error(error.message);
   return data;
 }
+// People who asked to delete their account and are in a course, or teach: a person does those (migration 0063).
+export async function adminDeletions() {
+  const { data, error } = await supabase.rpc("admin_deletions");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
 // The guarantee of Ruta 300+ (migration 0061)
 export async function adminGuarantees() {
   const { data, error } = await supabase.rpc("admin_guarantees");

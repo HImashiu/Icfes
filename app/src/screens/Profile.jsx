@@ -1,6 +1,7 @@
 import ScreenHead, { studentFacts } from "../components/ScreenHead.jsx";
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
+import DeleteAccount from "../components/DeleteAccount.jsx";
 import { demoEnabled } from "../demo/mode.js";
 import Mascot from "../components/Mascot.jsx";
 import { useMemo, useState } from "react";
@@ -110,11 +111,14 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
           )}
           {auth.status !== "demo" && (
             auth.status === "ready" ? (
+              <>
               <button type="button" className="quick-row" onClick={auth.signOut}>
                 <Icon name="user" />
                 <span>Cerrar sesión</span>
                 <Icon name="right" />
               </button>
+              {!demoEnabled && <DeleteAccount onPlans={() => onGo?.("plans")} />}
+              </>
             ) : (
               <button type="button" className="quick-row" onClick={onLogin} disabled={auth.status === "loading"}>
                 <Icon name="user" />

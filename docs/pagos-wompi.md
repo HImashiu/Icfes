@@ -25,6 +25,8 @@ demás es una transferencia) y luego marcas «Ya envié el dinero».
 Plus son 100 preguntas al día y 5 exámenes al mes (3 en los días gratis). En un año solo circulan 15 de los 23 exámenes:
 `app_limits` (`plus_questions`, `plus_month_exams`, `trial_exams`, `year_exams`), migración 0060.
 
+La app de Android cobra con Google Play: `docs/app-android.md`.
+
 Código: `app/worker/pay.js` (servidor), `app/src/lib/pay.js` y `app/src/screens/PlusPay.jsx` (pantalla),
 `supabase/migrations/0059_plus_payments.sql` (base de datos).
 

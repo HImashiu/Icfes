@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminDashboard, adminPeople, adminPerson, adminTeachers, amAdmin, missingFunction } from "../lib/usage.js";
 import { DateField, Select } from "../components/Controls.jsx";
 import AdminUsage from "./AdminUsage.jsx";
-import Guarantees from "./Guarantees.jsx";
+import Guarantees, { Deletions } from "./Guarantees.jsx";
 import Radar from "./Radar.jsx";
 import "./founder.css";
 import Loading from "../components/Loading.jsx";
@@ -20,7 +20,7 @@ const TABS = [
   ["retencion", "Retención"],
   ["personas", "Personas"],
   ["colegios", "Colegios"],
-  ["garantias", "Garantías"],
+  ["garantias", "Solicitudes"],
   ["posts", "Posts"],
 ];
 const PERIODS = [["1", "Hoy"], ["7", "7 días"], ["30", "30 días"], ["90", "90 días"], ["custom", "Fechas"]];
@@ -191,7 +191,7 @@ export default function Founder({ onExit }) {
       {!data && !error && !["posts", "garantias"].includes(route.tab) && <Loading label="Cargando…" />}
 
       {route.tab === "posts" && <Radar />}
-      {route.tab === "garantias" && <Guarantees />}
+      {route.tab === "garantias" && <><Guarantees /><Deletions /></>}
       {data && route.tab === "resumen" && <Overview data={data} people={filteredPeople} openPeople={openPeople} setChannel={setChannel} />}
       {data && route.tab === "adquisicion" && <Acquisition data={data} setChannel={setChannel} />}
       {data && route.tab === "retencion" && <Retention data={data} openPeople={openPeople} />}

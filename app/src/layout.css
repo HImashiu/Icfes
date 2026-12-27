@@ -186,3 +186,8 @@
 #root .pl-tool { display: grid; gap: 10px; align-content: start; padding: 14px 18px 16px; } #root .pl-tool > strong { display: flex; align-items: center; gap: 9px; font: 800 18px/1.15 var(--cx-display); }
 #root .pl-tool dl { margin: 0; display: grid; gap: 6px; } #root .pl-tool dl > div { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 8px; align-items: baseline; } #root .pl-tool dt { font-size: 13.5px; font-weight: 700; color: var(--text-2); } #root .pl-tool dd { margin: 0; font-size: 15px; color: var(--text-2); } #root .pl-tool .on dt { color: var(--accent-ink); } #root .pl-tool .on dd { color: var(--text); font-weight: 700; }
 @media (max-width: 767px) { #root .pl-tools { grid-template-columns: minmax(0, 1fr); gap: 10px; } #root .pl-tool { padding: 12px 14px 13px; gap: 7px; } }
+
+/* Perfil: eliminar la cuenta · Planes en la app de Android */
+#root .sp-delete { display: grid; gap: 10px; padding: 16px 0 18px; justify-items: start; } #root .sp-delete p { margin: 0; font-size: 15px; line-height: 1.45; } #root .sp-delete > strong { font-size: 17px; line-height: 1.25; }
+#root .pp-play { display: grid; gap: 14px; } #root .pp-play > * { margin: 0; }
+#root .sp-delete p a, #root .notice.error a { color: inherit; font-weight: 700; } #root .pp-facts + .pp-hint { margin-top: 14px; } #root .pp-facts:not(:first-child) { margin-top: 12px; } #root .notice.error + .pp-facts, #root h2 + .notice.error { margin-top: 14px; }

@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+# Never here: this repository is public.
+*.jks
+*.keystore
+keystore.properties

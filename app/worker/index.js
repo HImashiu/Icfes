@@ -19,7 +19,8 @@
 // the browser is never trusted.
 
 import { growthCron, growthRoute } from "./growth.js";
-import { payCron, payRoute } from "./pay.js";
+import { deletionsCron, payCron, payRoute } from "./pay.js";
+import { assetLinks } from "./play.js";
 
 const OK_FOR = 5 * 60 * 1000;
 const users = new Map(); // token -> { id, role, until }
@@ -354,6 +355,7 @@ export default {
   // reminders (worker/growth.js), which can use up the run's outgoing calls.
   async scheduled(event, env, ctx) {
     await payCron(env).catch((e) => console.log(JSON.stringify({ pay: 1, error: String(e).slice(0, 200) })));
+    await deletionsCron(env).catch((e) => console.log(JSON.stringify({ deletions: 1, error: String(e).slice(0, 200) })));
     ctx.waitUntil(growthCron(env).catch((e) => console.log(JSON.stringify({ push: 1, error: String(e).slice(0, 200) }))));
   },
 };
@@ -362,6 +364,7 @@ async function handle(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === "/__indexnow") return indexNow(request, env);
+    if (path === "/.well-known/assetlinks.json") return assetLinks(env); // on any host, without redirects: Android asks for it
     const moved = canonicalRedirect(request, url);
     if (moved) return moved;
     const grown = await growthRoute(request, env, url);

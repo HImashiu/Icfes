@@ -127,7 +127,7 @@ growthMod.writeSearchIndex(out);
 // Sitemap from the pages that exist. lastmod is the day a page's content last changed (scripts/seo-lastmod.json keeps
 // a hash per page; commit it after a deploy), so Google can trust it instead of seeing every page "changed" daily.
 const today = new Date().toISOString().slice(0, 10);
-const urls = [["", "1.0"], ...seoPages.map((p) => [p, p.split("/").filter(Boolean).length === 1 ? "0.9" : "0.8"]), ["privacidad", "0.3"]];
+const urls = [["", "1.0"], ...seoPages.map((p) => [p, p.split("/").filter(Boolean).length === 1 ? "0.9" : "0.8"]), ["privacidad", "0.3"], ["eliminar-cuenta", "0.2"]];
 const lastmodFile = join(here, "seo-lastmod.json");
 const lastmod = existsSync(lastmodFile) ? JSON.parse(readFileSync(lastmodFile, "utf8")) : {};
 const changed = [];
@@ -245,7 +245,7 @@ const csp = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob:",
-  `connect-src 'self' data: blob: ${supa.origin} wss://${supa.host} https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.reddit.com https://old.reddit.com https://public.api.bsky.app https://mastodon.social https://mstdn.social https://mastodon.online`,
+  `connect-src 'self' data: blob: ${supa.origin} wss://${supa.host} https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.reddit.com https://old.reddit.com https://public.api.bsky.app https://mastodon.social https://mstdn.social https://mastodon.online https://play.google.com`,
   "worker-src 'self' blob:",
   "frame-src https://checkout.wompi.co", // Wompi's window, where the card is typed (src/lib/pay.js)
   "frame-ancestors 'none'",
@@ -260,7 +260,7 @@ writeFileSync(join(out, "_headers"), `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin-allow-popups
 
 /insertar/calculadora/*

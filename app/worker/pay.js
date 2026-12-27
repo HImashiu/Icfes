@@ -16,6 +16,7 @@
 //   POST /app/api/pay/cancel     stops the monthly charge; the paid month stays. Works even with payments turned off
 //   POST /app/api/pay/events     Wompi's webhook (its address goes in comercios.wompi.co)
 //   GET  /app/api/pay/back       where Wompi sends people back to; only opens Planes. Says nothing about the payment
+//   POST /app/api/pay/playbuy, playdone, GET me?store=play: selling in the Android app with Google Play (worker/play.js)
 //   cron, hourly                 charges what is due and asks Wompi about payments nobody answered
 //
 // Secrets (npx wrangler secret put NAME): WOMPI_PUBLIC, WOMPI_PRIVATE, WOMPI_EVENTS, WOMPI_INTEGRITY and PAY_TOKEN
@@ -26,6 +27,8 @@
 import { GUARANTEE } from "../src/lib/guarantee.js";
 import { checkGuarantee } from "../src/lib/guaranteeCheck.js";
 import { PRICES, RUTA_TARGETS, quoteOf } from "../src/lib/plans.js";
+import { SUBSCRIPTIONS, planOfSku, skuOf } from "../src/lib/playProducts.js";
+import { TOKEN, playAccount, playCancel, playCron, playRefresh, playSync } from "./play.js";
 
 const EMAIL = /^[^\s@]{1,80}@[^\s@]{1,80}\.[^\s@]{2,24}$/;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -206,23 +209,36 @@ export async function payRoute(request, env, url, { userOf, underLimit, grade, p
     return r.ok && (await r.json().catch(() => false)) === true;
   };
   const everyone = prices.published && cfg.mode === "prod";
-  const open = everyone || (await isAdmin());
+  const admin = everyone && what !== "playdone" ? false : await isAdmin();
+  const open = everyone || admin;
   // Only an admin is told that something is missing; for everybody else payments simply do not exist yet.
   if (cfg.missing) return what === "me" ? json(200, open && !everyone ? { on: false, missing: cfg.missing } : { on: false }) : json(404, { error: "off" });
 
+  const play = { rpc: (name, args) => rpc(env, name, args), mode: cfg.mode, admin };
   try {
     if (what === "me") {
       const state = async () => rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode });
       let s = await state();
+      if ((s.sub?.method === "PLAY" || s.play_waiting) && (await playRefresh(env, play, user.id).catch(() => 0))) s = await state();
       if (s.pending?.length) { await Promise.all(s.pending.map((p) => recheck(env, cfg, p).catch(() => false))); s = await state(); }
       const live = s.sub && s.sub.status !== "canceled";
-      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, plan: s.plan ?? null, seat: s.seat ?? null, ruta: s.ruta === true, waiting: (s.pending ?? []).some((p) => p.wompi_id), amount: quoteOf("plus", {}, prices).cents, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
+      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, plan: s.plan ?? null, seat: s.seat ?? null, ruta: s.ruta === true, waiting: s.play_waiting === true || (s.pending ?? []).some((p) => p.wompi_id), amount: quoteOf("plus", {}, prices).cents, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
+      // Inside the Android app Google sells: nothing of Wompi's goes there. `on` waits for Google's key.
+      if (url.searchParams.get("store") === "play") {
+        const ready = Boolean(playAccount(env));
+        return json(200, { ...out, store: "play", on: open && ready, amount: undefined, ...(open && !everyone && !ready && { missing: ["PLAY_ACCOUNT"] }) });
+      }
       if (open && !live) out.accept = await contracts(cfg);
       if (open) out.key = cfg.pub;
       return json(200, out);
     }
 
     if (what === "cancel") {
+      const own = playAccount(env) ? await rpc(env, "play_own", { p_user: user.id, p_env: cfg.mode }) : null;
+      if (own) {
+        if (!(await playCancel(env, play, { id: user.id, ...own }))) return json(502, { error: "try_again" });
+        return json(200, { until: own.until ?? null });
+      }
       const r = await rpc(env, "pay_cancel", { p_user: user.id });
       for (const s of r?.sources ?? []) if (s.env === cfg.mode) await voidSource(cfg, s.source_id);
       return json(200, { until: r?.until ?? null });
@@ -259,6 +275,27 @@ export async function payRoute(request, env, url, { userOf, underLimit, grade, p
       if (!open) return json(404, { error: "off" });
       const code = String((await bodyOf(request))?.code ?? "").slice(0, 40);
       return json(200, await rpc(env, "pay_join", { p_user: user.id, p_env: cfg.mode, p_code: code }));
+    }
+
+    // A purchase already made is always looked at, even with prices taken down: somebody paid it.
+    if (what === "playdone") {
+      const b = await bodyOf(request);
+      if (!playAccount(env)) return json(404, { error: "off" });
+      if (!planOfSku(b?.sku) || !TOKEN.test(b.token ?? "")) return json(400, { error: "bad_request" });
+      return json(200, await playSync(env, play, { user: user.id, sku: b.sku, token: b.token }));
+    }
+    if (what === "playbuy") {
+      const b = await bodyOf(request);
+      if (!open || !playAccount(env)) return json(404, { error: "off" });
+      if (![...SUBSCRIPTIONS, "examen", "ruta"].includes(b?.plan) || (b.plan === "ruta" && !RUTA_TARGETS.includes(b.target))) return json(400, { error: "bad_payment" });
+      const has = b.plan === "examen" ? (await rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode })).until : null;
+      const quote = quoteOf(b.plan, { cal: b.cal, from: has && new Date(has) > new Date() ? new Date(has) : new Date(), at: new Date() }, prices);
+      if (!quote) return json(409, { error: "not_offered" });
+      if (b.amount !== quote.cents) return json(409, { error: "price_changed" });
+      const sku = skuOf(b.plan, quote.cents);
+      const intent = await rpc(env, "play_start", { p_user: user.id, p_env: cfg.mode, p_sku: sku, p_plan: b.plan, p_amount: quote.cents,
+        p_until: quote.until?.toISOString() ?? null, p_days: quote.days ?? null, p_meta: b.plan === "examen" ? { cal: b.cal } : b.plan === "ruta" ? { target: b.target } : null });
+      return json(200, { sku, intent });
     }
 
     if (what !== "subscribe" && what !== "month") return json(404, { error: "not_found" });
@@ -352,6 +389,7 @@ async function events(request, env, cfg) {
 export async function payCron(env, { prices = PRICES, limit = 12 } = {}) {
   const cfg = payConfig(env);
   if (cfg.missing || !env.SUPABASE_URL) return { skipped: "not_configured" };
+  await playCron(env, { rpc: (name, args) => rpc(env, name, args), mode: cfg.mode }).catch((e) => log({ play: "error", error: String(e?.message ?? e).slice(0, 200) }));
   const waiting = (await rpc(env, "pay_pending", { p_env: cfg.mode, p_limit: 6 })) ?? [];
   let answered = 0;
   for (const p of waiting) if (await recheck(env, cfg, p, p.hours).catch(() => false)) answered++;
@@ -361,4 +399,12 @@ export async function payCron(env, { prices = PRICES, limit = 12 } = {}) {
   for (const d of due) try { if ((await charge(env, cfg, d)).id) sent++; } catch (e) { log({ renew: "error", error: String(e?.message ?? e).slice(0, 200) }); }
   if (waiting.length || due.length) log({ cron: 1, waiting: waiting.length, answered, due: due.length, sent });
   return { waiting: waiting.length, answered, due: due.length, sent };
+}
+
+// Accounts whose owner asked to delete them a week ago (migration 0063). It needs no payment keys, only PAY_TOKEN.
+export async function deletionsCron(env) {
+  if (!env.PAY_TOKEN || !env.SUPABASE_URL) return 0;
+  const n = await rpc(env, "account_deletions_run", {});
+  if (n) console.log(JSON.stringify({ deletions: n }));
+  return n;
 }

@@ -1,0 +1,45 @@
+// Cóndor for Android: condoricfes.com/app opened as an app (a Trusted Web Activity), with Google Play's payments.
+// The screens are the website's, so a change on the site reaches the app without a new version here. A new version is
+// only needed when something in this folder changes: raise versionCode every time one is uploaded.
+//
+// The upload key is not in the repository. CONDOR_KEYS names a file with storeFile, storePassword, keyAlias, keyPassword.
+plugins { id "com.android.application" }
+
+def keys = new Properties()
+def keysFile = System.getenv("CONDOR_KEYS")
+if (keysFile) file(keysFile).withInputStream { keys.load(it) }
+
+android {
+    namespace "com.condoricfes.app"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.condoricfes.app"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+        resourceConfigurations += ["es"]
+    }
+    signingConfigs {
+        if (keysFile) upload {
+            storeFile file(keys.storeFile)
+            storePassword keys.storePassword
+            keyAlias keys.keyAlias
+            keyPassword keys.keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt")
+            if (keysFile) signingConfig signingConfigs.upload
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+    implementation "com.google.androidbrowserhelper:billing:1.2.0" // Play Billing Library 8
+}

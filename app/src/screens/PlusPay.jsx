@@ -7,10 +7,12 @@ import Guarantee, { GuaranteeOffer } from "../components/Guarantee.jsx";
 import { PLANS, PRICES, RUTA_TARGETS, calendars, cop, examDay, quoteOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { WEEKLY } from "../lib/ruta.js";
+import { manageUrl } from "../lib/playStore.js";
+import PlayCheckout from "./PlayCheckout.jsx";
 
 // Paying for Cóndor Plus inside Planes: the first time (free days or the first month), what is being paid, and how to
 // stop. The screen only shows what the server says; a payment is never taken as done because Wompi's window closed.
-export default function PlusPay({ me, email: initial = "", onReload, onPlus = null, api = payApi, plan = "plus", prices = PRICES }) {
+export default function PlusPay({ me, email: initial = "", onReload, onPlus = null, api = payApi, plan = "plus", prices = PRICES, store = null }) {
   const { sub, last } = me;
   const live = sub && sub.status !== "canceled";
   const starting = sub?.status === "pending" || (me.waiting && !live);
@@ -28,7 +30,7 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
 
   return (
     <div className="card pp" id="pagar-plus">
-      {me.test && <p className="pp-test">Modo de pruebas de Wompi: aquí no se mueve dinero de verdad. Solo lo ve el equipo de Cóndor.</p>}
+      {me.test && <p className="pp-test">Modo de pruebas de {store ? "Google Play" : "Wompi"}: aquí no se mueve dinero de verdad. Solo lo ve el equipo de Cóndor.</p>}
       {me.ruta && !starting && <Guarantee api={api} email={initial} />}
       {starting ? (
         <div role="status"><h2>Confirmando tu pago</h2><p>El banco puede tardar unos minutos. Puedes seguir practicando: apenas se apruebe, Plus se activa solo.</p>
@@ -40,7 +42,8 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
           {last && ["declined", "error"].includes(last.status) && last.detail !== "sin_pago" && Date.now() - new Date(last.at) < 2 * 864e5 && (
             <p className="notice error" role="alert">Tu último pago no pasó{last.status === "declined" ? ": el banco lo rechazó" : ""}. No se cobró nada. Puedes intentarlo con otra tarjeta o cuenta.</p>
           )}
-          {me.on && (me.accept ? <>{!me.seat && <Join api={api} onReload={onReload} />}<Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} prices={prices} /></> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>)}
+          {me.on && (store ? <>{!me.seat && <Join api={api} onReload={onReload} />}<PlayCheckout me={me} api={api} onReload={onReload} plan={plan} prices={prices} store={store} /></>
+            : me.accept ? <>{!me.seat && <Join api={api} onReload={onReload} />}<Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} prices={prices} /></> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>)}
         </>
       )}
     </div>
@@ -49,18 +52,20 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
 
 function Mine({ me, api, onReload }) {
   const { sub } = me;
-  const trial = sub.status === "trial", late = sub.status === "past_due";
+  const trial = sub.status === "trial", late = sub.status === "past_due", google = sub.method === "PLAY";
   return (
     <div>
       <h2>{trial ? "Estás en tus días gratis" : late ? "No pudimos cobrar tu mes" : sub.plan === "parche" ? "Tu parche tiene Plus" : "Tienes Cóndor Plus"}</h2>
-      {late && <p className="notice error" role="alert">El cobro a {sub.label} no pasó. Lo intentamos otra vez el {longDate(sub.next)}. Para usar otra tarjeta, cancela y suscríbete de nuevo.</p>}
+      {late && google && <p className="notice error" role="alert">Google Play no pudo cobrar. <a href={manageUrl(sub.sku)} target="_blank" rel="noopener noreferrer">Revisa tu forma de pago</a> para seguir con Plus.</p>}
+      {late && !google && <p className="notice error" role="alert">El cobro a {sub.label} no pasó. Lo intentamos otra vez el {longDate(sub.next)}. Para usar otra tarjeta, cancela y suscríbete de nuevo.</p>}
       <dl className="pp-facts">
-        <div><dt>{trial ? "Primer cobro" : late ? "Nuevo intento" : "Próximo cobro"}</dt><dd>{longDate(sub.next)}</dd></div>
+        {sub.next && !(late && google) && <div><dt>{trial ? "Primer cobro" : late ? "Nuevo intento" : "Próximo cobro"}</dt><dd>{longDate(sub.next)}</dd></div>}
         <div><dt>Valor</dt><dd>{cop(sub.amount / 100)} al mes</dd></div>
         <div><dt>Se paga con</dt><dd>{sub.label ?? "Wompi"}</dd></div>
-        <div><dt>Correo de quien paga</dt><dd className="pp-mail">{sub.email}</dd></div>
+        {!google && <div><dt>Correo de quien paga</dt><dd className="pp-mail">{sub.email}</dd></div>}
       </dl>
       {sub.plan === "parche" && <Seats sub={sub} api={api} onReload={onReload} />}
+      {google && !late && <p className="pp-hint"><a href={manageUrl(sub.sku)} target="_blank" rel="noopener noreferrer">Ver la suscripción en Google Play</a></p>}
       <Stop sub={sub} api={api} onReload={onReload} until={me.until} />
     </div>
   );
@@ -162,7 +167,7 @@ function Join({ api, onReload }) {
   );
 }
 
-const Radios = ({ legend, name, options, value, onChange }) => (
+export const Radios = ({ legend, name, options, value, onChange }) => (
   <fieldset className={`pp-kinds n${options.length}`}>
     <legend>{legend}</legend>
     {options.map(([v, t, d]) => (
@@ -174,12 +179,20 @@ const Radios = ({ legend, name, options, value, onChange }) => (
   </fieldset>
 );
 
-function Checkout({ me, initial, api, onReload, plan, prices }) {
-  const start = useMemo(() => (me.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date()), [me.until]);
+// What the two stores ask before paying: the calendar or the score.
+export function useChoices(start) {
   const cals = useMemo(() => calendars(start), [start]);
-  const [kind, setKind] = useState("monthly");
   const [cal, setCal] = useState(() => { const mine = Object.keys(EXAM_DATES).find((c) => EXAM_DATES[c] === loadGoal().examDate); return cals.includes(mine) ? mine : cals.includes("A") ? "A" : cals[0]; });
   const [target, setTarget] = useState(() => (RUTA_TARGETS.includes(loadGoal().target) ? loadGoal().target : 300));
+  return { cals, cal, setCal, target, setTarget };
+}
+export const CalRadios = ({ cals, cal, onChange }) => <Radios legend="¿Cuál es tu calendario?" name="pp-cal" value={cal} onChange={onChange} options={cals.map((c) => [c, `Calendario ${c}`, `Examen el ${examDay(c)}`])} />;
+export const TargetRadios = ({ target, onChange }) => <Radios legend="¿A cuánto le apuntas?" name="pp-target" value={target} onChange={onChange} options={RUTA_TARGETS.map((t) => [t, String(t), `${WEEKLY[t]} preguntas por semana`])} />;
+
+function Checkout({ me, initial, api, onReload, plan, prices }) {
+  const start = useMemo(() => (me.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date()), [me.until]);
+  const { cals, cal, setCal, target, setTarget } = useChoices(start);
+  const [kind, setKind] = useState("monthly");
   const [email, setEmail] = useState(initial);
   const [ok, setOk] = useState({ terms: false, data: false, adult: false });
   const [noTrial, setNoTrial] = useState(false);
@@ -236,8 +249,8 @@ function Checkout({ me, initial, api, onReload, plan, prices }) {
     <form onSubmit={go} noValidate>
       <h2>{title}</h2>
       {id === "plus" && <Radios legend="¿Cómo quieres pagar?" name="pp-kind" value={kind} onChange={pick(setKind)} options={[["monthly", "Cada mes", "Con tarjeta o Nequi. Se cobra solo y lo cancelas cuando quieras."], ["once", "Solo un mes", "Con PSE, Nequi, Bancolombia o tarjeta. No se renueva."]]} />}
-      {id === "examen" && <Radios legend="¿Cuál es tu calendario?" name="pp-cal" value={cal} onChange={pick(setCal)} options={cals.map((c) => [c, `Calendario ${c}`, `Examen el ${examDay(c)}`])} />}
-      {id === "ruta" && <Radios legend="¿A cuánto le apuntas?" name="pp-target" value={target} onChange={pick(setTarget)} options={RUTA_TARGETS.map((t) => [t, String(t), `${WEEKLY[t]} preguntas por semana`])} />}
+      {id === "examen" && <CalRadios cals={cals} cal={cal} onChange={pick(setCal)} />}
+      {id === "ruta" && <TargetRadios target={target} onChange={pick(setTarget)} />}
       <dl className="pp-facts">
         <div><dt>Hoy pagas</dt><dd>{quote.was && <><s>{cop(quote.was / 100)}</s> </>}{trial ? cop(0) : price}</dd></div>
         {trial ? <div><dt>Primer cobro</dt><dd>{price} el {longDate(first)}</dd></div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { adminGuaranteeDecide, adminGuarantees } from "../lib/usage.js";
+import { adminDeletions, adminGuaranteeDecide, adminGuarantees } from "../lib/usage.js";
 import { cop } from "../lib/plans.js";
 import { longDate } from "../lib/pay.js";
 
@@ -42,5 +42,20 @@ export default function Guarantees({ load = adminGuarantees, decide = adminGuara
         </section>
       ))}
     </div>
+  );
+}
+
+// Accounts to delete by hand: their answers are also a school's, so somebody talks to the school first. The rest are
+// deleted on their own after seven days.
+export function Deletions({ load = adminDeletions }) {
+  const [rows, setRows] = useState([]);
+  useEffect(() => { let on = true; load().then((r) => on && setRows(r), () => {}); return () => { on = false; }; }, [load]);
+  if (!rows.length) return null;
+  return (
+    <section className="card fd-card">
+      <h2>Quieren eliminar su cuenta</h2>
+      <p>Están en un curso o son docentes: habla con el colegio y respóndeles en máximo 15 días hábiles.</p>
+      <ul>{rows.map((r) => <li key={r.email}>{r.name} · {r.email} · {r.role === "student" ? "estudiante" : "docente"} · pidió el {longDate(r.at)}</li>)}</ul>
+    </section>
   );
 }

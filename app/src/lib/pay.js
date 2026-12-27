@@ -19,6 +19,9 @@ export const PAY_ERRORS = {
   not_met: "Con lo que hiciste en la app no se cumplen todas las condiciones de la garantía.",
   too_many: "Hiciste muchos intentos hoy. Inténtalo mañana.",
   method_refused: "Wompi no aceptó esa tarjeta o cuenta. Revisa los datos o usa otra.",
+  play_closed: "Google Play no está disponible ahora. Actualiza Google Play y Chrome, y vuelve a abrir la app.",
+  play_again: "Ya casi: toca el botón otra vez para abrir Google Play.",
+  play_refused: "Google Play no confirmó esa compra. Si te cobraron, te devuelve el dinero en unos días.",
   wompi_down: "Wompi no responde ahora. No se cobró nada. Inténtalo en unos minutos.",
   sign_in_required: "Tu sesión se cerró. Entra otra vez con tu cuenta.",
   no_window: "No pudimos abrir la ventana de Wompi. Revisa tu conexión o quita el bloqueador de anuncios.",
@@ -49,7 +52,9 @@ function widget() {
 }
 
 export const payApi = {
-  me: () => api("me"),
+  me: (store = "web") => api(store === "play" ? "me?store=play" : "me"),
+  playBuy: (b) => api("playbuy", b),
+  playDone: (b) => api("playdone", b),
   subscribe: (b) => api("subscribe", b),
   month: (b) => api("month", b),
   cancel: () => api("cancel", {}),
