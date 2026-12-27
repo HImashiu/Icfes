@@ -41,7 +41,7 @@ No se pone `published: true` sin el permiso escrito del ICFES para usar sus preg
 
 ## Configurar (primero con las llaves de prueba)
 
-1. Aplicar las migraciones 0059 y 0060, en ese orden.
+1. Aplicar las migraciones 0059, 0060 y 0061, en ese orden.
 2. En https://comercios.wompi.co, en la sección para programadores, copiar las cuatro llaves y guardarlas desde `app/`. Cada
    comando pide el valor; no se escribe en ningún archivo ni en un chat.
 
