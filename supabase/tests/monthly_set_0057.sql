@@ -34,9 +34,9 @@ select pg_temp.ok(json_array_length(bank_month() -> 'slugs') = 4 and json_array_
 
 select pg_temp.as_user(pg_temp.u(3));
 insert into got select 3, slug from cat where bank_open(slug) = 'ok';
-select pg_temp.ok((select count(*) from got where who = 3) = 16, 'Plus opens 16');
+select pg_temp.ok((select count(*) from got where who = 3) = 10, 'Plus opens 10 (5 exams, 0060)');
 select pg_temp.ok(not exists (select slug from got where who = 1 except select slug from got where who = 3), 'Plus includes the free set');
-select pg_temp.ok((bank_month() ->> 'plus')::boolean and json_array_length(bank_month() -> 'slugs') = 16, 'bank_month: Plus');
+select pg_temp.ok((bank_month() ->> 'plus')::boolean and json_array_length(bank_month() -> 'slugs') = 10, 'bank_month: Plus');
 
 select pg_temp.as_user(pg_temp.u(5));
 select pg_temp.ok((bank_month() ->> 'all')::boolean, 'a teacher has no monthly set');
@@ -55,14 +55,14 @@ select pg_temp.ok(bank_open((select exam_slug from task)) = 'ok', 'assigned book
 select pg_temp.as_user(pg_temp.u(2));
 select pg_temp.ok(bank_open((select exam_slug from task)) = 'month_set', 'and stays closed for others');
 
--- Next months: other exams, no repeats until all 23 have had a turn; what was opened before stays open.
+-- Next months: other exams, no repeats until the 15 of the year have had a turn (0060); what was opened before stays open.
 reset role;
 do $$ declare m date := bank_this_month(); begin
   for i in 1..2 loop perform bank_month_fill((m + make_interval(months => i))::date); end loop;
-  if (select count(*) from bank_months) <> 24 or (select count(distinct exam) from bank_months) <> 23 then raise exception 'FAILED: rotation'; end if;
+  if (select count(*) from bank_months) <> 15 or (select count(distinct exam) from bank_months) <> 15 then raise exception 'FAILED: rotation'; end if;
   if (select count(*) from bank_months where tier = 'all') <> 6 then raise exception 'FAILED: 2 a month for everyone'; end if;
   perform bank_month_fill(m);
-  if (select count(*) from bank_months where month = m) <> 8 then raise exception 'FAILED: filling twice'; end if;
+  if (select count(*) from bank_months where month = m) <> 5 then raise exception 'FAILED: filling twice'; end if;
 end $$;
 update bank_months set month = (month - interval '1 month')::date where month = bank_this_month();
 update bank_months set month = bank_this_month() where month = (bank_this_month() + interval '1 month')::date;

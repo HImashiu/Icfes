@@ -6,7 +6,11 @@
 //   GET  /app/api/pay/me         what this account has, and what it needs to pay (price, public key, Wompi's contracts)
 //   POST /app/api/pay/subscribe  { token, type, email, amount, accept, trial } → payment source + first month, or the free
 //                                days first (PRICES.trialDays) when this account and this card have not had them
-//   POST /app/api/pay/month      { email, amount, accept } → address of Wompi's checkout for one month (PSE and the rest)
+//                                plan: "plus", or "parche" (four people, no free days)
+//   POST /app/api/pay/month      { email, amount, accept, plan, cal, target } → address of Wompi's checkout (PSE and the
+//                                rest) for one payment: a month (plus), until the exam (examen) or twelve weeks (ruta)
+//   POST /app/api/pay/join       { code } → a place in someone's parche
+//   POST /app/api/pay/leave      { who } → leaves the parche; with `who`, its payer takes that person out
 //   POST /app/api/pay/cancel     stops the monthly charge; the paid month stays. Works even with payments turned off
 //   POST /app/api/pay/events     Wompi's webhook (its address goes in comercios.wompi.co)
 //   GET  /app/api/pay/back       where Wompi sends people back to; only opens Planes. Says nothing about the payment
@@ -17,9 +21,10 @@
 //
 // Who can pay: with test keys, or while PRICES.published is false (src/lib/plans.js), only accounts in app_admins.
 // What Wompi's webhook, the redirect or the browser say is never trusted: every payment is read again from Wompi.
-import { PRICES } from "../src/lib/plans.js";
+import { PRICES, RUTA_TARGETS, quoteOf } from "../src/lib/plans.js";
 
 const EMAIL = /^[^\s@]{1,80}@[^\s@]{1,80}\.[^\s@]{2,24}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const TYPES = new Set(["CARD", "NEQUI"]);
 const KEYS = { WOMPI_PUBLIC: /^pub_(test|prod)_/, WOMPI_PRIVATE: /^prv_(test|prod)_/, WOMPI_EVENTS: /^(test|prod)_events_/, WOMPI_INTEGRITY: /^(test|prod)_integrity_/ };
 
@@ -171,7 +176,7 @@ async function bodyOf(request) {
   try { const b = JSON.parse(text); return b && typeof b === "object" ? b : null; } catch { return null; }
 }
 
-const ERRORS = { already_subscribed: 409, trial_used: 409, too_many: 429, bad_payment: 400, no_user: 401 };
+const ERRORS = { no_code: 404, already_in: 409, other_parche: 409, full: 409, already_subscribed: 409, trial_used: 409, too_many: 429, bad_payment: 400, no_user: 401 };
 
 // deps: { userOf, underLimit } from worker/index.js; prices, wait: for tests.
 export async function payRoute(request, env, url, { userOf, underLimit, prices = PRICES, wait = 1500 }) {
@@ -200,7 +205,6 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
   const open = everyone || (await isAdmin());
   // Only an admin is told that something is missing; for everybody else payments simply do not exist yet.
   if (cfg.missing) return what === "me" ? json(200, open && !everyone ? { on: false, missing: cfg.missing } : { on: false }) : json(404, { error: "off" });
-  const amount = Math.round(prices.plus * 100);
 
   try {
     if (what === "me") {
@@ -208,7 +212,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
       let s = await state();
       if (s.pending?.length) { await Promise.all(s.pending.map((p) => recheck(env, cfg, p).catch(() => false))); s = await state(); }
       const live = s.sub && s.sub.status !== "canceled";
-      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, waiting: (s.pending ?? []).some((p) => p.wompi_id), amount, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
+      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, plan: s.plan ?? null, seat: s.seat ?? null, waiting: (s.pending ?? []).some((p) => p.wompi_id), amount: quoteOf("plus", {}, prices).cents, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
       if (open && !live) out.accept = await contracts(cfg);
       if (open) out.key = cfg.pub;
       return json(200, out);
@@ -220,18 +224,40 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
       return json(200, { until: r?.until ?? null });
     }
 
+    if (what === "leave") {
+      const b = await bodyOf(request);
+      const who = b?.who ?? null;
+      if (who !== null && !UUID.test(who)) return json(400, { error: "bad_request" });
+      return json(200, { left: await rpc(env, "pay_leave", { p_user: user.id, p_env: cfg.mode, p_who: who }) });
+    }
+    if (what === "join") {
+      if (!open) return json(404, { error: "off" });
+      const code = String((await bodyOf(request))?.code ?? "").slice(0, 40);
+      return json(200, await rpc(env, "pay_join", { p_user: user.id, p_env: cfg.mode, p_code: code }));
+    }
+
     if (what !== "subscribe" && what !== "month") return json(404, { error: "not_found" });
     if (!open) return json(404, { error: "off" });
     const b = await bodyOf(request);
     const email = String(b?.email ?? "").trim();
     if (!b || !EMAIL.test(email)) return json(400, { error: "bad_email" });
     if (!b.accept?.terms || !b.accept?.data || b.accept.adult !== true) return json(400, { error: "not_accepted" });
+    const plan = b.plan ?? "plus";
+    if (!(what === "month" ? ["plus", "examen", "ruta"] : ["plus", "parche"]).includes(plan)) return json(400, { error: "bad_payment" });
+    if (plan === "ruta" && !RUTA_TARGETS.includes(b.target)) return json(400, { error: "bad_payment" });
+    // Whoever already has Plus pays the exam plan only from the day that ends.
+    const has = plan === "examen" ? (await rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode })).until : null;
+    const quote = quoteOf(plan, { cal: b.cal, from: has && new Date(has) > new Date() ? new Date(has) : new Date() }, prices);
+    if (!quote) return json(409, { error: "not_offered" });
+    const amount = quote.cents;
     if (b.amount !== amount) return json(409, { error: "price_changed" });
+    const trial = b.trial === true && plan === "plus";
     const accept = { terms: String(b.accept.terms), data: String(b.accept.data) };
-    const consent = { at: new Date().toISOString(), amount, adult: true, ...(b.trial === true && { trial: prices.trialDays }), terms: String(b.accept.terms_link ?? "").slice(0, 300), data: String(b.accept.data_link ?? "").slice(0, 300), kind: what };
+    const consent = { at: new Date().toISOString(), plan, amount, adult: true, ...(trial && { trial: prices.trialDays }), terms: String(b.accept.terms_link ?? "").slice(0, 300), data: String(b.accept.data_link ?? "").slice(0, 300), kind: what };
 
     if (what === "month") {
-      const reference = await rpc(env, "pay_start", { p_user: user.id, p_env: cfg.mode, p_kind: "once", p_amount: amount, p_email: email, p_consent: consent });
+      const reference = await rpc(env, "pay_start", { p_user: user.id, p_env: cfg.mode, p_kind: "once", p_amount: amount, p_email: email, p_consent: consent, p_plan: plan,
+        p_until: quote.until?.toISOString() ?? null, p_days: quote.days ?? null, p_meta: plan === "examen" ? { cal: b.cal } : plan === "ruta" ? { target: b.target } : null });
       const q = new URLSearchParams({
         "public-key": cfg.pub, currency: "COP", "amount-in-cents": String(amount), reference,
         "signature:integrity": await integrityOf(reference, amount, cfg.integrity), "redirect-url": `${url.origin}/app/api/pay/back`, "customer-data:email": email,
@@ -243,7 +269,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
     // Before anything is saved at Wompi. pay_start checks again, with the account locked.
     const before = await rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode });
     if (before.sub && before.sub.status !== "canceled") return json(409, { error: "already_subscribed" });
-    if (b.trial === true && !before.trial) return json(409, { error: "trial_used" });
+    if (trial && !before.trial) return json(409, { error: "trial_used" });
     const src = await wompi(cfg, "/payment_sources", { method: "POST", body: { type: b.type, token: b.token, customer_email: email, acceptance_token: accept.terms, accept_personal_auth: accept.data } });
     if (!src.ok || !src.data?.id || (src.data.status && src.data.status !== "AVAILABLE")) {
       log({ source: "refused", status: src.status, why: reasonOf(src.error) });
@@ -254,7 +280,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
     const four = String((b.type === "CARD" ? pd.last_four : pd.phone_number) ?? b.last ?? "").replace(/\D/g, "").slice(-4);
     const brand = b.type === "NEQUI" ? "Nequi" : String(pd.brand ?? b.brand ?? "Tarjeta").replace(/[^\p{L}\p{N} ]/gu, "").slice(0, 20) || "Tarjeta";
     const fields = { p_user: user.id, p_env: cfg.mode, p_amount: amount, p_email: email, p_consent: consent, p_source: src.data.id, p_method: b.type, p_label: `${brand}${four ? ` ${four}` : ""}` };
-    if (b.trial === true && prices.trialDays) {
+    if (trial && prices.trialDays) {
       // The same card gives the same fingerprint in any account. It cannot be turned back into the card.
       const who = b.type === "NEQUI" ? [pd.phone_number ?? four] : [pd.bin, four, pd.exp_month, pd.exp_year, String(pd.card_holder ?? b.holder ?? "").trim().toUpperCase()];
       const key = await sha256([env.PAY_TOKEN, b.type, ...who.map((x) => x ?? "")].join("|"));
@@ -263,7 +289,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
     }
     let reference;
     try {
-      reference = await rpc(env, "pay_start", { ...fields, p_kind: "monthly" });
+      reference = await rpc(env, "pay_start", { ...fields, p_kind: "monthly", p_plan: plan });
     } catch (e) { await voidSource(cfg, src.data.id); throw e; }
     const c = await charge(env, cfg, { reference, source_id: src.data.id, method: b.type, amount, email }, accept);
     let status = c.status;

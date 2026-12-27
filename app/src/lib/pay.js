@@ -10,6 +10,11 @@ export const PAY_ERRORS = {
   price_changed: "El precio cambió mientras tenías esta página abierta. Vuelve a cargarla para ver el nuevo.",
   already_subscribed: "Esta cuenta ya tiene una suscripción.",
   trial_used: "Esta cuenta o esta tarjeta ya usó los días gratis. Puedes pagar el primer mes.",
+  not_offered: "Ese plan ya no está disponible: falta muy poco para el examen. El plan mensual te alcanza.",
+  no_code: "Ese código no existe o el parche ya terminó. Pídelo otra vez a quien paga.",
+  already_in: "Ya estás en ese parche.",
+  other_parche: "Ya estás en otro parche. Sal de ese primero.",
+  full: "Ese parche ya tiene sus cuatro personas este mes.",
   too_many: "Hiciste muchos intentos hoy. Inténtalo mañana.",
   method_refused: "Wompi no aceptó esa tarjeta o cuenta. Revisa los datos o usa otra.",
   wompi_down: "Wompi no responde ahora. No se cobró nada. Inténtalo en unos minutos.",
@@ -46,6 +51,8 @@ export const payApi = {
   subscribe: (b) => api("subscribe", b),
   month: (b) => api("month", b),
   cancel: () => api("cancel", {}),
+  join: (code) => api("join", { code }),
+  leave: (who = null) => api("leave", { who }),
   async askMethod(key, onDone) {
     const Widget = await widget();
     new Widget({ widgetOperation: "tokenize", publicKey: key }).open((r) => {
@@ -55,6 +62,23 @@ export const payApi = {
   },
   go: (url) => window.location.assign(url),
 };
+
+// A parche's link (…/app/?plus=CODE#planes). The code waits in this browser while the person signs in.
+const CODE = "condor:plus-code";
+export const parcheLink = (code) => `${window.location.origin}${import.meta.env.BASE_URL}?plus=${code}#planes`;
+export function readParcheCode() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const code = q.get("plus");
+    if (code != null) {
+      q.delete("plus");
+      history.replaceState(null, "", `${window.location.pathname}${q.size ? `?${q}` : ""}${window.location.hash}`);
+      if (/^[A-Za-z0-9]{8}$/.test(code)) localStorage.setItem(CODE, code.toLowerCase());
+    }
+    return localStorage.getItem(CODE) ?? "";
+  } catch { return ""; }
+}
+export function forgetParcheCode() { try { localStorage.removeItem(CODE); } catch { /* storage blocked */ } }
 
 export const longDate = (d) => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Bogota" });
 export const plusDays = (n, from = new Date()) => new Date(from.getTime() + n * 864e5);

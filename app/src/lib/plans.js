@@ -2,14 +2,20 @@
 // (scripts/build-site.mjs), the plans screen (screens/Plans.jsx) and their tests read it.
 //
 // What Plus sells (Juan, 2026-12-26: "keep the limit and make the plus plan let the use of more questions"): a bigger
-// daily allowance, and more exams open each month. It is paid by the month ("Mensual, no un solo pago"). Everyone keeps
-// the free one, and no plan sells answers or simulacros (`isAllowed`).
+// daily allowance, and more exams open each month. It has limits too ("we dont want someone to rob all questions",
+// migration 0060). Everyone keeps the free one, and no plan sells answers or simulacros (`isAllowed`).
+//
+// Every paid plan for a student is the same Plus for a different need: a month at a time (plus), until the day of the
+// exam (examen, calendario A or B), twelve weeks towards a score (ruta) or four friends together (parche). None lasts a
+// year ("instead of a yearly one, create a Calendario A or B plan, a 300+ plan"). What each one gives and costs is
+// worked out here (`quoteOf`), by the screen and by the server.
 //
 // The ICFES forbids profiting «directa o indirectamente» from its booklets, so charging for more of its questions needs
 // its written permission first. The bank is only ICFES booklets.
 //
 // PRICES.published stays false until the prices are decided and the use of the ICFES material in a paid product is
 // cleared with the ICFES or a lawyer. While it is false every page says «precio por definir» and nobody is charged.
+import { EXAM_DATES, TARGETS } from "./goal.js";
 import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "./practiceQuota.js";
 
 export const PRICES = {
@@ -19,11 +25,40 @@ export const PRICES = {
   plus: 19900,
   // Free days before the first charge, once per account and per card (migration 0059). 0 turns the trial off.
   trialDays: 7,
+  // One payment until the exam: this much for each 30 days left, never under `min` nor over `max`. With less than
+  // `days` left the plan is not offered, a month is enough.
+  examen: { month: 14900, min: 24900, max: 89900, days: 35 },
+  // One payment, `days` days.
+  ruta: { price: 49900, days: 84 },
+  // A month for `people`, charged to one of them.
+  parche: { price: 59900, people: 4 },
   // COP per student per year, by how many students the school enrols: [from, price]. Working hypothesis, 2026-12-26.
   // Reference that day: sabero.co/es/colegios charges 112.000 (10-29 students) down to 48.000 (100 or more).
   school: [[1, 90000], [50, 70000], [150, 55000]],
 };
 
+export const RUTA_TARGETS = TARGETS.filter((t) => t >= 300);
+const DAY = 864e5;
+export const examEnd = (cal) => new Date(`${EXAM_DATES[cal]}T23:59:59-05:00`);
+const longDay = (iso) => new Date(`${iso}T12:00:00-05:00`).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Bogota" });
+export const examDay = (cal) => longDay(EXAM_DATES[cal]);
+
+// What a plan costs and gives when it starts at `from` (now, or the day what is already paid ends): { cents, until } for
+// examen, { cents, days } for ruta, { cents } for a month. null when that plan cannot be bought.
+export function quoteOf(id, { cal = null, from = new Date() } = {}, prices = PRICES) {
+  if (id === "plus") return { cents: prices.plus * 100 };
+  if (id === "parche") return { cents: prices.parche.price * 100 };
+  if (id === "ruta") return { cents: prices.ruta.price * 100, days: prices.ruta.days };
+  if (id !== "examen" || !Object.hasOwn(EXAM_DATES, cal ?? "")) return null;
+  const until = examEnd(cal), days = Math.ceil((until - from) / DAY), p = prices.examen;
+  if (days < p.days) return null;
+  const price = Math.round(((days / 30) * p.month) / 5000) * 5000 - 100;
+  return { cents: Math.min(Math.max(price, p.min), p.max) * 100, until };
+}
+// The calendars that can still be bought, the nearest one first.
+export const calendars = (from = new Date()) => Object.keys(EXAM_DATES).filter((cal) => quoteOf("examen", { cal, from })).sort((a, b) => examEnd(a) - examEnd(b));
+
+const soon = PRICES.published ? "Disponible" : "En preparación";
 export const PLANS = [
   {
     id: "libre",
@@ -38,10 +73,39 @@ export const PLANS = [
     name: "Cóndor Plus",
     who: "Para practicar más cada día",
     paid: true,
-    state: PRICES.published ? "Disponible" : "En preparación",
+    student: true,
+    state: soon,
     unit: "al mes",
-    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "8 exámenes abiertos cada mes, en vez de 2", `${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"],
+    items: [`Hasta ${PLUS_DAILY_QUESTIONS} preguntas al día, en vez de ${DEFAULT_DAILY_QUESTIONS}`, "5 exámenes abiertos cada mes, en vez de 2", `${PRICES.trialDays} días gratis para probarlo`, "Después pagas mes a mes: lo dejas cuando quieras"],
     note: `El plan gratis sigue: ${DEFAULT_DAILY_QUESTIONS} preguntas cada día.`,
+  },
+  {
+    id: "examen",
+    name: "Hasta el examen",
+    who: "Para quien ya sabe cuándo presenta",
+    paid: true,
+    student: true,
+    state: soon,
+    items: ["Plus hasta el día de tu Saber 11", ...calendars().map((c) => `Calendario ${c}: ${examDay(c)}`), "Un solo pago: no se renueva ni guarda tu tarjeta", "Sale mejor que pagar mes a mes"],
+  },
+  {
+    id: "ruta",
+    name: "Ruta 300+",
+    who: "Para ir por 300, 350 o 400",
+    paid: true,
+    student: true,
+    state: soon,
+    items: ["12 semanas de Plus con un solo pago", "Eliges tu meta: 300, 350 o 400", "Cada semana, cuántas preguntas hacer y en qué áreas", "Un tablero de 12 semanas que llenas practicando"],
+    note: "La ruta te organiza; ningún plan puede asegurar un puntaje.",
+  },
+  {
+    id: "parche",
+    name: "Plan Parche",
+    who: "Para cuatro que estudian juntos",
+    paid: true,
+    student: true,
+    state: soon,
+    items: ["Plus para 4 personas", "Paga uno; los otros tres entran con un código", "Cada quien con su cuenta y su avance", "Se paga mes a mes: lo dejan cuando quieran"],
   },
   {
     id: "colegio",
@@ -54,6 +118,8 @@ export const PLANS = [
   },
 ];
 
+// The plans to show today: Hasta el examen goes away when no exam is far enough.
+export const openPlans = (now = new Date()) => PLANS.filter((p) => p.id !== "examen" || calendars(now).length);
 export const planById = (id) => PLANS.find((p) => p.id === id) ?? null;
 export const cop = (n) => `$${Math.round(n).toLocaleString("es-CO")}`;
 
@@ -61,10 +127,16 @@ export const cop = (n) => `$${Math.round(n).toLocaleString("es-CO")}`;
 export const schoolRate = (students, tiers = PRICES.school) => tiers.reduce((rate, [from, price]) => (students >= from ? price : rate), tiers[0][1]);
 
 // What the price line says. Without published prices, a paid plan never shows a number.
-export function priceOf(plan, prices = PRICES) {
+export function priceOf(plan, prices = PRICES, now = new Date()) {
   if (!plan.paid) return { main: plan.price, sub: null };
   if (!prices.published) return { main: plan.id === "colegio" ? "A tu medida" : "Próximamente", sub: plan.id === "colegio" ? "según el número de estudiantes" : "precio por definir" };
   if (plan.id === "colegio") return { main: `Desde ${cop(Math.min(...prices.school.map(([, price]) => price)))}`, sub: plan.unit };
+  if (plan.id === "examen") {
+    const all = calendars(now).map((cal) => quoteOf("examen", { cal, from: now }, prices).cents / 100);
+    return { main: `${all.length > 1 ? "Desde " : ""}${cop(Math.min(...all))}`, sub: "un solo pago" };
+  }
+  if (plan.id === "ruta") return { main: cop(prices.ruta.price), sub: `un solo pago por ${prices.ruta.days / 7} semanas` };
+  if (plan.id === "parche") return { main: cop(prices.parche.price), sub: `al mes entre ${prices.parche.people}: ${cop(prices.parche.price / prices.parche.people)} cada uno` };
   return { main: cop(prices.plus), sub: plan.unit };
 }
 

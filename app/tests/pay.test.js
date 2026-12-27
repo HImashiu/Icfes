@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../worker/index.js";
 import { integrityOf, payConfig, payCron, payRoute, sha256, validEvent } from "../worker/pay.js";
-import { PRICES } from "../src/lib/plans.js";
+import { PRICES, quoteOf } from "../src/lib/plans.js";
 
 const KEYS = { WOMPI_PUBLIC: "pub_test_a", WOMPI_PRIVATE: "prv_test_secret", WOMPI_EVENTS: "test_events_e", WOMPI_INTEGRITY: "test_integrity_i", PAY_TOKEN: "tok" };
 const REAL = { ...KEYS, WOMPI_PUBLIC: "pub_prod_a", WOMPI_PRIVATE: "prv_prod_secret", WOMPI_EVENTS: "prod_events_e", WOMPI_INTEGRITY: "prod_integrity_i" };
@@ -206,5 +206,53 @@ describe("Wompi's events and the hourly job", () => {
     const env = { SUPABASE_URL: "https://db.example", SUPABASE_ANON_KEY: "anon", ASSETS: { fetch: async () => new Response("file") } };
     expect((await worker.fetch(new Request("https://condoricfes.com/app/api/pay/me"), env, {})).status).toBe(401);
     expect(await (await worker.fetch(new Request("https://condoricfes.com/app/"), env, {})).text()).toBe("file");
+  });
+});
+
+describe("the other plans", () => {
+  const start = (t) => t.called("pay_start")[0]?.[1];
+  it("until the exam: the server works out the price and the day", async () => {
+    const t = setup({ rpc: { pay_start: "CP-1" } });
+    const amount = quoteOf("examen", { cal: "A" }).cents;
+    expect((await t.go("month", { ...OK, plan: "examen", cal: "A", amount })).body.url).toContain(`amount-in-cents=${amount}`);
+    expect(start(t)).toMatchObject({ p_kind: "once", p_plan: "examen", p_until: "2027-08-23T04:59:59.000Z", p_meta: { cal: "A" }, p_amount: amount });
+    expect((await t.go("month", { ...OK, plan: "examen", cal: "A", amount: 100 })).body.error).toBe("price_changed");
+    expect((await t.go("month", { ...OK, plan: "examen", cal: "Z", amount })).body.error).toBe("not_offered");
+  });
+  it("whoever has Plus pays only the time after it", async () => {
+    const until = new Date(Date.now() + 60 * 864e5).toISOString();
+    const t = setup({ rpc: { pay_start: "CP-1", pay_state: { until, trial: false, sub: null, pending: [] } } });
+    const less = quoteOf("examen", { cal: "A", from: new Date(until) }).cents;
+    expect((await t.go("month", { ...OK, plan: "examen", cal: "A", amount: less })).status).toBe(200);
+  });
+  it("the route: twelve weeks, and only its scores", async () => {
+    const t = setup({ rpc: { pay_start: "CP-1" } });
+    expect((await t.go("month", { ...OK, plan: "ruta", target: 350, amount: 4990000 })).status).toBe(200);
+    expect(start(t)).toMatchObject({ p_plan: "ruta", p_days: 84, p_until: null, p_meta: { target: 350 } });
+    expect((await t.go("month", { ...OK, plan: "ruta", target: 500, amount: 4990000 })).status).toBe(400);
+  });
+  it("a parche is charged at its price and never gets free days", async () => {
+    const t = setup({ rpc: { pay_start: "CP-1" }, wompi: { ...source, "POST /transactions": { id: "t1", status: "APPROVED", reference: "CP-1", amount_in_cents: 5990000, currency: "COP" } } });
+    expect((await t.go("subscribe", { ...OK, plan: "parche", token: "tok_x1", type: "CARD", amount: 5990000, trial: true })).body.status).toBe("approved");
+    expect(start(t)).toMatchObject({ p_kind: "monthly", p_plan: "parche", p_amount: 5990000 });
+    expect(t.called("pay_try")).toHaveLength(0);
+    expect(t.called("POST /transactions")[0][1].amount_in_cents).toBe(5990000);
+  });
+  it("a plan cannot be bought the wrong way", async () => {
+    const t = setup({ rpc: { pay_start: "CP-1" } });
+    expect((await t.go("month", { ...OK, plan: "parche", amount: 5990000 })).status).toBe(400);
+    expect((await t.go("subscribe", { ...OK, plan: "ruta", target: 300, token: "tok_x1", type: "CARD", amount: 4990000 })).status).toBe(400);
+    expect((await t.go("month", { ...OK, plan: "nada" })).status).toBe(400);
+    expect(t.called("pay_start")).toHaveLength(0);
+  });
+  it("joins and leaves a parche; closed payments keep the way out open", async () => {
+    const t = setup({ rpc: { pay_join: { owner: "Juan" }, pay_leave: true } });
+    expect((await t.go("join", { code: "ABCD2345" })).body.owner).toBe("Juan");
+    expect((await t.go("leave", { who: null })).body.left).toBe(true);
+    expect((await t.go("leave", { who: "' or 1=1" })).status).toBe(400);
+    expect((await setup({ rpc: { pay_join: new Error("full") } }).go("join", { code: "x" })).body.error).toBe("full");
+    const closed = setup({ admin: false, rpc: { pay_leave: true } });
+    expect((await closed.go("join", { code: "ABCD2345" })).status).toBe(404);
+    expect((await closed.go("leave", {})).status).toBe(200);
   });
 });

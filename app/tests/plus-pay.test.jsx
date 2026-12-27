@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Plans from "../src/screens/Plans.jsx";
 import { plusMonth } from "../src/lib/pay.js";
-import { PRICES } from "../src/lib/plans.js";
+import { PRICES, quoteOf } from "../src/lib/plans.js";
+import { loadGoal, saveGoal } from "../src/lib/goal.js";
+import { PLUS_DAILY_QUESTIONS } from "../src/lib/practiceQuota.js";
+import { WEEKLY, applyPlan, rutaOf, stageOf } from "../src/lib/ruta.js";
+import { weekPlan } from "../src/lib/studyPlan.js";
 import { plansHtml } from "../scripts/plans-html.mjs";
 
 beforeEach(() => { window.localStorage.clear(); Element.prototype.scrollIntoView = vi.fn(); });
@@ -15,7 +19,7 @@ function show(states, over = {}) {
   let i = 0;
   const pay = {
     me: vi.fn(async () => list[Math.min(i++, list.length - 1)]),
-    subscribe: vi.fn(async () => ({ status: "trial" })), month: vi.fn(async () => ({ url: "https://checkout.wompi.co/p/?x" })), cancel: vi.fn(async () => ({})),
+    subscribe: vi.fn(async () => ({ status: "trial" })), join: vi.fn(async () => ({})), leave: vi.fn(async () => ({ left: true })), month: vi.fn(async () => ({ url: "https://checkout.wompi.co/p/?x" })), cancel: vi.fn(async () => ({})),
     askMethod: vi.fn(async (key, done) => done({ token: "tok_1", type: "CARD", last: "4242" })), go: vi.fn(), ...over,
   };
   const onPlus = vi.fn();
@@ -99,5 +103,94 @@ describe("paying for Plus", () => {
     expect(plusMonth(new Date("2026-12-27T12:00:00Z")).toISOString()).toBe("2027-01-27T12:00:00.000Z");
     expect(PRICES.published).toBe(false);
     expect(plansHtml()).toContain("Reservar mi descuento");
+  });
+  it("the exam plan: pick the calendar, one payment until that day", async () => {
+    const { pay } = show(NEW);
+    await screen.findByText("Hoy pagas");
+    fireEvent.click(screen.getByRole("radio", { name: "Hasta el examen" }));
+    fireEvent.click(screen.getByRole("radio", { name: /Calendario A/ }));
+    expect(screen.getByText("Plus hasta el").nextSibling.textContent).toBe("22 de agosto de 2027");
+    expect(screen.queryByText("Después")).toBeNull();
+    accept();
+    fireEvent.click(screen.getByRole("button", { name: /^Pagar · \$/ }));
+    await waitFor(() => expect(pay.month).toHaveBeenCalledWith(expect.objectContaining({ plan: "examen", cal: "A", amount: quoteOf("examen", { cal: "A" }).cents })));
+  });
+  it("the route: the score chosen travels with the payment, and no score is promised", async () => {
+    const { pay } = show(NEW);
+    await screen.findByText("Hoy pagas");
+    fireEvent.click(screen.getByRole("radio", { name: "Ruta 300+" }));
+    fireEvent.click(screen.getByRole("radio", { name: /^350/ }));
+    expect(screen.getAllByText(/ningún plan puede asegurar un puntaje/).length).toBeGreaterThan(0);
+    accept();
+    fireEvent.click(screen.getByRole("button", { name: /^Pagar · \$49/ }));
+    await waitFor(() => expect(pay.month).toHaveBeenCalledWith(expect.objectContaining({ plan: "ruta", target: 350, amount: 4990000 })));
+  });
+  it("a parche has no free days and is charged every month", async () => {
+    const { pay } = show(NEW);
+    await screen.findByText("Hoy pagas");
+    fireEvent.click(screen.getByRole("radio", { name: "Plan Parche" }));
+    expect(screen.getByText("Hoy pagas").nextSibling.textContent).toMatch(/59/);
+    accept();
+    fireEvent.click(screen.getByRole("button", { name: /^Pagar el parche/ }));
+    await waitFor(() => expect(pay.subscribe).toHaveBeenCalledWith(expect.objectContaining({ plan: "parche", trial: false, amount: 5990000 })));
+  });
+  it("whoever pays the parche sees the code and can take someone out", async () => {
+    const { pay } = show({ ...NEW, until: SUB.next, sub: { ...SUB, plan: "parche", amount: 5990000, code: "abcd2345", seats: [{ id: "x1", name: "Sofía" }], free: 2 } });
+    expect(await screen.findByText("ABCD2345")).toBeTruthy();
+    expect(screen.getAllByText("Puesto libre")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Sacar a Sofía" }));
+    expect(pay.leave).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sí, sacar" }));
+    await waitFor(() => expect(pay.leave).toHaveBeenCalledWith("x1"));
+  });
+  it("a parche link leaves its code ready, and joining updates the plan", async () => {
+    window.history.replaceState(null, "", "/app/?plus=ABCD2345#planes");
+    const { pay, onPlus } = show([NEW, { ...NEW, until: SUB.next, seat: { owner: "Juan", live: true } }]);
+    expect((await screen.findByLabelText("Código del parche")).value).toBe("ABCD2345");
+    expect(window.location.search).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Entrar al parche" }));
+    expect((await screen.findByText(/Estás en el parche de/)).textContent).toMatch(/Juan.*27 de enero de 2027/);
+    expect(pay.join).toHaveBeenCalledWith("abcd2345");
+    expect(onPlus).toHaveBeenCalled();
+    expect(localStorage.getItem("condor:plus-code")).toBeNull();
+  });
+  it("says when the parche is full", async () => {
+    show(NEW, { join: vi.fn(async () => { throw new Error("full"); }) });
+    fireEvent.click(await screen.findByRole("button", { name: "Tengo el código de un parche" }));
+    fireEvent.change(screen.getByLabelText("Código del parche"), { target: { value: "abcd-2345" } });
+    fireEvent.click(screen.getByRole("button", { name: "Entrar al parche" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/cuatro personas/);
+  });
+});
+
+describe("Ruta 300+", () => {
+  const from = Date.parse("2027-01-04T12:00:00Z"), day = 864e5;
+  const plan = { id: "ruta", from: new Date(from).toISOString(), meta: { target: 350 } };
+  const did = (d, n) => ({ at: from + d * day, perArea: [{ name: "Inglés", answered: n }] });
+  it("fills each week with what was practised in it", () => {
+    const r = rutaOf(plan, [did(-1, 500), did(0, 100), did(6, 80), did(8, 50), did(200, 90)], from + 9 * day);
+    expect(r).toMatchObject({ target: 350, each: 180, week: 2, left: 130, full: 1 });
+    expect(r.weeks.map((w) => w.state).slice(0, 3)).toEqual(["full", "now", "next"]);
+    expect([1, 4, 9, 12].map((n) => stageOf(n).name)).toEqual(["Bases", "Ritmo", "Examen", "Cierre"]);
+    expect(rutaOf(plan, [], from + 400 * day).week).toBe(12);
+    expect(rutaOf({ id: "examen" })).toBeNull();
+    expect(rutaOf({ ...plan, meta: null }, [], from).target).toBe(300);
+  });
+  it("a week never asks for more than Plus gives", () => {
+    for (const n of Object.values(WEEKLY)) { expect(n).toBeLessThanOrEqual(7 * PLUS_DAILY_QUESTIONS); expect(n * 4.4).toBeLessThan(1200); }
+  });
+  it("the daily plan adds up to the week of the route", () => {
+    const w = weekPlan({ weekly: 180, daysLeft: 200, now: from });
+    expect(w.perDay).toBe(30);
+    expect(w.days.filter((d) => d.kind === "area")).toHaveLength(6);
+  });
+  it("sets the goal once, and respects a later change", () => {
+    expect(applyPlan(plan)).toBe(true);
+    expect(loadGoal().target).toBe(350);
+    saveGoal({ ...loadGoal(), target: 400 });
+    expect(applyPlan(plan)).toBe(false);
+    expect(loadGoal().target).toBe(400);
+    applyPlan({ id: "examen", from: "x", meta: { cal: "B" } });
+    expect(loadGoal()).toMatchObject({ examDate: "2027-04-18", target: 400 });
   });
 });

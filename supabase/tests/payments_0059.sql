@@ -4,7 +4,8 @@ begin;
 create or replace function pg_temp.ok(cond boolean, what text) returns void language plpgsql as $$
 begin if not coalesce(cond, false) then raise exception 'FAILED: %', what; end if; end $$;
 create or replace function pg_temp.u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
-insert into auth.users (id, email) select pg_temp.u(n), 'u' || n || '@gmail.com' from generate_series(1, 9) n;
+insert into auth.users (id, email) select pg_temp.u(n), 'u' || n || '@gmail.com' from generate_series(1, 30) n;
+insert into profiles (id, full_name, email) select pg_temp.u(n), 'Persona' || n || ' Pérez', 'u' || n || '@gmail.com' from generate_series(1, 30) n on conflict (id) do update set full_name = excluded.full_name;
 update growth_secrets set value = 'tok' where key = 'pay_worker';
 create temp table t (k text primary key, v text);
 grant all on t to anon, authenticated;
@@ -24,7 +25,7 @@ do $$ begin perform 1 from plus_subscriptions; raise exception 'FAILED: a visito
 do $$ begin perform pay_guard('tok'); raise exception 'FAILED: a visitor called pay_guard'; exception when insufficient_privilege then null; end $$;
 do $$ declare f text; begin
   foreach f in array array['pay_state(null, null, ''test'')', 'pay_start(''x'', null, ''test'', ''once'', 1990000, ''a@b.co'', ''{}'')', 'pay_try(''x'', null, ''test'', 7, ''k'', 1990000, ''a@b.co'', ''{}'', 1, ''CARD'')', 'pay_sent(''x'', ''r'', ''w'')',
-    'pay_settle(''x'', ''r'', ''w'', ''APPROVED'', 1990000, ''test'')', 'pay_due(''x'', ''test'')', 'pay_pending(null, ''test'')', 'pay_cancel(''x'', null)'] loop
+    'pay_settle(''x'', ''r'', ''w'', ''APPROVED'', 1990000, ''test'')', 'pay_due(''x'', ''test'')', 'pay_pending(null, ''test'')', 'pay_cancel(''x'', null)', 'pay_join(''x'', null, ''test'', ''abc'')', 'pay_leave(''x'', null, ''test'')'] loop
     begin execute 'select ' || f; raise exception 'FAILED: % without the token', f; exception when raise_exception then if sqlerrm <> 'not_allowed' then raise; end if; end;
   end loop; end $$;
 
@@ -141,5 +142,57 @@ delete from auth.users where id = pg_temp.u(4);
 select pg_temp.ok((select count(*) = 1 from plus_payments where wompi_id = 'w5' and user_id is null) and not exists (select 1 from plus_subscriptions where source_id = 90), 'the account went, the payment stays');
 set local role anon;
 select pg_temp.ok(json_array_length(pay_pending('tok', 'test')) = 10, 'waiting ones listed');
+
+-- Until the exam: that date, whenever it is paid; added to what the account already has; refunded back
+insert into t values ('e1', pay_start('tok', pg_temp.u(20), 'test', 'once', 5590000, 'k@gmail.com', '{}', p_plan => 'examen', p_until => now() + interval '100 days', p_meta => '{"cal":"B"}'));
+select pg_temp.ok((pay_settle('tok', (select v from t where k = 'e1'), 'e1', 'APPROVED', 5590000, 'test') ->> 'until')::timestamptz = now() + interval '100 days', 'until the exam');
+select pg_temp.ok(pay_state('tok', pg_temp.u(20), 'test') -> 'plan' ->> 'id' = 'examen' and pay_state('tok', pg_temp.u(20), 'test') -> 'plan' -> 'meta' ->> 'cal' = 'B', 'which plan');
+insert into t values ('e2', pay_start('tok', pg_temp.u(20), 'test', 'once', 4990000, 'k@gmail.com', '{}', p_plan => 'ruta', p_days => 84, p_meta => '{"target":300}'));
+select pg_temp.ok((pay_settle('tok', (select v from t where k = 'e2'), 'e2', 'APPROVED', 4990000, 'test') ->> 'until')::timestamptz = now() + interval '184 days', 'twelve weeks on top');
+select pay_settle('tok', (select v from t where k = 'e2'), 'e2', 'VOIDED', 4990000, 'test');
+select pg_temp.ok((pay_state('tok', pg_temp.u(20), 'test') ->> 'until')::timestamptz = now() + interval '100 days', 'refunded: only its weeks go');
+do $$ begin perform pay_start('tok', pg_temp.u(21), 'test', 'once', 100000, 'l@gmail.com', '{}', p_plan => 'examen', p_until => now() - interval '1 day'); raise exception 'FAILED: an exam in the past'; exception when raise_exception then if sqlerrm <> 'bad_payment' then raise; end if; end $$;
+do $$ begin perform pay_start('tok', pg_temp.u(21), 'test', 'monthly', 100000, 'l@gmail.com', '{}', 1, 'CARD', p_plan => 'ruta', p_days => 84); raise exception 'FAILED: a route every month'; exception when raise_exception then if sqlerrm <> 'bad_payment' then raise; end if; end $$;
+
+-- Parche: one pays, three join
+insert into t values ('g1', pay_start('tok', pg_temp.u(10), 'test', 'monthly', 5990000, 'm@gmail.com', '{}', 200, 'CARD', 'Visa 9', p_plan => 'parche'));
+select pg_temp.ok(pay_state('tok', pg_temp.u(10), 'test') -> 'sub' ->> 'code' is null, 'no code before it is paid');
+select pay_settle('tok', (select v from t where k = 'g1'), 'g1', 'APPROVED', 5990000, 'test');
+insert into t select 'code', pay_state('tok', pg_temp.u(10), 'test') -> 'sub' ->> 'code';
+select pg_temp.ok((select v ~ '^[a-z2-9]{8}$' from t where k = 'code'), 'a code without 0 and 1');
+select pg_temp.ok(pay_join('tok', pg_temp.u(11), 'test', upper((select v from t where k = 'code')) || ' ') ->> 'owner' = 'Persona10', 'joins');
+select pg_temp.ok((pay_state('tok', pg_temp.u(11), 'test') ->> 'until')::timestamptz = now() + interval '1 month' and pay_state('tok', pg_temp.u(11), 'test') -> 'seat' ->> 'owner' = 'Persona10', 'has Plus until the paid date');
+select pay_join('tok', pg_temp.u(12), 'test', (select v from t where k = 'code')), pay_join('tok', pg_temp.u(13), 'test', (select v from t where k = 'code'));
+do $$ declare c text := (select v from t where k = 'code'); w text; begin
+  foreach w in array array['11 already_in', '10 already_in', '14 full'] loop
+    begin perform pay_join('tok', pg_temp.u(split_part(w, ' ', 1)::int), 'test', c); raise exception 'FAILED: %', w; exception when raise_exception then if sqlerrm <> split_part(w, ' ', 2) then raise; end if; end;
+  end loop;
+  begin perform pay_join('tok', pg_temp.u(14), 'prod', c); raise exception 'FAILED: a test code in the real one'; exception when raise_exception then if sqlerrm <> 'no_code' then raise; end if; end;
+end $$;
+select pg_temp.ok(json_array_length(pay_state('tok', pg_temp.u(10), 'test') -> 'sub' -> 'seats') = 3 and pay_state('tok', pg_temp.u(10), 'test') -> 'sub' ->> 'free' = '0', 'the payer sees who is in');
+-- Someone else's payer cannot take people out; the payer can; the place is not free until next month
+select pg_temp.ok(not pay_leave('tok', pg_temp.u(12), 'test', pg_temp.u(11)), 'only the payer');
+select pg_temp.ok(pay_leave('tok', pg_temp.u(10), 'test', pg_temp.u(13)), 'taken out');
+do $$ begin perform pay_join('tok', pg_temp.u(14), 'test', (select v from t where k = 'code')); raise exception 'FAILED: a place passed around'; exception when raise_exception then if sqlerrm <> 'full' then raise; end if; end $$;
+select pg_temp.ok(pay_join('tok', pg_temp.u(13), 'test', (select v from t where k = 'code')) ->> 'owner' = 'Persona10' and pay_leave('tok', pg_temp.u(13), 'test'), 'the same person may come back, and leave');
+-- Renewal: everyone who is in gets the month; who left does not
+reset role; update plus_seats set left_at = left_at - interval '40 days' where left_at is not null; select pg_temp.days(31); set local role anon;
+insert into t select 'g2', x ->> 'reference' from json_array_elements(pay_due('tok', 'test', 200)) x where (x ->> 'source_id')::int = 200;
+select pay_settle('tok', (select v from t where k = 'g2'), 'g2', 'APPROVED', 5990000, 'test');
+select pg_temp.ok(pay_state('tok', pg_temp.u(11), 'test') ->> 'until' = pay_state('tok', pg_temp.u(10), 'test') ->> 'until' and pay_state('tok', pg_temp.u(12), 'test') ->> 'until' is not null, 'renewed for the parche');
+select pg_temp.ok(pay_state('tok', pg_temp.u(13), 'test') ->> 'until' is null, 'who left is not renewed');
+select pg_temp.ok(pay_join('tok', pg_temp.u(14), 'test', (select v from t where k = 'code')) is not null, 'and the place is free again');
+do $$ begin perform pay_try('tok', pg_temp.u(15), 'test', 7, 'card-fingerprint-9', 1990000, 'n@gmail.com', '{}', 201, 'CARD'); perform pay_join('tok', pg_temp.u(15), 'test', (select v from t where k = 'code')); raise exception 'FAILED: pays twice'; exception when raise_exception then if sqlerrm <> 'already_subscribed' then raise; end if; end $$;
+-- The payer stops: everyone keeps the month, nobody else can join, and they can join another
+select pay_cancel('tok', pg_temp.u(10));
+select pg_temp.ok(pay_state('tok', pg_temp.u(11), 'test') ->> 'until' is not null, 'keeps the month');
+do $$ begin perform pay_join('tok', pg_temp.u(16), 'test', (select v from t where k = 'code')); raise exception 'FAILED: joined a parche that ended'; exception when raise_exception then if sqlerrm <> 'no_code' then raise; end if; end $$;
+insert into t values ('g3', pay_start('tok', pg_temp.u(17), 'test', 'monthly', 5990000, 'o@gmail.com', '{}', 300, 'NEQUI', 'Nequi 2', p_plan => 'parche'));
+select pay_settle('tok', (select v from t where k = 'g3'), 'g3', 'APPROVED', 5990000, 'test');
+select pay_join('tok', pg_temp.u(18), 'test', pay_state('tok', pg_temp.u(17), 'test') -> 'sub' ->> 'code');
+select pg_temp.ok(pay_join('tok', pg_temp.u(11), 'test', pay_state('tok', pg_temp.u(17), 'test') -> 'sub' ->> 'code') ->> 'owner' = 'Persona17', 'moves to another parche');
+-- A refund takes the month from everyone it was for, and from nobody else
+select pay_settle('tok', (select v from t where k = 'g3'), 'g3', 'VOIDED', 5990000, 'test');
+select pg_temp.ok(pay_state('tok', pg_temp.u(17), 'test') ->> 'until' is null and pay_state('tok', pg_temp.u(18), 'test') ->> 'until' is null, 'refund of a parche');
 rollback;
 \echo payments_0059: all checks passed

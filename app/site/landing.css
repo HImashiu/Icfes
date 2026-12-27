@@ -265,16 +265,19 @@
 .panel .form { background: var(--ink); border-color: var(--ink); }
 .panel .school-shot { grid-area: auto; position: static; }
 
-/* 9 · Plans: three tickets side by side (free on cream, Plus on lime, schools on owl green) and the Plus list. */
+/* 9 · Plans: one ticket per plan, three in a row (free on cream, Plus on lime, exam on amber, route on pink, parche on violet,
+   schools on owl green) and the Plus list. */
 .price-sec { padding: 60px 0 110px; }
 .plans-head { display: grid; gap: 14px; margin-bottom: 40px; }
 .plans-head .sub { max-width: 52ch; margin: 0; }
 .plans { display: grid; gap: 22px; align-items: stretch; }
-@media (min-width: 900px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .plans { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .plan { --r: 11px; display: flex; flex-direction: column; gap: 8px; padding: 34px 30px 32px; color: var(--ink); background: var(--cream);
   -webkit-mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round;
   mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round; }
 .plan-plus { background: var(--accent); }
+.plan-examen { background: #FFB547; } .plan-ruta { background: #FF8FBF; } .plan-parche { background: #C79BFF; }
 .plan-colegio { background: #1E4421; color: #F2F5EF; }
 .plan-state { align-self: flex-start; padding: 5px 12px; border-radius: 999px; font: 800 13px/1.2 var(--ui); background: var(--ink); color: #F2F5EF; }
 .plan-colegio .plan-state { background: var(--accent); color: var(--ink); }
@@ -298,7 +301,8 @@
 .plus-list strong { font: 800 20px/1.15 var(--display); }
 .plus-list > div span { color: var(--text-2); }
 .plus-list .form-msg { margin: 0; }
-@media (min-width: 900px) { .plus-list { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; } .plus-list .form-msg { grid-column: 1 / -1; } }
+@media (min-width: 560px) { .plus-list { grid-template-columns: minmax(0, 1fr) auto; } .plus-list > div { grid-column: 1 / -1; } }
+@media (min-width: 900px) { .plus-list { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; } .plus-list > div { grid-column: auto; } .plus-list .form-msg { grid-column: 1 / -1; } }
 
 /* 10 · FAQ */
 .faq-sec { padding: 96px 0 0; }

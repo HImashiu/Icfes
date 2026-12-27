@@ -31,6 +31,7 @@ import { loadHistory } from "./lib/local.js";
 import { demoEnabled } from "./demo/mode.js";
 import Tour, { markTourSeen, tourSeen } from "./components/tour/Tour.jsx";
 import { rememberMonth, rememberTerms, warmMonth, warmTerms } from "./lib/warm.js";
+import { applyPlan } from "./lib/ruta.js";
 import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./components/tour/WelcomeInvite.jsx";
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
@@ -410,7 +411,7 @@ export default function App() {
     setMonth(warm ?? undefined);
     // A slow or missing answer never leaves the student without questions: the server still decides what opens.
     const late = setTimeout(() => { if (live) setMonth((m) => (m === undefined ? null : m)); }, 5000);
-    auth.api.bankMonth().then((m) => { if (live) { setMonth(m ?? null); rememberMonth(studentUid, m); } }, () => { if (live) setMonth((m) => m ?? null); });
+    auth.api.bankMonth().then((m) => { if (live) { applyPlan(m?.plan); setMonth(m ?? null); rememberMonth(studentUid, m); } }, () => { if (live) setMonth((m) => m ?? null); });
     return () => { live = false; clearTimeout(late); };
   }, [studentUid, auth.api, rootAuth.status, plusAt]);
 
@@ -1137,7 +1138,7 @@ export default function App() {
       {view === "subjects" && <Subjects onGo={go} condor={condor} liveGames={liveGames} onGoal={() => go("profile")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
         onTab={(t) => { setSubjectTab(t); setSubjectId(null); }} onOpenSubject={setSubjectId} onBack={() => setSubjectId(null)}
         onStartAssigned={startAssigned} onPracticeArea={practiceArea} onLogin={() => setView("login")} />}
-      {view === "progress" && <Progress tab={progressTab} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
+      {view === "progress" && <Progress tab={progressTab} plan={month?.plan ?? null} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
         onPracticeArea={practiceArea} onNew={() => go("setup")} onOpen={openFromHistory} exams={studentExams} onStartSession={startSession}
         fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("profile")}
         onSimulacro={() => { setPreset({ scope: "all", mode: "timed" }); setView("setup"); }}

@@ -39,11 +39,12 @@ export function areaRotation(areas = [], available = AREAS) {
 
 // One week, Monday first. Each day: { date, kind, area?, questions, minutes, label, done, today, past }.
 // kind: "area" (practice one area), "mix" (mixed timed), "errors" (error notebook), "simulacro" (one full session), "rest".
-export function weekPlan({ goal = {}, insights = { areas: [] }, history = [], pendingErrors = 0, now = Date.now(), daysLeft = null } = {}) {
+export function weekPlan({ goal = {}, insights = { areas: [] }, history = [], pendingErrors = 0, now = Date.now(), daysLeft = null, weekly = null } = {}) {
   const phase = phaseOf(daysLeft);
   const monday = dayStart(now) - ((new Date(now).getDay() + 6) % 7) * DAY;
   const rot = areaRotation(insights.areas);
-  const perDay = Math.max(5, Math.round((goal.dailyXp ?? 100) / 10)); // +10 XP per right answer ≈ questions a day
+  // weekly: the questions Ruta 300+ asks for (lib/ruta.js), shared among six days.
+  const perDay = weekly ? Math.ceil(weekly / 6) : Math.max(5, Math.round((goal.dailyXp ?? 100) / 10)); // +10 XP per right answer ≈ questions a day
   const plan = [];
   let r = 0;
   for (let i = 0; i < 7; i++) {

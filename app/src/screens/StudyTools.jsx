@@ -12,6 +12,7 @@ import { bookletCode, sessionOf } from "../lib/booklets.js";
 import { daysUntil, loadGoal } from "../lib/goal.js";
 import { practiceInsights } from "../lib/student.js";
 import { weekPlan } from "../lib/studyPlan.js";
+import { rutaOf } from "../lib/ruta.js";
 import "./study.css";
 
 const ago = (t) => {
@@ -170,23 +171,44 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
 
 // Mi plan de la semana: cada día con qué practicar según la fecha del examen, la meta diaria y las áreas más
 // débiles; se marca solo cuando practicas eso ese día.
-export function StudyPlan({ onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
+// Ruta 300+ (lib/ruta.js): the twelve weeks, filled by practising.
+function RutaBoard({ plan, history }) {
+  const r = rutaOf(plan, history);
+  if (!r) return null;
+  const w = r.weeks[r.week - 1];
+  return (
+    <section className="card rt" aria-label={`Ruta ${r.target}`}>
+      <div className="rt-head">
+        <div><span className="label">Ruta {r.target}</span><strong className="sy-big">Semana {r.week} de {r.weeks.length}</strong></div>
+        <p><b>{r.stage.name}.</b> {r.stage.help}</p>
+      </div>
+      <ol className="rt-weeks">
+        {r.weeks.map((x) => <li key={x.n} className={x.state} aria-current={x.n === r.week ? "step" : undefined}><i style={{ height: `${Math.min(x.done / r.each, 1) * 100}%` }} /><b aria-hidden="true">{x.state === "full" ? "✓" : x.n}</b><span className="sr-only">Semana {x.n}: {x.done} de {r.each} preguntas</span></li>)}
+      </ol>
+      <p className="rt-now">{r.left ? <><b>{r.left} preguntas</b> para completar esta semana. Llevas {w.done} de {r.each}.</> : <><b>Semana completa.</b> Hiciste {w.done} preguntas.</>}</p>
+    </section>
+  );
+}
+
+export function StudyPlan({ plan: bought = null, onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
   const history = useMemo(() => loadHistory(), []);
   const goal = useMemo(() => loadGoal(), []);
   const ins = useMemo(() => practiceInsights(history), [history]);
   const pendingErrors = useMemo(() => causeSummary(notebook(history, loadNotes())).pending, [history]);
   const left = daysUntil(goal.examDate);
-  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, pendingErrors, daysLeft: left }), [goal, ins, history, pendingErrors, left]);
+  const weekly = rutaOf(bought, [])?.each ?? null;
+  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, pendingErrors, daysLeft: left, weekly }), [goal, ins, history, pendingErrors, left, weekly]);
   const act = (d) => (d.kind === "area" ? onPracticeArea?.(d.area) : d.kind === "simulacro" ? onSimulacro?.() : d.kind === "mix" ? onMix?.() : d.kind === "errors" ? onErrors?.() : null);
   const DAYN = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   return (
     <div className="sy-wrap">
+      <RutaBoard plan={bought} history={history} />
       <div className="card sy-summary">
         <span className="label">{plan.label}</span>
         <strong className="sy-big">{left == null ? "Sin fecha de examen" : left <= 0 ? "¡Es hoy!" : `Faltan ${left} días`}</strong>
         <span className="caption">{plan.help}</span>
         <div className="progress thin" role="img" aria-label={`${plan.done} de ${plan.due} días cumplidos`}><span style={{ width: `${plan.due ? (plan.done / plan.due) * 100 : 0}%` }} /></div>
-        <span className="caption">{plan.due ? `Llevas ${plan.done} de ${plan.due} días cumplidos esta semana` : "La semana empieza hoy"} · unas {plan.perDay} preguntas al día según tu meta de XP.</span>
+        <span className="caption">{plan.due ? `Llevas ${plan.done} de ${plan.due} días cumplidos esta semana` : "La semana empieza hoy"} · unas {plan.perDay} preguntas al día según {weekly ? "tu ruta" : "tu meta de XP"}.</span>
         {(left == null || !goal.examDate) && <button type="button" className="secondary" onClick={onGoal}>Poner la fecha de mi examen</button>}
       </div>
       <ol className="sy-days">

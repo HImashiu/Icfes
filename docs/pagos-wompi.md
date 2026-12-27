@@ -1,6 +1,17 @@
 # Pagos de Cóndor Plus con Wompi
 
-Cobro mensual automático (tarjeta o Nequi), con días gratis la primera vez, o un solo mes por PSE y los demás medios.
+Cobro mensual automático (tarjeta o Nequi), con días gratis la primera vez, o un solo pago por PSE y los demás medios.
+
+| Plan | Precio | Qué da | Cobro |
+|---|---|---|---|
+| Cóndor Plus | $19.900 al mes | Plus un mes | cada mes (7 días gratis) o un solo mes |
+| Hasta el examen | $14.900 por cada 30 días que falten, entre $24.900 y $89.900 | Plus hasta el día del examen (calendario A o B) | un pago |
+| Ruta 300+ | $49.900 | Plus 12 semanas y el tablero de la ruta en Progreso, Plan | un pago |
+| Plan Parche | $59.900 al mes | Plus para 4; los otros tres entran con un código | cada mes |
+
+Plus son 100 preguntas al día y 5 exámenes al mes (3 en los días gratis). En un año solo circulan 15 de los 23 exámenes:
+`app_limits` (`plus_questions`, `plus_month_exams`, `trial_exams`, `year_exams`), migración 0060.
+
 Código: `app/worker/pay.js` (servidor), `app/src/lib/pay.js` y `app/src/screens/PlusPay.jsx` (pantalla),
 `supabase/migrations/0059_plus_payments.sql` (base de datos).
 
@@ -12,12 +23,12 @@ Código: `app/worker/pay.js` (servidor), `app/src/lib/pay.js` y `app/src/screens
 | reales (`pub_prod_…`) | `false` | solo cuentas de `app_admins` |
 | reales | `true` | todos los estudiantes |
 
-`PRICES` está en `app/src/lib/plans.js`: precio (`plus`), días gratis (`trialDays`, 0 los quita) y `published`.
+`PRICES` está en `app/src/lib/plans.js`: precios, días gratis (`trialDays`, 0 los quita) y `published`.
 No se pone `published: true` sin el permiso escrito del ICFES para usar sus preguntas en un producto de pago.
 
 ## Configurar (primero con las llaves de prueba)
 
-1. Aplicar la migración 0059.
+1. Aplicar las migraciones 0059 y 0060, en ese orden.
 2. En https://comercios.wompi.co, en la sección para programadores, copiar las cuatro llaves y guardarlas desde `app/`. Cada
    comando pide el valor; no se escribe en ningún archivo ni en un chat.
 
@@ -55,6 +66,11 @@ Después: las mismas cuatro llaves con las de producción, la URL de eventos de 
 - Si Wompi no responde, el pago queda en espera y la tarea de cada hora pregunta por él. Nunca se cobra de nuevo mientras
   hay uno en espera.
 - Cancelar conserva Plus hasta la fecha pagada.
+- Quien ya tiene Plus y compra «Hasta el examen» paga solo desde el día en que se le acaba.
+- Plan Parche: quien sale conserva Plus hasta el fin del mes pagado y su puesto se libera ese día, para que un puesto no
+  pase de mano en mano. Una devolución le quita el mes a los cuatro.
+- Cuando el ICFES publique las fechas del año siguiente, cambiarlas en `EXAM_DATES` (`app/src/lib/goal.js`): de ahí salen
+  el precio y el final de «Hasta el examen».
 - Devolver dinero: se anula en el panel de Wompi. Si Wompi avisa la anulación, el mes se quita solo; si no, se corrige con
   `admin_set_plus`.
 - En los registros del worker, `"check":"duplicate"` es alguien que pagó dos veces el mismo enlace (hay que devolverle),

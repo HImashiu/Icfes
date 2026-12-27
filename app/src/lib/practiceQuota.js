@@ -6,8 +6,8 @@
 // (saber911.com), 165 in all (RedSaber).
 export const DEFAULT_DAILY_QUESTIONS = 15;
 export const FIRST_DAY_QUESTIONS = 40;
-// With Cóndor Plus (app_limits.plus_questions, migration 0056).
-export const PLUS_DAILY_QUESTIONS = 400;
+// With Cóndor Plus (app_limits.plus_questions, migration 0060): plenty for a day of study, too few to copy the bank.
+export const PLUS_DAILY_QUESTIONS = 100;
 const KEY = "condor:practice-quota";
 
 // The day in Colombia (Bogotá), as the server counts it.

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Plans from "../src/screens/Plans.jsx";
 import Setup from "../src/screens/Setup.jsx";
-import { PLANS, PRICES, isAllowed, planById, priceOf, schoolRate } from "../src/lib/plans.js";
+import { PLANS, PRICES, calendars, isAllowed, openPlans, planById, priceOf, quoteOf, schoolRate } from "../src/lib/plans.js";
 import { plansHtml } from "../scripts/plans-html.mjs";
 
 beforeEach(() => window.localStorage.clear());
@@ -12,7 +12,7 @@ describe("plans", () => {
   it("sells a bigger daily allowance, never answers or simulacros, and keeps the free one", () => {
     expect(PLANS.every(isAllowed)).toBe(true);
     expect(isAllowed({ paid: true, items: ["Simulacros ilimitados"] })).toBe(false);
-    expect(planById("plus").items[0]).toBe("Hasta 400 preguntas al día, en vez de 15");
+    expect(planById("plus").items[0]).toBe("Hasta 100 preguntas al día, en vez de 15");
     expect(planById("libre").items[0]).toContain("15 preguntas del ICFES al día (40 el primero)");
     expect(planById("libre").items).toContain("Un grupo nuevo de preguntas cada mes");
   });
@@ -25,7 +25,30 @@ describe("plans", () => {
     expect(priceOf(planById("plus"), { ...PRICES, published: true }).main).toMatch(/^\$19[.,]900$/);
   });
   it("the landing gets one ticket per plan", () => {
-    expect(plansHtml().match(/<article/g)).toHaveLength(PLANS.length);
+    expect(plansHtml().match(/<article/g)).toHaveLength(openPlans().length);
+  });
+  it("prices the exam plan by the time left, and stops offering it when a month is enough", () => {
+    const at = (day, cal) => quoteOf("examen", { cal, from: new Date(`${day}T12:00:00-05:00`) });
+    expect(at("2026-12-27", "B").cents).toBe(5490000);
+    expect(at("2026-12-27", "A").cents).toBe(8990000); // the most it costs
+    expect(at("2026-12-27", "A").until.toISOString()).toBe("2027-08-23T04:59:59.000Z"); // the end of 22 August in Bogotá
+    expect(at("2027-07-10", "A").cents).toBe(2490000); // the least
+    expect(at("2027-07-25", "A")).toBeNull();
+    expect(quoteOf("examen", { cal: "C" })).toBeNull();
+    expect(quoteOf("examen", { cal: "toString" })).toBeNull();
+    // Never dearer than paying month by month for the same time.
+    for (let d = new Date("2026-12-27T12:00:00Z"); quoteOf("examen", { cal: "A", from: d }); d = new Date(d.getTime() + 864e5)) {
+      const q = quoteOf("examen", { cal: "A", from: d });
+      expect(q.cents).toBeLessThan(Math.ceil((q.until - d) / (30.5 * 864e5)) * PRICES.plus * 100);
+    }
+    expect(calendars(new Date("2026-12-27T12:00:00Z"))).toEqual(["B", "A"]);
+    expect(calendars(new Date("2027-04-20T12:00:00Z"))).toEqual(["A"]);
+    expect(openPlans(new Date("2027-08-01T12:00:00Z")).map((p) => p.id)).toEqual(["libre", "plus", "ruta", "parche", "colegio"]);
+  });
+  it("twelve weeks and a place in a parche also cost less than month by month", () => {
+    expect(PRICES.ruta.price).toBeLessThan(3 * PRICES.plus);
+    expect(PRICES.parche.price / PRICES.parche.people).toBeLessThan(PRICES.plus);
+    expect(priceOf(planById("parche"), { ...PRICES, published: true }).sub).toMatch(/\$14[.,]975 cada uno/);
   });
 });
 
@@ -55,6 +78,21 @@ describe("reserving Plus", () => {
   });
 });
 
+describe("which plan is reserved", () => {
+  it("keeps the plan of the card that was tapped", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const save = vi.fn().mockResolvedValue("ok");
+    render(<Plans email="ana@correo.com" onBack={() => {}} save={save} />);
+    fireEvent.click(screen.getAllByRole("link", { name: "Reservar mi descuento" })[2]);
+    expect(screen.getByRole("heading", { name: "Reserva tu descuento de Ruta 300+" })).toBeTruthy();
+    expect(screen.queryByRole("radio", { name: "$20.000" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
+    await screen.findByText("¡Reservado!");
+    expect(save).toHaveBeenCalledWith("save_lead", expect.objectContaining({ p_payload: { plan: "ruta", precio_mes: null } }));
+  });
+});
+
 describe("Practicar", () => {
   const exam = { questions: [{ key: "a", section: "Matemáticas" }, { key: "b", section: "Lectura crítica" }], sections: [{ name: "Matemáticas", questions: [{ key: "a", section: "Matemáticas" }] }, { name: "Lectura crítica", questions: [{ key: "b", section: "Lectura crítica" }] }] };
   const show = (over) => render(<Setup exam={exam} slug="S11-A_1ra" exams={[]} onStart={() => {}} onBack={() => {}} onPickExam={() => {}} {...over} />);
@@ -74,12 +112,12 @@ describe("Practicar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Conoce Cóndor Plus" }));
     expect(onPlus).toHaveBeenCalled();
     cleanup();
-    show({ quota: { used: 400, limit: 400, remaining: 0, plus: true }, onPlus, onInvite: () => {} });
+    show({ quota: { used: 100, limit: 100, remaining: 0, plus: true }, onPlus, onInvite: () => {} });
     expect(screen.queryByRole("button", { name: "Conoce Cóndor Plus" })).toBeNull();
     expect(screen.queryByRole("button", { name: /Invitar amigos/ })).toBeNull();
     cleanup();
-    show({ quota: { used: 45, limit: 400, remaining: 355, plus: true }, onPlus });
-    expect(screen.getByText(/Cóndor Plus: quedan 355 de 400/)).toBeTruthy();
+    show({ quota: { used: 45, limit: 100, remaining: 55, plus: true }, onPlus });
+    expect(screen.getByText(/Cóndor Plus: quedan 55 de 100/)).toBeTruthy();
   });
   it("starts a normal practice within the allowance", () => {
     const onStart = vi.fn();
