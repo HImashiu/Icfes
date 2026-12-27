@@ -199,7 +199,7 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
         {onHide && <button type="button" className="qb-icon" aria-label="Ocultar el documento" title="Ocultar el documento" onClick={onHide}>✕</button>}
       </div>
       <div className="qb-guide">
-        <p className="qb-hint">{pendingTarget?.image ? `Dibuja un recuadro sobre la imagen de ${pendingTarget.label}.` : ask ? "Dibuja un recuadro y elige qué hacer con él." : place === "stem" || place === "new" ? <><b>Encierra la pregunta entera</b> y se reparte sola.</> : <>Ahora encierra <b>{places.find((p) => p.id === place)?.say}</b>.{place === "fig" || place === "explanation" ? "" : " Si es una gráfica, se recorta."}</>}</p>
+        <p className="qb-hint">{pendingTarget?.image ? `Dibuja un recuadro sobre la imagen de ${pendingTarget.label}.` : ask ? "Dibuja un recuadro y elige qué hacer con él." : place === "stem" || place === "new" ? <><b>Encierra la pregunta entera</b> y se reparte sola.</> : <>Ahora encierra <b>{places.find((p) => p.id === place)?.say}</b>.{place === "fig" || place === "explanation" ? "" : " Si es una gráfica, se recorta."}</>}{zoom !== "fit" && <span className="qb-touch"> Con dos dedos mueves la página.</span>}</p>
         {!ask && !pendingTarget?.image && (
           <div className="qb-places" ref={placesRow} role="radiogroup" aria-label="Dónde va el recuadro">
             {places.map((p) => <button key={p.id} type="button" role="radio" aria-checked={p.id === place} aria-label={p.name} className={p.id === place ? "qb-place on" : "qb-place"} onClick={() => onPlace(p)}>{p.label}</button>)}
@@ -216,11 +216,11 @@ export default function SourcePane({ doc, page, setPage, anchor, recent, onOpenF
       <div className="qb-pagewrap">
         <div className="qb-page" style={size ? { width: size.width * scale, height: size.height * scale } : undefined}>
           <canvas ref={canvas} style={size ? { width: size.width * scale, height: size.height * scale } : undefined} />
-          <div className="qb-boxlayer" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { fingers.current.delete(e.pointerId); setDrawing(null); }} aria-label="Página: arrastra para dibujar un recuadro" />
+          <div className="qb-boxlayer" role="img" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={(e) => { fingers.current.delete(e.pointerId); setDrawing(null); }} aria-label="Página: arrastra para dibujar un recuadro" />
           {anchor?.page === page && anchor.box && !live && <div className="qb-anchor" style={pct(anchor.box)} aria-hidden="true" />}
           {live && <div className={sent && !drawing ? "qb-box reading" : "qb-box"} style={pct(live)} />}
           {box && (
-            <div className="qb-boxmenu" style={{ left: size ? Math.max(0, Math.min(box.x * size.width * scale, size.width * scale - Math.min(460, width))) : 0, width: Math.min(460, width), top: `${(box.y + box.h) * 100}%` }} role="menu" aria-label="Qué hacer con el recuadro">
+            <div className="qb-boxmenu" style={{ left: size ? Math.max(0, Math.min(box.x * size.width * scale, size.width * scale - Math.min(460, width))) : 0, width: Math.min(460, width), top: `${(box.y + box.h) * 100}%` }} role="group" aria-label="Qué hacer con el recuadro">
               <span className="label">Imagen del recuadro en…</span>
               <div className="qb-boxrow">
                 {targets.map((t) => <button key={t.id} type="button" className={t.id === pendingTarget?.id ? "qb-tool on" : "qb-tool"} onClick={() => crop(t.id)}>{t.label}</button>)}
