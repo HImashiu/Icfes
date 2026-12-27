@@ -3,6 +3,7 @@ import { useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
 import { formatClock, questionsFor, timedSeconds } from "../lib/exam.js";
+import { loadExamView, saveExamView } from "../lib/bookPages.js";
 import { areaColor, fmtInt } from "../lib/brand.js";
 import { WEAKEST_AREA } from "../data/mock.js";
 import { Select } from "../components/Controls.jsx";
@@ -35,6 +36,8 @@ function initialScope(exam, preset) {
 export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, quota = null, onInvite = null, onPlus = null, month = null }) {
   const [scope, setScope] = useState(() => initialScope(exam, preset));
   const [mode, setMode] = useState(preset?.mode ?? "practice");
+  const [examView, setExamView] = useState(loadExamView);
+  const pickView = (v) => { setExamView(v); saveExamView(v); };
   // Switching booklets can drop the chosen area (1ra booklets have no Inglés): fall back to the whole booklet.
   const scopeOk = scope === "all" || exam.sections.some((s) => s.name === scope);
   if (!scopeOk) setScope("all");
@@ -98,6 +101,19 @@ export default function Setup({ exam, slug, onStart, onBack, exams, onPickExam, 
           <span className="caption">Resultados al entregar{timedMinutes > 0 ? ` · ${formatDuration(timedMinutes)}` : ""}</span>
         </button>
       </div>
+
+      {mode === "timed" && (
+        <div className="su-view" role="radiogroup" aria-label="Cómo quieres ver el examen">
+          <button type="button" role="radio" aria-checked={examView === "book"} className={examView === "book" ? "su-view-card on" : "su-view-card"} onClick={() => pickView("book")}>
+            <span className="su-mini-book" aria-hidden="true"><i /><i /><i /></span>
+            <span><strong>Como cuadernillo</strong><span className="caption">Páginas de papel que pasas con el dedo y hoja de respuestas.</span></span>
+          </button>
+          <button type="button" role="radio" aria-checked={examView === "cards"} className={examView === "cards" ? "su-view-card on" : "su-view-card"} onClick={() => pickView("cards")}>
+            <span className="su-mini-card" aria-hidden="true"><i /><i /><i /></span>
+            <span><strong>Una por una</strong><span className="caption">Cada pregunta en su pantalla.</span></span>
+          </button>
+        </div>
+      )}
 
       <span className="label su-what">Qué practicar</span>
       <div className="su-tiles" role="radiogroup" aria-label="Qué practicar">

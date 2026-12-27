@@ -47,7 +47,36 @@ function tone(ac, freq, at, len, { type = "sine", gain = 0.18 } = {}) {
   osc.stop(t + len + 0.02);
 }
 
+// Paper: a breath of filtered noise that sweeps from one pitch to another.
+let hiss = null;
+function noise(ac, at, len, { from, to = from, q = 0.8, gain = 0.1 }) {
+  if (!hiss) {
+    hiss = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const data = hiss.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  }
+  const t = ac.currentTime + at;
+  const src = ac.createBufferSource();
+  const band = ac.createBiquadFilter();
+  const vol = ac.createGain();
+  src.buffer = hiss;
+  band.type = "bandpass";
+  band.Q.value = q;
+  band.frequency.setValueAtTime(from, t);
+  band.frequency.exponentialRampToValueAtTime(to, t + len);
+  vol.gain.setValueAtTime(0.0001, t);
+  vol.gain.exponentialRampToValueAtTime(gain, t + len * 0.35);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(band).connect(vol).connect(ac.destination);
+  src.start(t, Math.random() * 0.5);
+  src.stop(t + len + 0.02);
+}
+
 const SOUNDS = {
+  // A page of the cuadernillo: it slides, then falls on the others.
+  page: (ac) => { noise(ac, 0, 0.3, { from: 2600, to: 900, gain: 0.13 }); noise(ac, 0.24, 0.12, { from: 700, to: 320, gain: 0.12 }); },
+  // Two strokes of a pencil.
+  pencil: (ac) => { noise(ac, 0, 0.08, { from: 3800, to: 3000, q: 1.6, gain: 0.07 }); noise(ac, 0.09, 0.1, { from: 3200, to: 4000, q: 1.6, gain: 0.07 }); },
   // Two rising notes, like a "ding-ding".
   correct: (ac) => { tone(ac, 784, 0, 0.16, { type: "triangle" }); tone(ac, 1175, 0.09, 0.28, { type: "triangle" }); },
   // One soft low note: says "not this one" without scolding.

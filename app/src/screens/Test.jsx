@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Navigator from "../components/Navigator.jsx";
 import QuestionView, { textPaneKind } from "../components/QuestionView.jsx";
 import Icon from "../components/Icon.jsx";
@@ -16,6 +16,10 @@ import { addTime } from "../lib/studentRun.js";
 import { useProctor } from "../lib/proctor.js";
 import { buzz, confetti, play } from "../lib/motion.js";
 import { questionShareLink } from "../lib/quickStart.js";
+import lazyScreen from "../lib/lazyScreen.js";
+import { loadExamView, saveExamView } from "../lib/bookPages.js";
+
+const BookView = lazyScreen(() => import("../components/book/BookView.jsx"));
 
 // +10 XP per correct practice answer, double in the weakest area.
 const PRAISE = ["¡Correcto!", "¡Muy bien!", "¡Excelente!", "¡Así se hace!", "¡Bien pensado!"];
@@ -43,6 +47,9 @@ function shareText(q, link) {
     : `¿Cuál marcarías tú? Esta pregunta salió en el ICFES: ${link}`;
 }
 
+// "4 h 30 min" for the cover of the booklet.
+const formatDuration = (sec) => { const m = Math.round(sec / 60); return [m >= 60 && `${Math.floor(m / 60)} h`, m % 60 && `${m % 60} min`].filter(Boolean).join(" "); };
+
 export default function Test({ title, examLabel, questions, attempt, answerKey, onReveal = null, onChange, onSubmit, onExit, figures, enrich, enrichMeta, onProctorEvent, shareSlug = null }) {
   const [now, setNow] = useState(() => Date.now());
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -56,6 +63,11 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   const instant = practice && attempt.instant !== false;
   const remaining = timed ? attempt.durationSec - (now - attempt.startedAt) / 1000 : null;
   const timeUp = remaining !== null && remaining <= 0;
+  // The same exam as a paper booklet (components/book): only when the answers are given at the end.
+  const canBook = !instant && questions.length > 1;
+  const [asBook, setAsBook] = useState(() => loadExamView() === "book");
+  const book = canBook && asBook;
+  const toggleBook = () => { setAsBook(!asBook); saveExamView(asBook ? "cards" : "book"); window.scrollTo({ top: 0 }); };
 
   useEffect(() => {
     if (!timed) return undefined;
@@ -186,6 +198,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
     const onKey = (e) => {
       if (e.target.closest?.("input, textarea, select") || e.metaKey || e.ctrlKey || e.altKey) return;
       if (confirmOpen) { if (e.key === "Escape") setConfirmOpen(false); return; }
+      if (book) return; // the booklet turns its own pages
       if (e.key === "ArrowRight") go(current + 1);
       if (e.key === "ArrowLeft") go(current - 1);
       if (e.key === "m" || e.key === "M") toggleFlag();
@@ -206,6 +219,14 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
     });
   };
   const setAnswer = (letter) => setAnswerFor(q, letter);
+  // In the booklet several questions are in view: the time since the last answer belongs to the one answered now.
+  const answerInBook = (qq, letter) => {
+    if (seg.current.key) seg.current.key = qq.key;
+    flush(qq.key);
+    const index = questions.indexOf(qq);
+    if (index !== current) onChange((a) => ({ ...a, current: index }));
+    setAnswerFor(qq, letter);
+  };
   // A tap on an option of another question in the block moves the current question there first.
   const answerIn = (qq) => (letter) => {
     const index = questions.indexOf(qq);
@@ -466,7 +487,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
     });
 
   return (
-    <div className={verdict ? "test has-verdict" : "test"} style={{ "--c": areaColor(area) }}>
+    <div className={book ? "test is-book" : verdict ? "test has-verdict" : "test"} style={{ "--c": areaColor(area) }}>
       <span className="test-wash" aria-hidden="true" />
       {attempt.proctor && <p className="proctor-note" role="note"><Icon name="shield" size={16} /> Este examen está monitoreado: tu docente ve cuándo sales de la pestaña.</p>}
       <header className="test-top" ref={topRef} data-tour="t-top">
@@ -481,7 +502,10 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
           <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={answered} aria-label="Progreso">
             <span style={{ width: `${progress}%` }} />
           </div>
-          <button
+          {canBook && (
+            <button type="button" className={book ? "icon-btn flag on" : "icon-btn flag"} onClick={toggleBook} aria-pressed={book} aria-label="Ver como cuadernillo" title="Ver como cuadernillo"><Icon name="book" /></button>
+          )}
+          {!book && <button
             type="button"
             data-tour="t-flag"
             className={flagged ? "icon-btn flag on flag-top" : "icon-btn flag flag-top"}
@@ -490,12 +514,12 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
             aria-label="Marcar para revisar"
           >
             <Icon name="flag" />
-          </button>
-          <TourButton label="Tutorial del simulacro" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour", { detail: "simulacro" }))} />
+          </button>}
+          {!book && <TourButton label="Tutorial del simulacro" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour", { detail: "simulacro" }))} />}
           <span className="clock-pill desk-only" aria-hidden="true">
             {timed ? formatClock(remaining) : "Práctica"}
           </span>
-          <button type="button" className="secondary desk-only desk-submit" onClick={submit}>{practice ? "Terminar" : "Entregar"}</button>
+          <button type="button" className={book ? "secondary desk-submit" : "secondary desk-only desk-submit"} onClick={submit}>{practice ? "Terminar" : "Entregar"}</button>
         </div>
         <div className="test-meta">
           <span className="meta-area">
@@ -513,7 +537,13 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
         <span className="sr-only">{title}{examLabel ? ` · ${examLabel}` : ""}</span>
       </header>
 
-      <div className="test-body" ref={mainRef} onClick={onBodyClick}>
+      {book ? (
+        <Suspense fallback={<div className="bv-loading" role="status">Armando tu cuadernillo…</div>}>
+          <BookView questions={questions} figures={figures} attempt={attempt} title={title} paused={confirmOpen} time={timed ? formatDuration(attempt.durationSec) : null}
+            done={practice ? "Ver resultados" : "Entregar"} onAnswer={answerInBook} onFlag={(qq) => toggleFlagOf(qq)()} onSubmit={submit}
+            onCurrent={(i) => { if (i !== current) onChange((a) => ({ ...a, current: i })); }} />
+        </Suspense>
+      ) : <div className="test-body" ref={mainRef} onClick={onBodyClick}>
         <main className={dockText && view === "text" ? "test-main view-text" : "test-main"}>
           {dockText && <TextToggle view={view} onView={switchView} number={q.number} bodyRef={setTextEl} />}
           {dockText && view === "question" && blockNav}
@@ -535,7 +565,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
           <span className="label map-title">Mapa de preguntas</span>
           {mapCells}
         </aside>
-      </div>
+      </div>}
 
       {confirmOpen && (
         <div className="confirm-backdrop" onClick={() => setConfirmOpen(false)}>

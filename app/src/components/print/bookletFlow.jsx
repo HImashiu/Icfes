@@ -38,10 +38,10 @@ export function areasOf(questions) {
 }
 
 // Turns the printed questions into measured pieces ("atoms") and the flow the paginator lays out.
-// Questions are numbered 1..n in the order given (the order of the answer sheet).
+// Questions are numbered 1..n in the order given (the order of the answer sheet), or as `numberOf(question, i)` says.
 // A shared text prints once, before its first question, and continues in the next column when it is long;
 // it is kept in one column with its first question whenever both fit. A question (stem and options) is never split.
-export function buildFlow(questions, figures) {
+export function buildFlow(questions, figures, numberOf = (q, i) => i + 1) {
   const atoms = [];
   const flow = [];
   const add = (atom) => atoms.push(atom) - 1;
@@ -50,8 +50,9 @@ export function buildFlow(questions, figures) {
   questions.forEach((q, i) => {
     const id = q.group?.id;
     if (!id) return;
-    const r = range.get(id) ?? [i + 1, i + 1];
-    r[1] = i + 1;
+    const n = numberOf(q, i);
+    const r = range.get(id) ?? [n, n];
+    r[1] = n;
     range.set(id, r);
   });
   const areas = [];
@@ -109,7 +110,7 @@ export function buildFlow(questions, figures) {
     }
     (question.traced ?? []).filter((t) => !inText.has(t.figure_id) && !inText.has(t.spec_id)).forEach((t) => own.push(add({ kind: "crop", url: t.url })));
     (figures?.get(question.key) ?? []).filter((f) => f.target === "stem" && !inText.has(f.id)).forEach((f) => own.push(add({ kind: "figure", figure: f })));
-    const q = add({ kind: "question", question, number, resolve, figures });
+    const q = add({ kind: "question", question, number: numberOf(question, i), index: i, resolve, figures });
     // A figure or table right before the stem stays with it; the rest of a long own text may run ahead.
     const ownChains = withCaptions(own, atoms);
     const chains = [...ownChains.slice(0, -1), [...(ownChains.at(-1) ?? []), q]];

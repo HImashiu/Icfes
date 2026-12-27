@@ -73,9 +73,10 @@ const EPS = 0.5;
 //  colH:    usable column height on an ordinary page; bannerH is what a section banner takes from it.
 //  areaBreak: "page" starts every area on a new page with a full-width banner; "flow" lets an area start in the
 //           column where the last one ended, under its own heading atom (item.head), kept with its first block.
+//  stick:   atom -> true when it must not end a column (the line that announces a text): what follows stays with it.
 //  firstH:  room the first page gives to a header (name, course, date) when the booklet has no cover page.
 // Returns [{ section, banner, columns: [[atom...], ...], over: bool }]. `over` marks a page with a piece taller than a column.
-export function paginate(flow, height, { colH, cols = 2, bannerH = 0, moveBelow = 0.35, areaBreak = "page", firstH = 0 }) {
+export function paginate(flow, height, { colH, cols = 2, bannerH = 0, moveBelow = 0.35, areaBreak = "page", firstH = 0, stick = null }) {
   const pages = [];
   let page = null;
   let col = 0;
@@ -124,7 +125,7 @@ export function paginate(flow, height, { colH, cols = 2, bannerH = 0, moveBelow 
       if (h > room() + EPS) {
         // Taller than a whole column: the chain has to break, so its pieces go one by one.
         for (const a of chain) {
-          if (!fits(height(a)) && used > 0) nextCol();
+          if (!fits(height(a)) && used > 0 && !stick?.(page.columns[col].at(-1))) nextCol();
           put([a]);
         }
         continue;
@@ -166,16 +167,21 @@ export function splitBlocks(html) {
   const doc = new DOMParser().parseFromString(`<body>${source}</body>`, "text/html");
   const out = [];
   let loose = "";
+  // Loose text is cut at its blank lines, except inside a formula that spans them.
+  const cut = (text) => {
+    const parts = text.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+    return parts.every((s) => (s.match(/\$/g)?.length ?? 0) % 2 === 0) ? parts : [text.trim()];
+  };
   for (const node of doc.body.childNodes) {
     if (node.nodeType === 1 && !/^(B|I|EM|STRONG|SPAN|SUB|SUP|A|U|BR)$/.test(node.tagName)) {
-      if (loose.trim()) out.push(loose.trim());
+      if (loose.trim()) out.push(...cut(loose));
       loose = "";
       out.push(node.outerHTML);
     } else {
       loose += node.nodeType === 1 ? node.outerHTML : node.textContent;
     }
   }
-  if (loose.trim()) out.push(loose.trim());
+  if (loose.trim()) out.push(...cut(loose));
   return out;
 }
 
