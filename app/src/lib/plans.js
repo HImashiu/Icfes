@@ -16,6 +16,7 @@
 // PRICES.published stays false until the prices are decided and the use of the ICFES material in a paid product is
 // cleared with the ICFES or a lawyer. While it is false every page says «precio por definir» and nobody is charged.
 import { EXAM_DATES, TARGETS } from "./goal.js";
+import { PROMISE } from "./guarantee.js";
 import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "./practiceQuota.js";
 
 export const PRICES = {
@@ -95,8 +96,10 @@ export const PLANS = [
     paid: true,
     student: true,
     state: soon,
-    items: ["12 semanas de Plus con un solo pago", "Eliges tu meta: 300, 350 o 400", "Cada semana, cuántas preguntas hacer y en qué áreas", "Un tablero de 12 semanas que llenas practicando"],
-    note: "La ruta te organiza; ningún plan puede asegurar un puntaje.",
+    items: ["12 semanas de Plus con un solo pago", "Eliges tu meta: 300, 350 o 400", "Cada semana, cuántas preguntas hacer y en qué áreas", "Un tablero de 12 semanas que llenas practicando", "Con garantía: dinero de vuelta o más tiempo"],
+    // The offer and where its conditions are, always together (lib/guarantee.js).
+    note: PROMISE,
+    terms: "privacidad#garantia",
   },
   {
     id: "parche",

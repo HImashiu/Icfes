@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminDashboard, adminPeople, adminPerson, adminTeachers, amAdmin, missingFunction } from "../lib/usage.js";
 import { DateField, Select } from "../components/Controls.jsx";
 import AdminUsage from "./AdminUsage.jsx";
+import Guarantees from "./Guarantees.jsx";
 import Radar from "./Radar.jsx";
 import "./founder.css";
 import Loading from "../components/Loading.jsx";
@@ -11,7 +12,7 @@ import Loading from "../components/Loading.jsx";
 // the protection; the functions are. Until 0040 runs, the older «Uso» page (0037) is shown instead.
 //
 // Routes: #admin (Resumen) · #admin/adquisicion · #admin/retencion · #admin/personas · #admin/colegios ·
-//         #admin/posts (Radar.jsx) · #admin/persona/<id>. The old #admin/uso opens Resumen.
+//         #admin/garantias (the guarantee of Ruta 300+, migration 0061) · #admin/posts (Radar.jsx) · #admin/persona/<id>. The old #admin/uso opens Resumen.
 
 const TABS = [
   ["resumen", "Resumen"],
@@ -19,6 +20,7 @@ const TABS = [
   ["retencion", "Retención"],
   ["personas", "Personas"],
   ["colegios", "Colegios"],
+  ["garantias", "Garantías"],
   ["posts", "Posts"],
 ];
 const PERIODS = [["1", "Hoy"], ["7", "7 días"], ["30", "30 días"], ["90", "90 días"], ["custom", "Fechas"]];
@@ -164,7 +166,7 @@ export default function Founder({ onExit }) {
         ))}
       </nav>
 
-      {route.tab !== "persona" && route.tab !== "posts" && (
+      {!["persona", "posts", "garantias"].includes(route.tab) && (
         <section className="fd-filters" aria-label="Filtros">
           <div className="segmented fd-period" role="radiogroup" aria-label="Periodo">
             {PERIODS.map(([p, label]) => (
@@ -186,9 +188,10 @@ export default function Founder({ onExit }) {
       )}
 
       {error && <p className="notice error" role="alert">{error === "not_admin" ? "Tu cuenta no está en app_admins." : error}</p>}
-      {!data && !error && route.tab !== "posts" && <Loading label="Cargando…" />}
+      {!data && !error && !["posts", "garantias"].includes(route.tab) && <Loading label="Cargando…" />}
 
       {route.tab === "posts" && <Radar />}
+      {route.tab === "garantias" && <Guarantees />}
       {data && route.tab === "resumen" && <Overview data={data} people={filteredPeople} openPeople={openPeople} setChannel={setChannel} />}
       {data && route.tab === "adquisicion" && <Acquisition data={data} setChannel={setChannel} />}
       {data && route.tab === "retencion" && <Retention data={data} openPeople={openPeople} />}

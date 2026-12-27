@@ -159,6 +159,13 @@ function scoreOf(keys, answers, grade, key) {
   return { keyed: key.size > 0, correct: sum("correct"), answered: sum("answered"), total: sum("total"), perArea };
 }
 
+// A whole session graded from the answers in the database, blanks counted (the guarantee of Ruta 300+, worker/pay.js).
+async function gradeSession(env, request, slug, answers) {
+  if (!/^[\w.-]{1,80}$/.test(slug)) return null;
+  const grade = await assetJson(env, request, `/app/exams/${slug}.grade.json`);
+  return grade?.s ? scoreOf(Object.keys(grade.s), answers ?? {}, grade, new Map(Object.entries(grade.k ?? {}))) : null;
+}
+
 const stateOf = (a, now) => {
   if (a.status === "draft") return "draft";
   if (a.status === "closed") return "closed";
@@ -368,7 +375,7 @@ async function handle(request, env) {
       }
     }
     if (path === "/app/api/radar") return radar(request, env);
-    const paid = await payRoute(request, env, url, { userOf, underLimit });
+    const paid = await payRoute(request, env, url, { userOf, underLimit, grade: (slug, answers) => gradeSession(env, request, slug, answers) });
     if (paid) return paid;
     const isApi = path === "/app/api/reveal";
     const isExamFile = path.startsWith("/app/exams/") && path !== "/app/exams/index.json";

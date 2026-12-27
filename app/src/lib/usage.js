@@ -144,6 +144,16 @@ export async function adminDashboard({ from, to, role = null, channel = null, sc
   if (error) throw new Error(error.message);
   return data;
 }
+// The guarantee of Ruta 300+ (migration 0061)
+export async function adminGuarantees() {
+  const { data, error } = await supabase.rpc("admin_guarantees");
+  if (error) throw new Error(error.message);
+  return data ?? [];
+}
+export async function adminGuaranteeDecide(id, what, note = null) {
+  const { error } = await supabase.rpc("admin_guarantee_decide", { p_id: id, p_do: what, p_note: note });
+  if (error) throw new Error(error.message);
+}
 export async function adminPeople() {
   const { data, error } = await supabase.rpc("admin_people");
   if (error) throw new Error(error.message);

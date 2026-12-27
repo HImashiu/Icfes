@@ -22,7 +22,7 @@ export function plansHtml(plans = openPlans()) {
             <p class="plan-who">${esc(p.who)}</p>
             <p class="plan-price"><b>${esc(price.main)}</b>${price.sub ? `<span>${esc(price.sub)}</span>` : ""}</p>
             <ul>${p.items.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-            ${p.note ? `<p class="plan-note">${esc(p.note)}</p>` : ""}
+            ${p.note ? `<p class="plan-note">${esc(p.note)}${p.terms ? ` <a href="${esc(p.terms)}">Condiciones</a>` : ""}</p>` : ""}
             ${cta(p)}
           </article>`;
   }).join("")}

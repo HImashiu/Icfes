@@ -11,6 +11,8 @@
 //                                rest) for one payment: a month (plus), until the exam (examen) or twelve weeks (ruta)
 //   POST /app/api/pay/join       { code } → a place in someone's parche
 //   POST /app/api/pay/leave      { who } → leaves the parche; with `who`, its payer takes that person out
+//   POST /app/api/pay/guarantee  {} → how the guarantee of a Ruta 300+ is going (src/lib/guarantee.js, migration 0061)
+//   POST /app/api/pay/claim      { score, choice, email } → asks for it
 //   POST /app/api/pay/cancel     stops the monthly charge; the paid month stays. Works even with payments turned off
 //   POST /app/api/pay/events     Wompi's webhook (its address goes in comercios.wompi.co)
 //   GET  /app/api/pay/back       where Wompi sends people back to; only opens Planes. Says nothing about the payment
@@ -21,6 +23,8 @@
 //
 // Who can pay: with test keys, or while PRICES.published is false (src/lib/plans.js), only accounts in app_admins.
 // What Wompi's webhook, the redirect or the browser say is never trusted: every payment is read again from Wompi.
+import { GUARANTEE } from "../src/lib/guarantee.js";
+import { checkGuarantee } from "../src/lib/guaranteeCheck.js";
 import { PRICES, RUTA_TARGETS, quoteOf } from "../src/lib/plans.js";
 
 const EMAIL = /^[^\s@]{1,80}@[^\s@]{1,80}\.[^\s@]{2,24}$/;
@@ -176,10 +180,10 @@ async function bodyOf(request) {
   try { const b = JSON.parse(text); return b && typeof b === "object" ? b : null; } catch { return null; }
 }
 
-const ERRORS = { no_code: 404, already_in: 409, other_parche: 409, full: 409, already_subscribed: 409, trial_used: 409, too_many: 429, bad_payment: 400, no_user: 401 };
+const ERRORS = { no_code: 404, already_in: 409, other_parche: 409, full: 409, already_claimed: 409, no_ruta: 404, not_met: 409, already_subscribed: 409, trial_used: 409, too_many: 429, bad_payment: 400, no_user: 401 };
 
-// deps: { userOf, underLimit } from worker/index.js; prices, wait: for tests.
-export async function payRoute(request, env, url, { userOf, underLimit, prices = PRICES, wait = 1500 }) {
+// deps: { userOf, underLimit, grade } from worker/index.js (grade: (slug, answers) => score of a whole session); prices, wait: for tests.
+export async function payRoute(request, env, url, { userOf, underLimit, grade, prices = PRICES, wait = 1500 }) {
   const what = url.pathname.match(/^\/app\/api\/pay\/([a-z]+)$/)?.[1];
   if (!what) return null;
   if (what === "back") return new Response(null, { status: 302, headers: { Location: `${url.origin}/app/#planes`, "Cache-Control": "no-store" } });
@@ -212,7 +216,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
       let s = await state();
       if (s.pending?.length) { await Promise.all(s.pending.map((p) => recheck(env, cfg, p).catch(() => false))); s = await state(); }
       const live = s.sub && s.sub.status !== "canceled";
-      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, plan: s.plan ?? null, seat: s.seat ?? null, waiting: (s.pending ?? []).some((p) => p.wompi_id), amount: quoteOf("plus", {}, prices).cents, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
+      const out = { on: open, test: cfg.mode === "test", until: s.until, sub: s.sub, last: s.last, plan: s.plan ?? null, seat: s.seat ?? null, ruta: s.ruta === true, waiting: (s.pending ?? []).some((p) => p.wompi_id), amount: quoteOf("plus", {}, prices).cents, trial: s.trial && !live ? prices.trialDays ?? 0 : 0 };
       if (open && !live) out.accept = await contracts(cfg);
       if (open) out.key = cfg.pub;
       return json(200, out);
@@ -222,6 +226,27 @@ export async function payRoute(request, env, url, { userOf, underLimit, prices =
       const r = await rpc(env, "pay_cancel", { p_user: user.id });
       for (const s of r?.sources ?? []) if (s.env === cfg.mode) await voidSource(cfg, s.source_id);
       return json(200, { until: r?.until ?? null });
+    }
+
+    // What was sold is honoured even with payments turned off.
+    if (what === "guarantee" || what === "claim") {
+      const did = await rpc(env, "pay_ruta", { p_user: user.id, p_env: cfg.mode });
+      if (!did) return json(404, { error: "no_ruta" });
+      const runs = (await Promise.all((did.runs ?? []).map(async (r) => {
+        const s = await grade(r.slug, r.answers).catch(() => null);
+        return s?.keyed ? { slug: r.slug, at: new Date(r.at).getTime(), minutes: r.minutes, total: s.total, answered: s.answered, perArea: s.perArea } : null;
+      }))).filter(Boolean);
+      const g = checkGuarantee({ ruta: did.ruta, weeks: did.weeks ?? [], runs, claim: did.claim });
+      if (what === "guarantee") return json(200, { ...g, from: did.ruta.from });
+      const b = await bodyOf(request);
+      const email = String(b?.email ?? "").trim();
+      if (!EMAIL.test(email)) return json(400, { error: "bad_email" });
+      if (!Number.isInteger(b.score) || b.score < 0 || b.score >= GUARANTEE.score || !["refund", "time"].includes(b.choice)) return json(400, { error: "bad_request" });
+      if (g.claim) return json(409, { error: "already_claimed" });
+      if (!g.canClaim) return json(409, { error: "not_met" });
+      await rpc(env, "pay_claim", { p_user: user.id, p_env: cfg.mode, p_payment: did.ruta.payment, p_score: b.score, p_choice: b.choice, p_email: email,
+        p_evidence: { exam: g.exam, weeks: did.weeks, scores: g.scores, runs: runs.map(({ slug, at, minutes, answered }) => ({ slug, at, minutes, answered })) } });
+      return json(200, { ok: true });
     }
 
     if (what === "leave") {

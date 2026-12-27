@@ -160,7 +160,8 @@ for (const p of seoPages) {
 // IndexNow: the pages that changed in this build (INDEXNOW_ALL=1: every page), submitted by the worker after deploy.
 const indexList = process.env.INDEXNOW_ALL === "1" ? urls.map(([p]) => p) : changed;
 writeFileSync(join(out, "indexnow.json"), JSON.stringify({ built: new Date().toISOString(), urls: indexList.map((p) => siteUrl + p) }) + "\n");
-const { INDEXNOW_KEY } = await import(pathToFileURL(join(appRoot, "worker", "index.js")).href);
+// Read, not imported: the worker also loads files that only its own bundler understands (JSON tables).
+const INDEXNOW_KEY = readFileSync(join(appRoot, "worker", "index.js"), "utf8").match(/INDEXNOW_KEY = "([a-z0-9]{16,})"/)[1];
 writeFileSync(join(out, `${INDEXNOW_KEY}.txt`), INDEXNOW_KEY);
 console.log(`[build-site] ${changed.length} pages changed since the last build (IndexNow list: ${indexList.length})`);
 writeFileSync(lastmodFile, JSON.stringify(Object.fromEntries(Object.entries(lastmod).sort()), null, 1) + "\n");

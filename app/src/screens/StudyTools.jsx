@@ -186,6 +186,7 @@ function RutaBoard({ plan, history }) {
         {r.weeks.map((x) => <li key={x.n} className={x.state} aria-current={x.n === r.week ? "step" : undefined}><i style={{ height: `${Math.min(x.done / r.each, 1) * 100}%` }} /><b aria-hidden="true">{x.state === "full" ? "✓" : x.n}</b><span className="sr-only">Semana {x.n}: {x.done} de {r.each} preguntas</span></li>)}
       </ol>
       <p className="rt-now">{r.left ? <><b>{r.left} preguntas</b> para completar esta semana. Llevas {w.done} de {r.each}.</> : <><b>Semana completa.</b> Hiciste {w.done} preguntas.</>}</p>
+      <a className="rt-link" href="#planes">Mira cómo va tu garantía</a>
     </section>
   );
 }

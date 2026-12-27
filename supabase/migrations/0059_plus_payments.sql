@@ -141,6 +141,8 @@ begin
     'plan', (select json_build_object('id', plan, 'from', covers_from, 'until', covers_until, 'meta', meta) from plus_payments
               where user_id = p_user and env = p_env and status = 'approved' and covers_until > now() and plan in ('examen', 'ruta')
               order by covers_from <= now() desc, covers_from limit 1),
+    -- A route bought not long ago: its guarantee can still be looked at or asked for (migration 0061)
+    'ruta', exists (select 1 from plus_payments where user_id = p_user and env = p_env and status = 'approved' and plan = 'ruta' and covers_from > now() - interval '330 days'),
     'seat', (select json_build_object('owner', pay_first_name(s.user_id), 'live', s.status <> 'canceled') from plus_seats t join plus_subscriptions s on s.id = t.subscription_id
               where t.user_id = p_user and t.left_at is null and s.env = p_env and (s.status <> 'canceled' or exists (select 1 from plus_members where user_id = p_user and until > now()))),
     'sub', (select json_build_object('plan', plan, 'code', case when status in ('active', 'past_due') then code end,

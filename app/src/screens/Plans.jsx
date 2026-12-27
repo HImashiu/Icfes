@@ -24,7 +24,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
     try { setMe(await pay.me()); } catch { /* payments are not there: the reservation stays */ }
   }, [signedIn, pay]);
   useEffect(() => { reload(); }, [reload]);
-  const paying = Boolean(me && (me.on || me.until || (me.sub && me.sub.status !== "canceled")));
+  const paying = Boolean(me && (me.on || me.until || me.ruta || (me.sub && me.sub.status !== "canceled")));
   const member = Boolean(me?.until);
   const live = Boolean(me?.sub && me.sub.status !== "canceled");
   const now = live ? me.sub.plan ?? "plus" : me?.seat ? "parche" : me?.plan?.id ?? "plus";
@@ -77,7 +77,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
               <p className="pl-price"><b>{price.main}</b>{price.sub && <span>{price.sub}</span>}</p>
               <ul>{p.items.map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3.4} /> <span>{t}</span></li>)}</ul>
               {p.id === "libre" && <p className="pl-foot">{member ? "Vuelves a este plan si dejas Plus." : "Es el plan que tienes hoy."}{onInvite && <> <button type="button" className="link" onClick={onInvite}>Invita amigos y suma preguntas</button></>}</p>}
-              {p.student && <p className="pl-foot">{p.note && <span className="pl-note">{p.note}</span>}<a className="primary btn-like" href={paying ? "#pagar-plus" : "#reservar-plus"} onClick={toPlus(p.id)}>{live || (member && mine) ? "Ver mi plan" : me?.on ? (p.id === "plus" && me.trial ? `Probar ${me.trial} días gratis` : CTA[p.id]) : prices.published && !signedIn ? "Entrar para suscribirme" : state === "done" ? "Ya reservaste" : "Reservar mi descuento"}</a></p>}
+              {p.student && <p className="pl-foot">{p.note && <span className="pl-note">{p.note}{p.terms && <> <a href={`../${p.terms}`} target="_blank" rel="noopener">Condiciones</a></>}</span>}<a className="primary btn-like" href={paying ? "#pagar-plus" : "#reservar-plus"} onClick={toPlus(p.id)}>{live || (member && mine) ? "Ver mi plan" : me?.on ? (p.id === "plus" && me.trial ? `Probar ${me.trial} días gratis` : CTA[p.id]) : prices.published && !signedIn ? "Entrar para suscribirme" : state === "done" ? "Ya reservaste" : "Reservar mi descuento"}</a></p>}
               {p.id === "colegio" && <p className="pl-foot"><a className="secondary btn-like" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>Armar la propuesta</a></p>}
             </article>
           );

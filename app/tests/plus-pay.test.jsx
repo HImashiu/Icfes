@@ -120,7 +120,7 @@ describe("paying for Plus", () => {
     await screen.findByText("Hoy pagas");
     fireEvent.click(screen.getByRole("radio", { name: "Ruta 300+" }));
     fireEvent.click(screen.getByRole("radio", { name: /^350/ }));
-    expect(screen.getAllByText(/ningún plan puede asegurar un puntaje/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ningún plan puede asegurarlo/).length).toBeGreaterThan(0);
     accept();
     fireEvent.click(screen.getByRole("button", { name: /^Pagar · \$49/ }));
     await waitFor(() => expect(pay.month).toHaveBeenCalledWith(expect.objectContaining({ plan: "ruta", target: 350, amount: 4990000 })));

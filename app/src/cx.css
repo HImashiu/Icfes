@@ -708,3 +708,18 @@ button.sh-tk:hover { background: rgba(255, 255, 255, 0.7); }
 @media (max-width: 420px) { .pp-code { padding: 14px; } .pp-code b { letter-spacing: 0.02em; } #root .pp-code .primary { padding-inline: 14px; } }
 @media (max-width: 560px) { #root .pp-kinds.n3 { grid-template-columns: minmax(0, 1fr); } .pp-seats { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .pp { padding: 20px 18px; } .pp-kinds { grid-template-columns: minmax(0, 1fr); } .pp form > input { max-width: none; } }
+
+/* The guarantee of Ruta 300+: the offer and its conditions stay together, at the same size. */
+.gt { display: grid; gap: 12px; padding: 18px; border: 2.5px solid var(--edge); border-radius: 18px; }
+.gt.on { margin-bottom: 20px; }
+#root .gt h2 { margin: 0; } .gt p { margin: 0; }
+.gt-promise { display: flex; gap: 8px; align-items: flex-start; } .gt-promise svg { flex: none; margin-top: 2px; color: var(--accent-ink); }
+.gt-counts { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gt-count { display: grid; gap: 2px; padding: 12px 14px; border: 2.5px solid var(--edge); border-radius: 14px; }
+.gt-count b { font: 800 30px/1 var(--cx-display); } .gt-count small { font-size: 0.6em; }
+.gt-count.ok { background: var(--accent); color: var(--cx-ink); border-color: var(--cx-ink); }
+.gt-terms summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.gt-terms ol { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 8px; }
+#root .gt-form { display: grid; gap: 12px; } .gt-form > label { font-weight: 700; } #root .gt-form > input { min-height: 48px; margin-top: -6px; width: 100%; max-width: 420px; }
+#root .rt .rt-link { color: var(--cx-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; justify-self: start; min-height: 24px; }
+.pl-note a { color: inherit; font-weight: 700; }

@@ -3,6 +3,7 @@ import Icon from "../components/Icon.jsx";
 import { track } from "../lib/growth/events.js";
 import { EXAM_DATES, loadGoal } from "../lib/goal.js";
 import { forgetParcheCode, longDate, parcheLink, payApi, payError, plusDays, plusMonth, readParcheCode } from "../lib/pay.js";
+import Guarantee, { GuaranteeOffer } from "../components/Guarantee.jsx";
 import { PLANS, PRICES, RUTA_TARGETS, calendars, cop, examDay, quoteOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { WEEKLY } from "../lib/ruta.js";
@@ -28,6 +29,7 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
   return (
     <div className="card pp" id="pagar-plus">
       {me.test && <p className="pp-test">Modo de pruebas de Wompi: aquí no se mueve dinero de verdad. Solo lo ve el equipo de Cóndor.</p>}
+      {me.ruta && !starting && <Guarantee api={api} email={initial} />}
       {starting ? (
         <div role="status"><h2>Confirmando tu pago</h2><p>El banco puede tardar unos minutos. Puedes seguir practicando: apenas se apruebe, Plus se activa solo.</p>
           <button type="button" className="secondary" onClick={onReload}>Revisar ahora</button>{sub?.status === "pending" && <Stop sub={sub} api={api} onReload={onReload} until={me.until} />}</div>
@@ -242,7 +244,8 @@ function Checkout({ me, initial, api, onReload, plan, onPlan, prices }) {
         {id === "parche" && <div><dt>A cada uno le toca</dt><dd>{cop(quote.cents / 100 / prices.parche.people)}</dd></div>}
       </dl>
       {trial > 0 && <p className="pp-hint">En los días gratis tienes 3 exámenes abiertos; con el primer pago, los 5 del mes. Si cancelas antes del {longDate(first)}, no pagas nada. No enviamos aviso antes del cobro: guarda la fecha.</p>}
-      {(id === "examen" || id === "ruta") && <p className="pp-hint">Un solo pago, con PSE, Nequi, Bancolombia o tarjeta. No se renueva.{id === "ruta" ? " La ruta te organiza; ningún plan puede asegurar un puntaje." : ""}</p>}
+      {(id === "examen" || id === "ruta") && <p className="pp-hint">Un solo pago, con PSE, Nequi, Bancolombia o tarjeta. No se renueva.</p>}
+      {id === "ruta" && <GuaranteeOffer from={start} />}
       {id === "parche" && <p className="pp-hint">Paga una persona, con tarjeta o Nequi. Al aprobarse el pago sale aquí el código para los otros tres.</p>}
       <label htmlFor="pp-email">Correo de quien paga</label>
       <input id="pp-email" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="correo@ejemplo.com" aria-invalid={error === "Escribe un correo válido." || undefined} />

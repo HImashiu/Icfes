@@ -6,8 +6,21 @@ Cobro mensual automático (tarjeta o Nequi), con días gratis la primera vez, o 
 |---|---|---|---|
 | Cóndor Plus | $19.900 al mes | Plus un mes | cada mes (7 días gratis) o un solo mes |
 | Hasta el examen | $14.900 por cada 30 días que falten, entre $24.900 y $89.900 | Plus hasta el día del examen (calendario A o B) | un pago |
-| Ruta 300+ | $49.900 | Plus 12 semanas y el tablero de la ruta en Progreso, Plan | un pago |
+| Ruta 300+ | $49.900 | Plus 12 semanas, el tablero de la ruta en Progreso, Plan, y garantía | un pago |
 | Plan Parche | $59.900 al mes | Plus para 4; los otros tres entran con un código | cada mes |
+
+**Garantía de la Ruta 300+** (`app/src/lib/guarantee.js`, migración 0061). Quien cumple y saca menos de 300 en el ICFES elige
+su dinero de vuelta o 6 meses más de Plus:
+
+1. Completas al menos 10 de las 12 semanas de la ruta, con 120 preguntas o más en cada una.
+2. Durante la ruta sacas 300 o más en 2 simulacros completos: las dos sesiones, con tiempo y con al menos la mitad de las preguntas nuevas para ti.
+3. Presentas el Saber 11 entre 14 días antes y 90 días después de que termine tu ruta.
+4. El ICFES te da menos de 300 y nos avisas aquí dentro de los 150 días siguientes al examen. Para confirmarlo te pedimos el reporte del ICFES a tu nombre.
+
+El servidor cuenta las semanas y vuelve a calificar los simulacros con las claves; nadie puede escribir su propio puntaje.
+Las solicitudes llegan a `#admin/garantias`: pide el reporte del ICFES por correo, revisa nombre, fecha y puntaje, y aprueba o
+niega. Los 6 meses se dan solos al aprobar. El dinero lo envías tú (Wompi solo anula pagos con tarjeta del mismo día; lo
+demás es una transferencia) y luego marcas «Ya envié el dinero».
 
 Plus son 100 preguntas al día y 5 exámenes al mes (3 en los días gratis). En un año solo circulan 15 de los 23 exámenes:
 `app_limits` (`plus_questions`, `plus_month_exams`, `trial_exams`, `year_exams`), migración 0060.

@@ -15,6 +15,8 @@ export const PAY_ERRORS = {
   already_in: "Ya estás en ese parche.",
   other_parche: "Ya estás en otro parche. Sal de ese primero.",
   full: "Ese parche ya tiene sus cuatro personas este mes.",
+  already_claimed: "Ya pediste la garantía con esta cuenta.",
+  not_met: "Con lo que hiciste en la app no se cumplen todas las condiciones de la garantía.",
   too_many: "Hiciste muchos intentos hoy. Inténtalo mañana.",
   method_refused: "Wompi no aceptó esa tarjeta o cuenta. Revisa los datos o usa otra.",
   wompi_down: "Wompi no responde ahora. No se cobró nada. Inténtalo en unos minutos.",
@@ -53,6 +55,8 @@ export const payApi = {
   cancel: () => api("cancel", {}),
   join: (code) => api("join", { code }),
   leave: (who = null) => api("leave", { who }),
+  guarantee: () => api("guarantee", {}),
+  claim: (b) => api("claim", b),
   async askMethod(key, onDone) {
     const Widget = await widget();
     new Widget({ widgetOperation: "tokenize", publicKey: key }).open((r) => {
