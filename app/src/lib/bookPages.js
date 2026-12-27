@@ -15,6 +15,8 @@ export function numbering(questions) {
 
 // The size of a page for the room there is: two facing pages when it is wide enough, one otherwise.
 export function pageSize(roomW, roomH) {
+  // A phone on its side: one wide page of few lines, like a notepad. In a page's usual shape it would be a stamp.
+  if (roomH < 320 && roomW > roomH * 1.7) return { spread: false, w: Math.floor(Math.min(roomW, 720)), h: Math.max(180, Math.floor(roomH)), low: true, padX: 22, head: 28, foot: 34, font: 16 };
   const spread = roomW >= 860 && roomW / roomH > 1.12;
   const h = Math.max(320, Math.floor(roomH));
   const fits = Math.floor(spread ? Math.min(roomW / 2, h * 0.86) : roomW < 600 ? roomW : Math.min(roomW, h * 0.84));

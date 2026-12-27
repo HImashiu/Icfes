@@ -119,5 +119,6 @@ describe("its pages", () => {
     expect(pageSize(1350, 720).spread).toBe(true);
     expect(pageSize(390, 660)).toMatchObject({ spread: false, w: 390 });
     expect(pageSize(780, 980).spread).toBe(false);
+    expect(pageSize(796, 262)).toMatchObject({ spread: false, w: 720, h: 262 }); // a phone on its side
   });
 });

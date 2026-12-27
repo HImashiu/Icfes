@@ -146,3 +146,21 @@
 .bv-draft-tools { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 8px; }
 .bv-draft-tools button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1.5px solid #1B1B19; border-radius: 99px; background: #FDFCF7; color: #1B1B19; font: 700 14px/1 Figtree, sans-serif; cursor: pointer; }
 .bv-draft-tools button[aria-pressed="true"] { background: #1B1B19; color: #C8F04A; }
+/* A phone on its side: slim bars, so the page gets the height. */
+@media (max-height: 480px) and (min-width: 560px) {
+  #root .test.is-book .test-top { display: flex; align-items: center; gap: 14px; padding: 5px 16px; }
+  #root .test.is-book .test-row { flex: 1; min-width: 0; }
+  #root .test.is-book .test-row :is(.icon-btn, .desk-submit) { min-height: 0; height: 40px; }
+  #root .test.is-book .test-row .icon-btn { width: 40px; }
+  #root .test.is-book .test-row .desk-submit { padding-block: 0; }
+  #root .test.is-book .test-meta { margin: 0; }
+  #root .test.is-book .test-meta .meta-area { display: none; }
+  .bv { padding: 8px 0 max(6px, env(safe-area-inset-bottom)); gap: 6px; }
+  #root .bv-bar > button { min-height: 0; height: 40px; padding-block: 0; }
+  #root .bv-bar .icon-btn { width: 40px; }
+  .bv-ruler { gap: 0; }
+  .bv-ruler input { height: 20px; }
+  .bv-cover.low { padding-top: 8px; padding-bottom: 8px; overflow-y: auto; }
+  .bv-cover.low h2 { font-size: 26px; }
+  .bv-cover.low li { padding-block: 2px; }
+}
