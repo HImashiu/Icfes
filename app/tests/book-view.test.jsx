@@ -40,7 +40,7 @@ const openBook = async (extra) => {
   render(<Harness extra={extra} />);
   await waitFor(() => expect(document.querySelector(".bv-book")).toBeTruthy(), { timeout: 4000 });
 };
-const live = () => within(document.querySelector(".bv-slot.is-live"));
+const live = () => within(document.querySelector(".is-live"));
 
 describe("the simulacro as a booklet", () => {
   it("opens on the cover, and answers land in the same exam", async () => {

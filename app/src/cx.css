@@ -30,11 +30,13 @@
 .cx-near { animation: cx-drift 80s linear infinite; }
 @keyframes cx-drift { to { transform: translate(560px, 560px); } }
 @keyframes cx-drift-far { to { transform: translate(-380px, 380px); } }
-.cx-lit { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s var(--cx-ease);
+/* An exam is for reading: the ground stays still. */
+body:has(.test) .cx-doodles { animation-play-state: paused; }
+.cx-lit { position: absolute; left: 0; top: 0; width: 440px; height: 440px; overflow: hidden; opacity: 0; transition: opacity 0.5s var(--cx-ease); will-change: transform;
+  -webkit-mask: radial-gradient(circle, #000, transparent 70%); mask: radial-gradient(circle, #000, transparent 70%); }
+.cx-lit > i { position: absolute; left: 0; top: 0; width: 468px; height: 468px; will-change: transform;
   background-image: linear-gradient(var(--cx-grid-lit) 1px, transparent 1px), linear-gradient(90deg, var(--cx-grid-lit) 1px, transparent 1px);
-  background-size: 28px 28px; background-position: center top;
-  -webkit-mask: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 70%);
-  mask: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), #000, transparent 70%); }
+  background-size: 28px 28px; }
 .cx-ground.lit .cx-lit { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .cx-doodles { animation: none; } .cx-lit { display: none; } }
 @media print { .cx-ground { display: none; } }
@@ -313,7 +315,9 @@
 @keyframes cx-up { from { transform: translateY(40px); opacity: 0.4; } }
 @media (min-width: 801px) { .cx-sheet-wrap { display: none; } }
 /* Loading: owl + display label + a lime bar sweeping (replaces every bare «Cargando…»). */
-#root .cx-load-page { min-height: 70vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
+/* Only seen when it takes a while: a loading screen that comes and goes in a blink is a flicker. */
+@keyframes cx-late { from { opacity: 0; } }
+#root .cx-load-page { animation: cx-late 0.2s 0.25s backwards; min-height: 70vh; display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
 #root .cx-load-title { font-size: clamp(30px, 5vw, 56px); margin-bottom: 4px; }
 .cx-load-bar { display: block; position: relative; width: min(260px, 70vw); height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; border: 1.5px solid var(--line); }
 .cx-load-bar i { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 99px; background: var(--accent); animation: cx-sweep 1.1s var(--cx-ease) infinite; }
@@ -723,3 +727,4 @@ button.sh-tk:hover { background: rgba(255, 255, 255, 0.7); }
 #root .gt-form { display: grid; gap: 12px; } .gt-form > label { font-weight: 700; } #root .gt-form > input { min-height: 48px; margin-top: -6px; width: 100%; max-width: 420px; }
 #root .rt .rt-link { color: var(--cx-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; justify-self: start; min-height: 24px; }
 .pl-note a { color: inherit; font-weight: 700; }
+.check-error { flex: 1 0 100%; grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 12px; background: #FFD9D2; color: #5A150B; font: 600 15px/1.35 Figtree, sans-serif; }

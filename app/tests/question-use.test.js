@@ -92,11 +92,20 @@ describe("hiding from students", () => {
   it("removes held questions and whole booklets from free practice", () => {
     const hidden = hiddenFor([{ exam_slug: "S", qkey: "2" }, { exam_slug: "T", qkey: null }]);
     const free = withoutHidden(exam, hidden, "S");
+    expect(withoutHidden(exam, hidden, "S")).toBe(free); // screens compare by identity
     expect(free.questions.map((x) => x.key)).toEqual(["1", "3", "4"]);
     expect(free.sections[0].questions.map((x) => x.key)).toEqual(["1"]);
     expect(withoutHidden(exam, hidden, "T").questions).toEqual([]);
     expect(withoutHidden(exam, hidden, "U")).toBe(exam);
     expect(visibleKeys(hidden, "S", exam.questions)).toEqual(["1", "3", "4"]);
+    expect(free).toMatchObject({ held: true, less: true });
+  });
+  it("leaves out a question that has nothing to choose from, for every student", () => {
+    const broken = { ...exam.questions[0], key: "9", options: [{ letter: "A", text_md: "x" }] };
+    const cut = { questions: [...exam.questions, broken], sections: [{ ...exam.sections[0], questions: [...exam.sections[0].questions, broken] }] };
+    const free = withoutHidden(cut, null, "S");
+    expect(free.questions.map((x) => x.key)).toEqual(["1", "2", "3", "4"]);
+    expect(free).toMatchObject({ held: false, less: true });
   });
 
   it("stores a whole-booklet hold under the key *", () => {

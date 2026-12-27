@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Icon from "../Icon.jsx";
 import Mascot from "../Mascot.jsx";
@@ -8,7 +8,7 @@ import CropImage from "../print/CropImage.jsx";
 import { Atom, buildFlow } from "../print/bookletFlow.jsx";
 import { isMatching } from "../../lib/matching.js";
 import { bookPages, numbering, pageSize } from "../../lib/bookPages.js";
-import { cornerAt, fold, gradientFrom, pagesOf, polygon, viewCount, viewOf } from "../../lib/pageFold.js";
+import { cornerAt, css, fold, moves, mul, pagesOf, shift, viewCount, viewOf } from "../../lib/pageFold.js";
 import { buzz, play, reducedMotion } from "../../lib/motion.js";
 import { areaColor, fmtInt } from "../../lib/brand.js";
 import "./book.css";
@@ -124,6 +124,9 @@ function Banner({ name, from, to }) {
 }
 
 const rangeOf = (book, a) => (a ? { from: book.num(a.from - 1), to: book.num(a.to - 1) } : {});
+
+// How far the corner lifts on its own.
+const PEEK = 0.075;
 
 const Page = memo(function Page({ page, n, last, side, size, book, answers, flags, on, live }) {
   const { atoms, areas } = book;
@@ -259,29 +262,49 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   const [size, setSize] = useState(null);
   const [laid, setLaid] = useState(null);
   const [view, setView] = useState(0);
+  const [near, setNear] = useState(0); // the view whose neighbours are ready to be turned to
   const [turn, setTurn] = useState(null); // the sheet in the air: { to, s, top, from, front, back, under, stay }
   const [sheet, setSheet] = useState(false);
   const [back, setBack] = useState(null); // the question to come back to after re-reading its text
   const [slide, setSlide] = useState(null);
 
-  // The room for the book, without redoing it for the small changes of a phone's address bar.
+  // The room for the book. A phone's bars coming and going (a little more or less height) only move or shrink the book as
+  // it is; another width, or much more room, makes it again.
+  const bookRef = useRef(null);
+  const laidRef = useRef(null);
+  laidRef.current = laid;
+  const fitted = useRef(1);
+  const center = useCallback(() => {
+    const node = stage.current;
+    const box = laidRef.current?.size;
+    if (!node || !box || !bookRef.current) return;
+    const r = node.getBoundingClientRect();
+    const k = Math.min(1, node.clientHeight / box.h);
+    const W = box.w * (box.spread ? 2 : 1);
+    fitted.current = k;
+    // On whole pixels: half a pixel blurs the letters, and they would sharpen and blur with every page.
+    bookRef.current.style.left = `${Math.round(r.left + (node.clientWidth - W * k) / 2) - r.left}px`;
+    bookRef.current.style.top = `${Math.round(r.top + (node.clientHeight - box.h * k) / 2) - r.top}px`;
+    bookRef.current.style.scale = k < 1 ? String(k) : "";
+  }, []);
   useLayoutEffect(() => {
     const node = stage.current;
     const read = () => {
       const s = pageSize(node.clientWidth, node.clientHeight);
-      setSize((old) => (old && old.spread === s.spread && old.w === s.w && Math.abs(old.h - s.h) < 24 && s.h >= old.h ? old : s));
+      setSize((old) => (old && old.spread === s.spread && (s.w === old.w || node.clientWidth === old.room) && s.h > old.h * 0.86 && s.h < old.h * 1.16 ? old : { ...s, room: node.clientWidth }));
     };
     read();
     let timer = 0;
-    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(read, 120); }) : null;
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => { center(); clearTimeout(timer); timer = setTimeout(read, 160); }) : null;
     observer?.observe(node);
     return () => { observer?.disconnect(); clearTimeout(timer); };
-  }, []);
+  }, [center]);
+  useLayoutEffect(center, [center, laid]);
 
   // Every piece is measured once at the size it will have, then laid out in pages.
   const start = useRef(attempt.current || Object.keys(attempt.answers).length ? attempt.current : null); // null: the cover
   const atEnd = useRef(false);
-  const { w, h, padX, head, foot } = size ?? {};
+  const { w, h } = laid?.size ?? size ?? {};
   useEffect(() => {
     if (!size) return undefined;
     let live = true;
@@ -294,9 +317,12 @@ export default function BookView({ questions, figures, attempt, title, time = nu
       const bannerH = node.querySelector(".bv-banner").getBoundingClientRect().height;
       const next = bookPages(flowed.atoms, flowed.flow, (a) => heights[a] ?? 0, { room: size.h - size.head - size.foot, bannerH });
       engine.current.stop();
+      goal.current = null;
+      const at = atEnd.current ? viewOf(next.pages.length - 1, size.spread) : start.current == null ? 0 : viewOf(next.ofQuestion[start.current] ?? 0, size.spread);
       setTurn(null);
       setLaid({ ...next, size, flowed });
-      setView(atEnd.current ? viewOf(next.pages.length - 1, size.spread) : start.current == null ? 0 : viewOf(next.ofQuestion[start.current] ?? 0, size.spread));
+      setView(at);
+      setNear(at);
     })();
     return () => { live = false; };
   }, [size, flowed]);
@@ -306,13 +332,15 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   const views = viewCount(count, spread);
   const book = useMemo(() => ({ ...flowed, ...laid, questions: list, meta: { title, time, done, id: `${attempt.startedAt}:${w}` } }), [flowed, laid, list, title, time, done, attempt.startedAt, w]);
 
-  // ---- Turning a page. `turn` says which pages are involved; the engine moves the corner outside of React.
+  // ---- Turning a page. `turn` says which pages are involved; the engine moves the corner outside of React. Nothing is
+  // painted while a page moves: every page is a picture already made (its own layer) that only changes place.
   const slots = useRef(new Map());
   const under = useRef(null);
   const cast = useRef(null);
   const blank = useRef(null);
   const sheen = useRef(null);
-  const engine = useRef({ t: 0, dy: 0, raf: 0, stop() { cancelAnimationFrame(this.raf); } });
+  const goal = useRef(null); // the view asked for last, while pages are still turning
+  const engine = useRef({ t: 0, dy: 0, v: 0, to: 0, toDy: 0, pace: 0, raf: 0, then: null, stop() { cancelAnimationFrame(this.raf); this.raf = 0; } });
 
   const plan = useCallback((to, top = false) => {
     if (to < 0 || to >= views || to === view) return null;
@@ -326,83 +354,131 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   }, [view, views, count, spread]);
 
   const draw = useCallback(() => {
-    if (!turn || !laid) return;
-    const { s, top } = turn;
+    const node = bookRef.current;
+    if (!node || !laid) return;
+    // Closed, the book sits in the middle of the table; it slides as it is opened.
+    const off = (v) => { const p = pagesOf(v, count, spread); return !spread ? 0 : p.left == null ? -w / 2 : p.right == null ? w / 2 : 0; };
     const { t, dy } = engine.current;
-    const f = fold(cornerAt(t, w, h, { top, dy }), w, h, { top, s });
+    if (!turn) { node.style.transform = `translate3d(${off(view)}px,0,0)`; return; }
+    const { s, top } = turn;
+    const [a, b] = [off(view), off(turn.to)];
+    node.style.transform = `translate3d(${a + (b - a) * (turn.from ? 1 - t : t)}px,0,0)`;
     const front = slots.current.get(turn.front);
     const behind = turn.back == null ? blank.current : slots.current.get(turn.back);
-    const shades = [under.current, cast.current, sheen.current, behind];
-    if (!f) {
-      if (front) front.style.clipPath = "";
-      shades.forEach((el) => { if (el) el.style.visibility = "hidden"; });
-      return;
-    }
-    shades.forEach((el) => { if (el) el.style.visibility = "visible"; });
-    const own = ([x, y]) => [s > 0 ? x : w - x, y]; // the sheet as it lies
-    const landed = ([x, y]) => [s > 0 ? w - x : x, y]; // and as it will lie
-    if (front) front.style.clipPath = polygon(f.flat, own);
-    const lifted = polygon(f.lifted, landed);
-    const move = `matrix(${f.matrix.map((v) => v.toFixed(4)).join(",")})`;
-    for (const el of [behind, sheen.current, cast.current]) {
+    const f = fold(cornerAt(t, w, h, { top, dy }), w, h, { top, s });
+    for (const el of [behind, under.current, cast.current]) if (el) el.style.visibility = f ? "" : "hidden";
+    if (!front) return;
+    if (!f) { Object.assign(front.style, { transform: "", width: "", height: "", overflow: "" }); front.firstChild.style.transform = ""; return; }
+    const m = moves(f, { s, w, h, spine: spread ? w : 0, front: spread && s > 0 ? w : 0, back: spread ? (s > 0 ? 0 : w) : -w });
+    const window = css(m.window);
+    for (const [el, inner] of [[front, m.front], [behind, m.back], [cast.current, m.back]]) {
       if (!el) continue;
-      el.style.clipPath = lifted;
-      el.style.transform = move;
+      Object.assign(el.style, { width: `${m.box}px`, height: `${2 * m.box}px`, overflow: "hidden", transform: window });
+      el.firstChild.style.transform = css(inner);
     }
-    cast.current.style.transform = `translate(${-s * 7}px, ${top ? 9 : -5}px) ${move}`;
-    const roll = Math.max(10, Math.min(w * 0.3, f.len * 0.32));
-    under.current.style.clipPath = polygon(f.lifted, own);
-    const m1 = { x: own([f.m.x, 0])[0], y: f.m.y };
-    under.current.style.background = gradientFrom(m1, { x: s * f.n.x, y: f.n.y }, w, h, [["rgba(20,18,10,0.42)", 0], ["rgba(20,18,10,0.14)", roll * 0.4], ["rgba(20,18,10,0)", roll]]);
-    const m2 = { x: landed([f.m.x, 0])[0], y: f.m.y };
-    sheen.current.style.background = gradientFrom(m2, { x: -s * f.n.x, y: f.n.y }, w, h,
-      [["rgba(20,18,10,0.34)", 0], ["rgba(20,18,10,0.05)", roll * 0.22], ["rgba(255,255,255,0.35)", roll * 0.42], ["rgba(20,18,10,0.09)", roll * 0.95], ["rgba(20,18,10,0.02)", roll * 1.6]]);
-  }, [turn, laid, w, h]);
-  useLayoutEffect(draw, [draw]);
+    cast.current.style.transform = css(mul(shift(-s * 5, top ? 7 : -3), m.window));
+    under.current.firstChild.style.transform = css(m.under);
+    sheen.current.style.transform = css(m.sheen);
+  }, [turn, view, laid, count, spread, w, h]);
   const drawRef = useRef(draw);
   drawRef.current = draw;
 
+  // At rest every page lies flat. The ones that wait lie under a page in view, so they are painted before they are needed.
+  useLayoutEffect(() => {
+    if (!laid) return;
+    const seen = pagesOf(view, count, spread);
+    const covered = turn ? [turn.stay, turn.under] : [seen.left, seen.right];
+    const sideOf = (i) => (spread && i % 2 ? "l" : "r");
+    const sides = covered.filter((i) => i != null).map(sideOf);
+    for (const [i, el] of slots.current) {
+      if (turn && (i === turn.front || i === turn.back)) continue;
+      const waits = !covered.includes(i);
+      Object.assign(el.style, { width: "", height: "", overflow: "", transform: "", visibility: waits && !sides.length ? "hidden" : "" });
+      el.firstChild.style.transform = waits && sides.length && !sides.includes(sideOf(i)) ? `translateX(${sideOf(i) === "l" ? w : -w}px)` : "";
+    }
+    draw();
+  }, [draw, near, turn, view, laid, count, spread, w]);
+
   const land = useCallback((to) => {
     engine.current.stop();
-    // The pages take their new places first, then lose the fold: never a frame with the old page.
+    engine.current.then = null;
     flushSync(() => { if (to != null) setView(to); setTurn(null); });
-    for (const el of slots.current.values()) if (el) { el.style.clipPath = ""; el.style.transform = ""; el.style.visibility = ""; }
   }, []);
 
-  const glide = useCallback((goal, then) => {
+  // Moves the corner towards e.to. Under the finger it follows it closely; let go, it goes on at the speed it had and
+  // slows down like a spring that does not bounce. A late frame makes it a little slower, never jump.
+  const run = useCallback(() => {
     const e = engine.current;
-    e.stop();
-    const from = e.t;
-    const dy = e.dy;
-    const len = 180 + 420 * Math.abs(goal - from);
-    let began = null;
+    if (e.raf) return;
+    let last = null;
     const step = (now) => {
-      began ??= now;
-      const k = Math.min(1, (now - began) / len);
-      const ease = 1 - (1 - k) ** 3;
-      e.t = from + (goal - from) * ease;
-      e.dy = dy * (1 - ease);
+      const dt = last == null ? 1 / 60 : Math.min(1 / 30, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      if (!e.pace) {
+        const k = 1 - Math.exp(-dt / 0.02);
+        const move = (e.to - e.t) * k;
+        e.t += move;
+        e.dy += (e.toDy - e.dy) * k;
+        e.v = 0.5 * e.v + 0.5 * (move / dt);
+        drawRef.current();
+        e.raf = Math.abs(e.to - e.t) < 0.0002 && Math.abs(e.toDy - e.dy) < 0.1 ? 0 : requestAnimationFrame(step);
+        return;
+      }
+      const c = e.pace;
+      const gap = e.t - e.to;
+      const x = Math.exp(-c * dt);
+      const q = (e.v + c * gap) * dt;
+      const next = (gap + q) * x;
+      e.v = (e.v - c * q) * x;
+      e.dy *= x;
+      const there = (Math.abs(next) < 0.0015 && Math.abs(e.v) < 0.05) || next * gap < 0;
+      e.t = there ? e.to : Math.min(1, Math.max(0, e.to + next));
+      if (there) { e.v = 0; e.dy = 0; }
       drawRef.current();
-      if (k < 1) e.raf = requestAnimationFrame(step);
-      else then();
+      e.raf = there ? 0 : requestAnimationFrame(step);
+      if (there) { const { then } = e; e.then = null; then?.(); }
     };
     e.raf = requestAnimationFrame(step);
   }, []);
+  const glide = useCallback((to, pace, then = null) => { Object.assign(engine.current, { to, pace, then }); run(); }, [run]);
 
-  const settle = useCallback((p, complete) => {
-    if (complete) { play("page"); buzz(10); }
-    glide(complete ? 1 - p.from : p.from, () => land(complete ? p.to : null));
+  const latest = useRef({});
+  const settle = useCallback((p, complete, pace) => {
+    if (complete) { goal.current ??= p.to; play("page"); buzz(10); } else goal.current = null;
+    glide(complete ? 1 - p.from : p.from, pace, () => {
+      const asked = goal.current;
+      goal.current = null;
+      land(complete ? p.to : null);
+      if (complete && asked != null && asked !== p.to) latest.current.turnTo(asked);
+    });
   }, [glide, land]);
 
   const turnTo = useCallback((to, top = false) => {
+    if (to < 0 || to >= views) return;
+    const e = engine.current;
+    if (turn && !turn.peek) {
+      // Asked for more while a page is still turning: it hurries, and the next one goes straight there.
+      goal.current = to;
+      if (e.pace) e.pace = 26;
+      return;
+    }
     const p = plan(to, top);
     if (!p) return;
-    if (reducedMotion() || (turn && !turn.peek)) { land(to); return; }
-    if (!turn || turn.to !== to) engine.current.t = p.from; // the corner may already be up under the mouse
-    engine.current.dy = 0;
+    if (reducedMotion()) { land(to); return; }
+    e.stop();
+    if (!turn || turn.to !== to) Object.assign(e, { t: p.from, v: 0 }); // the corner may already be up under the mouse
+    e.dy = 0;
+    goal.current = to;
     flushSync(() => setTurn(p));
-    settle(p, true);
-  }, [plan, turn, land, settle]);
+    settle(p, true, 10.5);
+  }, [plan, turn, views, land, settle]);
+
+  // The pages next to the ones in view get ready once nothing moves.
+  useEffect(() => {
+    if (near === view || turn) return undefined;
+    const id = setTimeout(() => startTransition(() => setNear(view)), 90);
+    return () => clearTimeout(id);
+  }, [near, view, turn]);
 
   // The first question in view is the one being answered: its time counts and the ordinary view opens there.
   const report = useRef(onCurrent);
@@ -415,16 +491,15 @@ export default function BookView({ questions, figures, attempt, title, time = nu
     if (view === 0) { start.current = null; return; }
     const stays = start.current != null && Object.values(seen).includes(laid.ofQuestion[start.current]);
     if (!stays) start.current = page.first;
-    report.current?.(start.current);
+    startTransition(() => report.current?.(start.current));
   }, [view, laid, count, spread]);
 
   const toPage = useCallback((n) => turnTo(viewOf(n, spread)), [turnTo, spread]);
-  const next = useCallback(() => turnTo(view + 1), [turnTo, view]);
-  const prev = useCallback(() => turnTo(view - 1), [turnTo, view]);
+  const next = useCallback(() => turnTo((goal.current ?? view) + 1), [turnTo, view]);
+  const prev = useCallback(() => turnTo((goal.current ?? view) - 1), [turnTo, view]);
   const toQuestion = useCallback((i) => { start.current = i; setSheet(false); setBack(null); report.current?.(i); toPage(laid.ofQuestion[i]); }, [toPage, laid]);
-  const latest = useRef({});
   latest.current = {
-    next, submit: onSubmit, question: toQuestion,
+    turnTo, next, submit: onSubmit, question: toQuestion,
     text: (page, i) => { setBack(i); toPage(page); },
     flag: onFlag,
     answer: (q, letter) => {
@@ -447,8 +522,7 @@ export default function BookView({ questions, figures, attempt, title, time = nu
 
   // ---- The finger. On a phone any sideways swipe takes the page; with a mouse, only its edges, so text can be selected.
   const grab = useRef(null);
-  const bookRef = useRef(null);
-  const at = (e) => { const r = bookRef.current.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, W: r.width }; };
+  const at = (e) => { const r = bookRef.current.getBoundingClientRect(); const k = fitted.current; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k, W: r.width / k }; };
   const onDown = (e) => {
     if (!laid || e.button > 0 || (turn && !turn.peek) || !e.isPrimary) return;
     const p = at(e);
@@ -459,22 +533,26 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   const onMove = (e) => {
     const g = grab.current;
     if (!g || g.id !== e.pointerId) { peek(e); return; }
-    const dx = e.clientX - g.x;
-    const dy = e.clientY - g.y;
     if (!g.turn) {
+      const dx = e.clientX - g.x;
+      const dy = e.clientY - g.y;
       if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
       if (Math.abs(dy) > Math.abs(dx)) { grab.current = null; return; }
       const p = plan(view + (dx < 0 ? 1 : -1), g.p.y < h * 0.3);
       if (!p) { grab.current = null; return; }
+      const held = turn?.peek && turn.to === p.to ? engine.current.t : p.from;
       g.turn = p;
-      // How far the finger can go is how far the page has to go.
+      // How far the finger can go is how far the page has to go. It starts from here, not from where the finger landed:
+      // the page would jump those first pixels.
       const x = spread ? (p.s > 0 ? g.p.x - w : w - g.p.x) : (p.from ? w - g.p.x : g.p.x);
-      g.pull = spread ? 1 / Math.max(w, x + w) : 1 / Math.max(w * 0.6, x);
+      g.pull = (spread ? 1 / Math.max(w, x + w) : 1 / Math.max(w * 0.6, x)) / fitted.current;
+      g.base = held;
+      Object.assign(g, { x: e.clientX, y: e.clientY, last: e.clientX });
       stage.current.setPointerCapture?.(e.pointerId);
       window.getSelection?.()?.removeAllRanges();
       if (reducedMotion()) return;
       engine.current.stop();
-      engine.current.t = p.from;
+      Object.assign(engine.current, { t: held, to: held, v: 0, dy: 0, toDy: 0, pace: 0, then: null });
       flushSync(() => setTurn(p));
     }
     const dt = Math.max(1, e.timeStamp - g.when);
@@ -482,10 +560,9 @@ export default function BookView({ questions, figures, attempt, title, time = nu
     g.last = e.clientX;
     g.when = e.timeStamp;
     if (reducedMotion()) return;
-    engine.current.t = Math.min(1, Math.max(0, g.turn.from - g.turn.s * dx * g.pull));
-    engine.current.dy = dy * 0.9;
-    engine.current.stop();
-    engine.current.raf = requestAnimationFrame(() => drawRef.current());
+    engine.current.to = Math.min(1, Math.max(0, g.base - g.turn.s * (e.clientX - g.x) * g.pull));
+    engine.current.toDy = (e.clientY - g.y) * 0.9;
+    run();
   };
   const onUp = (e) => {
     const g = grab.current;
@@ -496,35 +573,38 @@ export default function BookView({ questions, figures, attempt, title, time = nu
     const dx = (e.clientX - g.x) * way;
     const complete = e.type !== "pointercancel" && (g.speed * way > 0.35 || (dx * g.pull > 0.3 && g.speed * way > -0.25));
     if (reducedMotion()) { if (complete) land(p.to); return; }
-    settle(p, complete);
+    settle(p, complete, complete ? 13 : 15);
   };
-  // With a mouse, the corner lifts a little when the pointer comes near.
+  // With a mouse, the corner lifts a little when the pointer comes near, and stays up until it is well away.
   const peek = (e) => {
     if (e.pointerType !== "mouse" || reducedMotion() || !laid || e.buttons) return;
+    const up = turn?.peek;
+    if (turn && !up) return;
     const p = at(e);
-    const near = p.y > h - 80 && p.y < h + 10 && (p.x > p.W - 80 && p.x < p.W + 10 ? 1 : spread && p.x < 80 && p.x > -10 ? -1 : 0);
-    if (turn?.peek && !near) { unpeek(); return; }
-    if (turn || !near) return;
-    lift(view + near);
+    const zone = up ? 130 : 76;
+    const side = p.y > h - zone && p.y < h + 14 ? (p.x > p.W - zone && p.x < p.W + 14 ? 1 : spread && p.x < zone && p.x > -14 ? -1 : 0) : 0;
+    if (up) { if (side && turn.to === view + side) { if (engine.current.to === 0) glide(PEEK, 14); } else if (!turn.hint) unpeek(); return; }
+    if (side) lift(view + side);
   };
-  const lift = (to) => {
+  const lift = (to, hint = false) => {
     const p = plan(to);
     if (!p || p.from) return;
-    engine.current.t = 0;
-    engine.current.dy = 0;
-    flushSync(() => setTurn({ ...p, peek: true }));
-    glide(0.075, () => {});
+    engine.current.stop();
+    Object.assign(engine.current, { t: 0, v: 0, dy: 0 });
+    flushSync(() => setTurn({ ...p, peek: true, hint }));
+    glide(PEEK, 12);
   };
-  const unpeek = () => glide(0, () => land(null));
-  const lifted = Boolean(turn?.peek);
+  const unpeek = () => { if (engine.current.to !== 0) glide(0, 12, () => land(null)); };
 
   // The first time the book is seen closed, its corner moves by itself: this can be turned.
   const hinted = useRef(false);
+  const turnRef = useRef(null);
+  turnRef.current = turn;
   useEffect(() => {
     if (!laid || hinted.current || view !== 0 || reducedMotion()) return undefined;
     hinted.current = true;
-    const a = setTimeout(() => { if (!grab.current) lift(1); }, 700);
-    const b = setTimeout(() => { if (!grab.current && engine.current.t < 0.1) unpeek(); }, 1700);
+    const a = setTimeout(() => { if (!grab.current && !turnRef.current) lift(1, true); }, 700);
+    const b = setTimeout(() => { if (!grab.current && turnRef.current?.hint) unpeek(); }, 1700);
     return () => { clearTimeout(a); clearTimeout(b); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [laid]);
@@ -533,7 +613,7 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   const shown = pagesOf(view, count, spread);
   const keep = new Set();
   if (ready) {
-    for (const v of [view - 1, view, view + 1, turn?.to ?? view]) if (v >= 0 && v < views) Object.values(pagesOf(v, count, spread)).forEach((i) => { if (i != null) keep.add(i); });
+    for (const v of [near - 1, near, near + 1, view, turn?.to ?? view]) if (v >= 0 && v < views) Object.values(pagesOf(v, count, spread)).forEach((i) => { if (i != null) keep.add(i); });
   }
   const role = (i) => {
     if (!turn) return i === shown.left || i === shown.right ? "live" : "off";
@@ -543,12 +623,10 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   };
   const W = spread ? w * 2 : w;
   const leftOf = (i) => (spread ? (i % 2 === 0 ? w : 0) : 0);
-  // Closed, the book sits in the middle of the table; it slides when it is opened.
-  const nowView = turn && !turn.peek ? turn.to : view;
-  const pair = pagesOf(nowView, count, spread);
-  const shift = spread ? (pair.left == null ? -w / 2 : pair.right == null ? w / 2 : 0) : 0;
-  const overlay = turn ? { left: spread ? (turn.s > 0 ? w : 0) : 0, width: w, height: h } : null;
-  const landing = turn ? { left: spread ? (turn.s > 0 ? 0 : w) : -w, width: w, height: h, transformOrigin: turn.s > 0 ? `${w}px 0` : "0 0" } : null;
+  // The shadow on the table: under each side that has a page, or is about to.
+  const ahead = pagesOf(turn && !turn.peek ? turn.to : view, count, spread);
+  const lies = { l: spread && ahead.left != null, r: ahead.right != null };
+  const landing = turn && { left: spread ? (turn.s > 0 ? 0 : w) : -w, width: w, height: h };
   const label = !ready ? "" : (() => {
     const n = (slide != null ? pagesOf(slide, count, spread) : shown);
     const a = n.left ?? n.right;
@@ -559,32 +637,35 @@ export default function BookView({ questions, figures, attempt, title, time = nu
   })();
   const slideTo = (e) => { const to = Number(e.currentTarget.value); setSlide(null); if (to !== view) turnTo(to); };
   const answered = questions.filter((q) => attempt.answers[q.key]).length;
-  const type = size ? { "--bv-font": `${size.font}px`, "--bv-pad": `${padX}px`, "--bv-head": `${head}px`, "--bv-foot": `${foot}px` } : undefined;
+  const type = (z) => (z ? { "--bv-font": `${z.font}px`, "--bv-pad": `${z.padX}px`, "--bv-head": `${z.head}px`, "--bv-foot": `${z.foot}px` } : undefined);
   const thick = (part) => (count ? Math.round(9 * part) : 0);
 
   return (
-    <div className="bv" style={type}>
-      <div ref={stage} className={`bv-stage${turn ? " turning" : ""}${lifted ? " peek" : ""}`} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
+    <div className="bv" style={type(laid?.size ?? size)}>
+      <div ref={stage} className="bv-stage" onMouseDown={(e) => { if (grab.current) e.preventDefault(); }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onPointerLeave={() => { if (turn?.peek && !grab.current) unpeek(); }}>
         {!ready && <p className="bv-wait" role="status">Armando tu cuadernillo…</p>}
         {ready && (
-          <div ref={bookRef} className="bv-book" style={{ width: W, height: h, transform: `translateX(${shift}px)` }}>
+          <div ref={bookRef} className="bv-book" style={{ width: W, height: h }}>
+            {spread && <span className={lies.l ? "bv-ground" : "bv-ground none"} style={{ left: 0, width: w }} aria-hidden="true" />}
+            <span className={lies.r ? "bv-ground" : "bv-ground none"} style={{ left: spread ? w : 0, width: w }} aria-hidden="true" />
             {spread && shown.left != null && <span className="bv-edge l" style={{ width: thick(view / views) }} aria-hidden="true" />}
             {spread && shown.right != null && <span className="bv-edge r" style={{ width: thick(1 - view / views) }} aria-hidden="true" />}
             {[...keep].sort((a, b) => a - b).map((i) => {
               const is = role(i);
               return (
-                <div key={i} ref={(el) => { if (el) slots.current.set(i, el); else slots.current.delete(i); }} className={`bv-slot is-${is}`} inert={is === "off" || is === "back" || (turn && is === "still" && i === turn.under) ? "" : undefined}
-                  style={{ left: leftOf(i), width: w, height: h, transformOrigin: leftOf(i) ? "0 0" : `${w}px 0` }}>
-                  <Page page={laid.pages[i]} n={i} last={count - 1} side={!spread ? "s" : i % 2 === 0 ? "r" : "l"} size={size} book={book} answers={attempt.answers} flags={attempt.flags} on={on} live={is === "live"} />
+                <div key={i} ref={(el) => { if (el) slots.current.set(i, el); else slots.current.delete(i); }} className={`bv-win is-${is}`} inert={is === "off" || is === "back" || (turn && is === "still" && i === turn.under) ? "" : undefined}>
+                  <div className="bv-slot" style={{ left: leftOf(i), width: w, height: h }}>
+                    <Page page={laid.pages[i]} n={i} last={count - 1} side={!spread ? "s" : i % 2 === 0 ? "r" : "l"} size={laid.size} book={book} answers={attempt.answers} flags={attempt.flags} on={on} live={is === "live"} />
+                    {is === "back" && <span className="bv-shade"><i ref={sheen} className="bv-sheen" /></span>}
+                  </div>
                 </div>
               );
             })}
             {turn && <>
-              <span ref={under} className="bv-under" style={overlay} />
-              <span ref={cast} className="bv-cast" style={landing} />
-              {turn.back == null && <span ref={blank} className="bv-blank" style={landing} />}
-              <span ref={sheen} className="bv-sheen" style={landing} />
+              <span ref={under} className="bv-under" style={{ left: spread && turn.s > 0 ? w : 0, width: w, height: h }}><i /></span>
+              <span ref={cast} className="bv-win bv-cast"><i style={landing} /></span>
+              {turn.back == null && <span ref={blank} className="bv-win is-back"><span className="bv-slot bv-blank" style={landing}><span className="bv-shade"><i ref={sheen} className="bv-sheen" /></span></span></span>}
             </>}
           </div>
         )}
@@ -610,7 +691,7 @@ export default function BookView({ questions, figures, attempt, title, time = nu
       {sheet && <AnswerSheet book={book} answers={attempt.answers} flags={attempt.flags} current={attempt.current} onAnswer={on.answer} onQuestion={toQuestion} onClose={() => setSheet(false)} />}
 
       {size && (laid?.size !== size || laid.flowed !== flowed) && (
-        <div ref={measure} className="bv-measure" style={{ width: w - padX * 2 }} aria-hidden="true" inert="">
+        <div ref={measure} className="bv-measure" style={{ ...type(size), width: size.w - size.padX * 2 }} aria-hidden="true" inert="">
           {flowed.atoms.map((atom, i) => <div key={i} className="bv-cell"><Piece atom={atom} textPage={atom.kind === "question" && atom.question.group ? 99 : null} onText={() => {}} /></div>)}
           <Banner name="Sociales y ciudadanas" from={100} to={120} />
         </div>

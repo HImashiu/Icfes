@@ -434,7 +434,7 @@ function propuesta(root) {
       <h3>Lo que vas a poder mostrar</h3>
       <ul class="checks"><li>Cuántos estudiantes practican cada semana y cuántas preguntas responden.</li><li>El puntaje estimado del colegio antes y después, por prueba.</li><li>Los temas que más cuestan, por curso, para planear las clases.</li></ul>
       <p class="prose">Siguiente paso: una prueba con un curso. Escríbenos y la activamos esta semana.</p>
-      <div class="g-row g-noprint"><button type="button" class="btn btn-primary" onclick="window.print()">Imprimir o guardar en PDF</button><a class="btn btn-ghost" href="${SITE}prueba-docente/?fuente=propuesta">Empezar la prueba</a></div>`;
+      <div class="g-row g-noprint"><button type="button" class="btn btn-primary" data-print>Imprimir o guardar en PDF</button><a class="btn btn-ghost" href="${SITE}prueba-docente/?fuente=propuesta">Empezar la prueba</a></div>`;
     show(doc, true);
     doc.scrollIntoView({ behavior: "smooth", block: "start" });
     ev("propuesta:make", { g11 });

@@ -12,6 +12,7 @@ import { formatClock } from "../lib/exam.js";
 import { areaColor, fmtInt } from "../lib/brand.js";
 import { plainText } from "../lib/render.js";
 import { xpFor } from "../lib/xp.js";
+import { patiently } from "../lib/data.js";
 import { addTime } from "../lib/studentRun.js";
 import { useProctor } from "../lib/proctor.js";
 import { buzz, confetti, play } from "../lib/motion.js";
@@ -246,13 +247,18 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   // A right answer gets a chime, confetti from the right option and, every few in a row, a bigger cheer.
   // With grading on the server the answer arrives only now (onReveal asks for this one question).
   const [checking, setChecking] = useState(false);
+  const [checkError, setCheckError] = useState(null); // { key, text }
   const check = async () => {
     if (attempt.checked?.[q.key] || checking) return;
     let letter = correctLetter;
+    setCheckError(null);
     if (!letter && onReveal) {
       setChecking(true);
-      try { letter = await onReveal(q.key); } catch { letter = null; }
-      setChecking(false);
+      // Without an answer from the server nothing is decided: the question stays open to be checked again.
+      try { letter = await patiently(() => onReveal(q.key), [700, 1800]); } catch (err) {
+        setCheckError({ key: q.key, text: err?.limit ? err.message : "No hay buena conexión. Tu respuesta está guardada: toca Comprobar otra vez." });
+        return;
+      } finally { setChecking(false); }
     }
     const hit = Boolean(letter) && attempt.answers[q.key] === letter;
     onChange((a) => {
@@ -289,17 +295,18 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
     if (!instant) return null;
     const cl = answerKey?.get(qq.key) ?? null;
     const right = Boolean(cl) && attempt.answers[qq.key] === cl;
+    const keyed = Boolean(cl);
     // The current question's verdict lives in the bottom bar; other checked questions of the block keep theirs here.
     if (qq.key === q?.key) return <AiAnalysis row={row} correctLetter={cl} meta={enrichMeta} hint={false} />;
     return (
       <>
-        <div className={`feedback ${hasKey ? (right ? "ok" : "bad") : "neutral"}`} role="status">
-          <Icon name={hasKey && right ? "check" : "x"} size={22} />
+        <div className={`feedback ${keyed ? (right ? "ok" : "bad") : "neutral"}`} role="status">
+          <Icon name={!keyed ? "flag" : right ? "check" : "x"} size={22} />
           <div>
             <strong>
-              {!hasKey ? "Clave pendiente" : right ? `¡Correcto! +${xpFor(qq.section, attempt.xpFactor ?? 1)} XP` : `Casi. La respuesta es ${cl}`}
+              {!keyed ? "Clave pendiente" : right ? `¡Correcto! +${xpFor(qq.section, attempt.xpFactor ?? 1)} XP` : `Casi. La respuesta es ${cl}`}
             </strong>
-            <span>{hasKey ? "Clave preliminar, no oficial" : "Esta pregunta todavía no tiene clave."}</span>
+            <span>{keyed ? "Clave preliminar, no oficial" : "Esta pregunta todavía no tiene clave."}</span>
           </div>
         </div>
         <AiAnalysis row={row} correctLetter={cl} meta={enrichMeta} hint={false} />
@@ -426,6 +433,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
   const footer = (
     <footer className={verdict ? `test-bottom verdict-${verdict}` : "test-bottom"} data-tour="t-bottom">
       {verdictBar}
+      {checkError?.key === q?.key && !checked && <p className="check-error" role="alert">{checkError.text}</p>}
       <button type="button" className="secondary map-btn" onClick={() => setSheetOpen(true)} aria-label="Mapa de preguntas">
         <Icon name="map" />
       </button>
@@ -470,7 +478,7 @@ export default function Test({ title, examLabel, questions, attempt, answerKey, 
             answer={attempt.answers[qq.key]}
             onAnswer={answerIn(qq)}
             graded={memberChecked}
-            review={hasKey && memberChecked ? { correctLetter: memberCorrect } : null}
+            review={memberCorrect && memberChecked ? { correctLetter: memberCorrect } : null}
             figures={figures}
             showPassage={i === 0}
             examLabel={examLabel}

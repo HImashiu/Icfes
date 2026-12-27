@@ -1,4 +1,4 @@
-import { lazy } from "react";
+import { createElement, lazy, useState } from "react";
 
 // Screens that load when they are first opened, so a student does not download the teacher panel, the founder's desk or
 // the presentation. After a deploy the old files are gone: a screen that fails to load is asked for once more, and then
@@ -23,8 +23,16 @@ export async function loadChunk(load, { reload = () => window.location.reload(),
 }
 
 export default function lazyScreen(load, name = "default") {
-  const Screen = lazy(() => loadChunk(load).then((m) => ({ default: m[name] })));
-  Screen.preload = () => load().then(() => true, () => false);
+  // Already here (preloaded, or opened before): it is drawn at once. React's lazy() alone always shows the loading screen
+  // for an instant first, and every section flashed when it was opened.
+  let ready = null;
+  const keep = (m) => { ready = m[name]; return { default: ready }; };
+  const Late = lazy(() => loadChunk(load).then(keep));
+  function Screen(props) {
+    const [Now] = useState(() => ready ?? Late); // the same one while it is on screen, so it never loses its state
+    return createElement(Now, props);
+  }
+  Screen.preload = () => (ready ? Promise.resolve(true) : load().then((m) => { keep(m); return true; }, () => false));
   return Screen;
 }
 

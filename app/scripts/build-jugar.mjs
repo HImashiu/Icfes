@@ -20,12 +20,20 @@ export function chooseRounds(publicItems, find = () => null, rounds = ROUNDS) {
   const lists = {};
   const list = (area) => (lists[area] ??= publicItems(area, 400));
   const wanted = new Set(rounds.flat().map(([, id]) => id.toLowerCase()));
+  // The shortest free one: on its own if there is any, else one with its text (nearly all of Lectura crítica needs it).
+  const full = (it) => sizeOf(it) + (it.g?.passage_md?.length ?? 0);
+  const spare = (area) => {
+    const free = list(area).filter((it) => !taken.has(idOf(it)) && !wanted.has(idOf(it)) && !/[$|]/.test(`${it.q.stimulus_md ?? ""}${it.q.stem_md}${it.g?.passage_md ?? ""}`));
+    return free.filter((it) => !it.g).sort((a, b) => sizeOf(a) - sizeOf(b))[0] ?? free.filter((it) => it.g?.passage_md).sort((a, b) => full(a) - full(b))[0] ?? null;
+  };
   return rounds.map((round) => round.map(([area, id]) => {
-    const hit = find(area, id)
-      ?? list(area).filter((it) => !it.g && !taken.has(idOf(it)) && !wanted.has(idOf(it)) && !/[$|]/.test(`${it.q.stimulus_md ?? ""}${it.q.stem_md}`)).sort((a, b) => sizeOf(a) - sizeOf(b))[0];
+    const own = find(area, id);
+    // Last of all, one of another test: five questions are better than no page.
+    const from = own ? area : [area, ...Object.keys(SHORT)].find((a) => spare(a));
+    const hit = own ?? (from ? spare(from) : null);
     if (!hit) return null;
     taken.add(idOf(hit));
-    return { ...hit, areaName: area, withText: WITH_TEXT.has(idOf(hit)) };
+    return { ...hit, areaName: from, withText: WITH_TEXT.has(idOf(hit)) || (!own && Boolean(hit.g)) };
   }).filter(Boolean)).filter((r) => r.length === 5);
 }
 
@@ -42,7 +50,7 @@ export function buildJugar({ siteUrl, write, esc, renderRich, areaOf, publicItem
     const stimulus = q.stimulus_md && q.stimulus_md !== q.stem_md ? renderRich(q.stimulus_md) : "";
     return `<section class="jg-q" data-r="${r}" data-i="${i}" data-id="${esc(idOf(it))}" data-key="${esc(b.answers[String(q.number)])}" data-area="${esc(a.slug)}" data-name="${esc(a.name)}" style="--c:${a.color}" hidden>
   <h2 class="jg-area" tabindex="-1"><span class="sr">Pregunta ${i + 1} de 5: </span>${esc(a.name)}</h2>
-  <div class="jg-paper">${text}${stimulus}${it.areaName === "Inglés" ? `<p class="jg-dir">¿Cómo sigue la conversación?</p>` : ""}<div class="jg-stem">${renderRich(q.stem_md)}</div></div>
+  <div class="jg-paper">${text}${stimulus}${it.areaName === "Inglés" && !text ? `<p class="jg-dir">¿Cómo sigue la conversación?</p>` : ""}<div class="jg-stem">${renderRich(q.stem_md)}</div></div>
   <div class="jg-opts">${q.options.map((o) => `<button type="button" class="jg-opt" data-l="${esc(o.letter)}"><b>${esc(o.letter)}</b><span>${renderRich(clean(o.text_md))}</span></button>`).join("")}</div>
   <p class="jg-src">Fuente: ICFES, Saber 11, ${esc(b.label)}, pregunta ${q.number}</p>
 </section>`;

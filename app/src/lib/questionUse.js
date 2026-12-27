@@ -234,13 +234,26 @@ export function mapTotals(rows) {
   };
 }
 
-// The booklet a student practises freely: the same exam without the questions the school holds back from them.
-// Returns the exam itself when nothing is hidden, so screens that compare by identity keep working.
+// A question that reached the bank without its options cannot be answered: a student never gets it, nor loses points for it.
+export const answerable = (q) => !q.options || q.options.length > 1;
+
+// The booklet a student practises freely: the same exam without the questions the school holds back from them (held) and
+// without the ones nobody can answer (less: some question is left out, whatever the reason).
+// Returns the exam itself when nothing is left out, so screens that compare by identity keep working.
+// Asked again for the same exam it gives the same object, also when something was left out.
+const lastFree = new WeakMap();
 export function withoutHidden(exam, hidden, slug) {
-  if (!exam || !hidden) return exam;
-  if (hidden.slugs.has(slug)) return { ...exam, questions: [], sections: exam.sections.map((s) => ({ ...s, questions: [] })), held: true };
-  const off = hidden.keys.get(slug);
-  if (!off?.size || !exam.questions.some((q) => off.has(q.key))) return exam;
-  const keep = (q) => !off.has(q.key);
-  return { ...exam, questions: exam.questions.filter(keep), sections: exam.sections.map((s) => ({ ...s, questions: s.questions.filter(keep) })).filter((s) => s.questions.length), held: true };
+  if (!exam) return exam;
+  const last = lastFree.get(exam);
+  if (last && last.hidden === hidden && last.slug === slug) return last.free;
+  const free = leaveOut(exam, hidden, slug);
+  lastFree.set(exam, { hidden, slug, free });
+  return free;
+}
+function leaveOut(exam, hidden, slug) {
+  if (hidden?.slugs.has(slug)) return { ...exam, questions: [], sections: exam.sections.map((s) => ({ ...s, questions: [] })), held: true, less: true };
+  const off = hidden?.keys.get(slug);
+  const keep = (q) => answerable(q) && !off?.has(q.key);
+  if (exam.questions.every(keep)) return exam;
+  return { ...exam, questions: exam.questions.filter(keep), sections: exam.sections.map((s) => ({ ...s, questions: s.questions.filter(keep) })).filter((s) => s.questions.length), held: exam.questions.some((q) => off?.has(q.key)), less: true };
 }

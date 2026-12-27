@@ -2,6 +2,10 @@
 // forms (school demo request and launch-discount list).
 document.documentElement.classList.add("js");
 
+// Print buttons, and forms that work on their own page. As attributes (onclick, onsubmit) the security policy blocks them.
+document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-print]")) window.print(); });
+document.addEventListener("submit", function (e) { if (e.target.matches && e.target.matches("[data-stay]")) e.preventDefault(); });
+
 (function () {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 

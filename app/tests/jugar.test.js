@@ -24,6 +24,13 @@ describe("the rounds of /jugar/", () => {
     expect(new Set(all).size).toBe(15);
     expect(all.join()).not.toMatch(/formula|largo/);
   });
+  it("take a question with its text when a test has none on its own", () => {
+    const pool = (area) => ["a", "b", "c"].map((n, i) => item(`${area}-${n}`, i + 1, "¿Cuál?", area === "Lectura crítica" ? { g: { passage_md: "Texto ".repeat(9 - i) } } : {}));
+    const rounds = chooseRounds(pool);
+    expect(rounds).toHaveLength(3);
+    expect(rounds[0][4]).toMatchObject({ areaName: "Lectura crítica", withText: true, b: { name: "Lectura crítica-c" } });
+    expect(rounds[0][0].withText).toBe(false);
+  });
   it("leave out a round that cannot be completed", () => {
     expect(chooseRounds(() => [])).toEqual([]);
   });

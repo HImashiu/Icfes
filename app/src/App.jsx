@@ -12,7 +12,7 @@ import { pickBooklet } from "./lib/booklets.js";
 import { linkFigures, parseFigureSpecs, prepareExam } from "./lib/figures.js";
 import { applyTheme, currentTheme } from "./lib/theme.js";
 import { AuthContext, claimMessage, pendingTeacherCode, useAuth } from "./lib/auth.jsx";
-import { LIMIT_MESSAGES, getJson, reveal, withRevealed } from "./lib/data.js";
+import { LIMIT_MESSAGES, getJson, openMessage, patiently, reveal, withRevealed } from "./lib/data.js";
 import { limited, monthExams, sharedExams } from "./lib/monthSet.js";
 import { backendConfigured } from "./lib/supabase.js";
 import DemoBanner from "./demo/DemoBanner.jsx";
@@ -37,6 +37,7 @@ import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
 import { pendingMisses, repechajeKeys } from "./lib/repechaje.js";
 import { hiddenFor, withoutHidden } from "./lib/questionUse.js";
+import { useBackButton } from "./lib/backButton.js";
 import { orderQuestions } from "./lib/order.js";
 import { answerChanges, logAnswer, trackVisit } from "./lib/usage.js";
 import { clearQuickStart, readQuickArea, readQuickExam, readQuickQuestion, readQuickStart } from "./lib/quickStart.js";
@@ -369,7 +370,7 @@ export default function App() {
       setSelected(next);
       return next;
     } catch (err) {
-      setOpenError(err.message);
+      setOpenError(openMessage(err));
       return null;
     } finally {
       setOpening(false);
@@ -573,7 +574,7 @@ export default function App() {
       slug: selected.slug,
       scope,
       // Held-back questions leave the set; a drawn run lists the questions it covers, in the order it shows them.
-      ...(drawn || free.held ? { keys: drawn ? drawn.keys : orderQuestions(questions, scope === "all" ? order : null).map((q) => q.key) } : {}),
+      ...(drawn || free.less ? { keys: drawn ? drawn.keys : orderQuestions(questions, scope === "all" ? order : null).map((q) => q.key) } : {}),
       mode,
       durationSec: mode === "timed" ? timedSeconds(questions) : null,
       startedAt: Date.now(),
@@ -790,17 +791,27 @@ export default function App() {
     gradingRef.current = attempt.startedAt;
     const started = attempt.startedAt;
     const keys = questionsForAttempt(selected.exam, attempt).map((q) => q.key);
-    revealKeys(attempt.slug, keys, { answers: attempt.answers, submit: { client_id: String(started), assignment_id: attempt.assignmentId ?? null } })
+    patiently(() => revealKeys(attempt.slug, keys, { answers: attempt.answers, submit: { client_id: String(started), assignment_id: attempt.assignmentId ?? null } }))
       .then((r) => setAttempt((a) => (sameAttempt(a, started) ? { ...a, receipt: r.receipt ?? null, graded: !a.assignmentId || !signedIn, gradeFailed: !r.receipt } : a)))
-      .catch(() => setAttempt((a) => (sameAttempt(a, started) ? { ...a, graded: true, gradeFailed: true } : a)));
+      .catch((err) => setAttempt((a) => (sameAttempt(a, started) ? { ...a, graded: true, gradeFailed: true, ungraded: err?.limit ? err.message : "No hubo conexión para calificar." } : a)));
   }, [attempt, selected, revealKeys, signedIn]);
+  const gradeAgain = useCallback(() => {
+    gradingRef.current = null;
+    setAttempt((a) => (a?.ungraded ? { ...a, ungraded: null, graded: false, gradeFailed: false, synced: false } : a));
+  }, []);
 
   // A delivered attempt is saved to the backend once (a retry with the same id replaces it, never duplicates).
+  // Without a connection it is tried again when the signal comes back, or after a while.
+  const [saveTry, setSaveTry] = useState(0);
+  const savingRef = useRef(null);
   useEffect(() => {
     if (!signedIn || !attempt || attempt.readOnly || !attempt.submittedAt || attempt.synced) return;
     if (!selected || selected.slug !== attempt.slug) return;
     if (selected.serverGraded && !attempt.receipt && !attempt.gradeFailed) return;
     const started = attempt.startedAt;
+    const turn = `${started}:${saveTry}:${attempt.receipt ? 1 : 0}`;
+    if (savingRef.current === turn) return;
+    savingRef.current = turn;
     const row = { ...attemptRow(attempt, questionsForAttempt(selected.exam, attempt), selected.key, selected.keyStatus), receipt: attempt.receipt ?? null };
     const after = () => {
       setAttempt((a) => (sameAttempt(a, started) ? { ...a, synced: true } : a));
@@ -813,8 +824,16 @@ export default function App() {
     auth.api
       .uploadAttempt(row, auth.profile.id)
       .then(after)
-      .catch(() => setAttempt((a) => (sameAttempt(a, started) ? { ...a, graded: true } : a)));
-  }, [signedIn, attempt, selected, auth.api, auth.profile, loadAssigned, revealKeys]);
+      .catch(() => {
+        setAttempt((a) => (sameAttempt(a, started) && !a.graded ? { ...a, graded: true } : a));
+        setTimeout(() => setSaveTry((n) => n + 1), Math.min(60e3, 5000 * 2 ** saveTry));
+      });
+  }, [signedIn, attempt, selected, auth.api, auth.profile, loadAssigned, revealKeys, saveTry]);
+  useEffect(() => {
+    const on = () => { gradeAgain(); setSaveTry((n) => n + 1); };
+    window.addEventListener("online", on);
+    return () => window.removeEventListener("online", on);
+  }, [gradeAgain]);
 
   // Reopened attempts (history, assigned results, reports): ask the server for the answers of their questions.
   const reviewRef = useRef(null);
@@ -864,6 +883,21 @@ export default function App() {
     setAttempt(null);
     setLive(null);
   };
+
+  // The phone's Back button goes to the screen before (lib/backButton.js). Leaving an exam that way keeps it to be
+  // finished later, like its own X; a screen whose exam is no longer open becomes Inicio.
+  useBackButton({ view, ...(view === "subjects" ? { subjectTab, subjectId } : view === "progress" ? { progressTab } : view === "friends" ? { friendsTab } : {}) }, (to) => {
+    const done = to.view === "results" || to.view === "review";
+    const lost = done ? !attempt?.submittedAt : to.view === "test" ? !attempt || attempt.submittedAt : to.view === "livePlay" ? !live : false;
+    if (view === "test" || lost) setAttempt(null);
+    if (view === "livePlay") setLive(null);
+    if ("subjectTab" in to) { setSubjectTab(to.subjectTab); setSubjectId(to.subjectId); }
+    if ("progressTab" in to) setProgressTab(to.progressTab);
+    if ("friendsTab" in to) setFriendsTab(to.friendsTab);
+    setView(lost ? "home" : to.view);
+  }, view === "teacher" || adminPage);
+  // Off its screen the address is gone, so opening the same link again (#planes…) works.
+  useEffect(() => { if (hashNow && !window.location.hash) setHashNow(""); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Presentation for schools (not in the navigation): open the app with #presentacion.
   if (typeof window !== "undefined" && window.location.hash.startsWith("#presentacion")) {
@@ -1080,7 +1114,10 @@ export default function App() {
       {view === "results" && attempt && selected && selected.serverGraded && !attempt.readOnly && !attempt.graded && (
         <Loading page label="Calificando…" />
       )}
-      {view === "results" && attempt && selected && !(selected.serverGraded && !attempt.readOnly && !attempt.graded) && (
+      {view === "results" && attempt?.ungraded && (
+        <div className="notice" role="alert"><p><strong>Tus respuestas están guardadas, pero falta calificarlas.</strong> {attempt.ungraded}</p><button type="button" className="primary" onClick={gradeAgain}>Calificar ahora</button></div>
+      )}
+      {view === "results" && attempt && !attempt.ungraded && selected && !(selected.serverGraded && !attempt.readOnly && !attempt.graded) && (
         <Results
           onAlbum={() => go("achievements")}
           title={examTitle}

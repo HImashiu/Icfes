@@ -1,39 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { cornerAt, fold, pagesOf, polygon, reach, viewCount, viewOf } from "../src/lib/pageFold.js";
+import { cornerAt, fold, moves, mul, pagesOf, reach, shift, viewCount, viewOf } from "../src/lib/pageFold.js";
 
 const W = 400;
 const H = 600;
-const area = (p) => Math.abs(p.reduce((s, [x, y], i) => { const [u, v] = p[(i + 1) % p.length]; return s + x * v - u * y; }, 0)) / 2;
 const put = ([a, b, c, d, e, f], [x, y]) => [a * x + c * y + e, b * x + d * y + f];
+const near = (p, q) => p.forEach((v, i) => expect(v).toBeCloseTo(q[i], 4));
 
 describe("a page turned by its corner", () => {
-  it("flat, there is nothing to draw; turned, the whole back lies where it belongs", () => {
+  it("flat, there is nothing to draw; turned, the back lies where it belongs", () => {
     expect(fold({ x: W, y: H }, W, H)).toBeNull();
-    for (const s of [1, -1]) {
-      const f = fold(cornerAt(1, W, H), W, H, { s });
-      expect(area(f.lifted)).toBeCloseTo(W * H);
-      f.matrix.forEach((v, i) => expect(v).toBeCloseTo([1, 0, 0, 1, 0, 0][i]));
-    }
-  });
-  it("no paper is lost at any moment, and the corner is under the finger", () => {
-    for (const top of [false, true]) for (const s of [1, -1]) for (const t of [0.05, 0.3, 0.5, 0.8]) for (const dy of [-200, 0, 150]) {
-      const p = cornerAt(t, W, H, { top, dy });
-      const f = fold(p, W, H, { top, s });
-      expect(area(f.flat) + area(f.lifted)).toBeCloseTo(W * H);
-      // The back's own corner (outer edge, once turned at -s·w) is drawn at P.
-      const [x, y] = put(f.matrix, [-s * W, top ? 0 : H]);
-      expect(x).toBeCloseTo(s * p.x);
-      expect(y).toBeCloseTo(p.y);
-    }
+    for (const s of [1, -1]) near(fold(cornerAt(1, W, H), W, H, { s }).matrix, [1, 0, 0, 1, 0, 0]);
   });
   it("the paper does not stretch: it stays held at the spine", () => {
     const p = reach({ x: -900, y: -700 }, W, H);
     expect(Math.hypot(p.x, p.y - H)).toBeLessThanOrEqual(W + 0.01);
-    expect(fold(cornerAt(0.6, W, H, { dy: -900 }), W, H).flat.some(([x, y]) => x < 1 && y > H - 1)).toBe(true);
+    const { m, n } = fold(cornerAt(0.6, W, H, { dy: -900 }), W, H);
+    expect((0 - m.x) * n.x + (H - m.y) * n.y).toBeLessThanOrEqual(0.01); // the foot of the spine is not lifted
   });
-  it("writes clip paths, also for an empty part", () => {
-    expect(polygon([[0, 0], [1, 0], [1, 2]], ([x, y]) => [x + 1, y])).toBe("polygon(1.0px 0.0px, 2.0px 0.0px, 2.0px 2.0px)");
-    expect(polygon([])).toMatch(/^polygon/);
+  it("only moves pictures: the front stays where it was, the back's corner is under the finger, both cut at the fold", () => {
+    for (const top of [false, true]) for (const s of [1, -1]) for (const t of [0.02, 0.3, 0.5, 0.8, 0.99]) for (const dy of [-200, 0, 150]) {
+      const p = cornerAt(t, W, H, { top, dy });
+      const f = fold(p, W, H, { top, s });
+      const front = s > 0 ? W : 0;
+      const back = s > 0 ? 0 : W;
+      const m = moves(f, { s, w: W, h: H, spine: W, front, back });
+      // As the browser puts them: each sheet `left` px into the window, moved by its own matrix, then by the window's.
+      const seen = (left, inner) => mul(m.window, mul(shift(left), inner));
+      near(put(seen(front, m.front), [10, 20]), [front + 10, 20]);
+      near(put(seen(back, m.back), [s > 0 ? 0 : W, top ? 0 : H]), [W + s * p.x, p.y]);
+      near(put(mul(shift(back), m.sheet), [s > 0 ? 0 : W, top ? 0 : H]), [W + s * p.x, p.y]);
+      // The window ends on the fold, halfway between the corner and where it was.
+      const inside = ([x, y]) => (x - W - s * f.m.x) * s * f.n.x + (y - f.m.y) * f.n.y;
+      expect(inside(put(m.window, [m.box, 0]))).toBeCloseTo(0);
+      expect(inside(put(m.window, [0, 0]))).toBeLessThan(0);
+      // And it holds the whole sheet on that side.
+      const [x, y] = put(m.front, [s > 0 ? 0 : W, top ? H : 0]);
+      expect(x + front).toBeGreaterThan(0);
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(2 * m.box);
+    }
   });
 });
 

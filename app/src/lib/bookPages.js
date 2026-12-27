@@ -17,7 +17,8 @@ export function numbering(questions) {
 export function pageSize(roomW, roomH) {
   const spread = roomW >= 860 && roomW / roomH > 1.12;
   const h = Math.max(320, Math.floor(roomH));
-  const w = Math.floor(spread ? Math.min(roomW / 2, h * 0.86) : roomW < 600 ? roomW : Math.min(roomW, h * 0.84));
+  const fits = Math.floor(spread ? Math.min(roomW / 2, h * 0.86) : roomW < 600 ? roomW : Math.min(roomW, h * 0.84));
+  const w = spread ? fits - (fits % 2) : fits; // the closed book sits half a page to the side: on whole pixels
   const phone = w < 480;
   const low = h < 620;
   const padX = phone ? 18 : Math.round(w * 0.07);

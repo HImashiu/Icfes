@@ -287,7 +287,7 @@ ${qHtml(items)}
       <p class="prose" id="g-rep-sub"></p>
       <div class="g-big"><b id="g-rep-n">0</b><span>estudiantes respondieron</span></div>
       <ul class="g-bars" id="g-rep-bars"></ul>
-      <div class="g-row g-noprint"><button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button><a class="btn btn-go" href="${up}app/#docente" data-ev="curso:upgrade">Crear mi espacio docente <span class="go" aria-hidden="true"></span></a></div>
+      <div class="g-row g-noprint"><button type="button" class="btn btn-ghost" data-print>Imprimir</button><a class="btn btn-go" href="${up}app/#docente" data-ev="curso:upgrade">Crear mi espacio docente <span class="go" aria-hidden="true"></span></a></div>
     </div>
     <div class="g-card"><h2>Por estudiante</h2><div class="tbl"><table><thead><tr><th>Estudiante</th><th>Aciertos</th><th>Puntaje estimado</th><th>Prueba más floja</th></tr></thead><tbody id="g-rep-rows"></tbody></table></div></div>
     <div class="g-card"><h2>Por pregunta</h2><p class="prose">Qué parte del curso acertó cada pregunta. Las más bajas son las primeras para repasar en clase.</p><ul class="g-bars" id="g-rep-q"></ul></div>
@@ -328,7 +328,7 @@ ${qHtml(items)}
   <p class="prose">Escoge el puntaje global que quieres y te decimos cuántas respuestas correctas necesitas en cada prueba, sobre el número real de preguntas del Saber 11.</p>
 </div></section>
 <section class="wrap narrow g-tool" data-tool="inversa">
-  <form class="g-card" id="g-inv" onsubmit="return false">
+  <form class="g-card" id="g-inv" data-stay>
     <label class="g-field">Puntaje global meta: <b id="g-inv-v">300</b><input type="range" id="g-inv-g" min="150" max="480" step="5" value="300" style="padding:0;border:0;background:transparent" /></label>
     <ul class="g-bars" id="g-inv-bars" aria-live="polite"></ul>
     <p class="caption" style="margin-top:14px">Supone el mismo puntaje en cada prueba. ¿Tu carrera pondera distinto? Mira el <a href="${up}puntaje-icfes/">puntaje por universidad</a>.</p>
@@ -368,7 +368,7 @@ ${cta(up, "Empieza a sumar respuestas correctas")}`;
   <p class="prose">Dinos cuándo es tu examen, cuánto tiempo tienes y qué pruebas te cuestan más. Te armamos un plan semana a semana hasta el Saber 11, para imprimir o para llevar a tu calendario con recordatorios.</p>
 </div></section>
 <section class="wrap narrow g-tool" data-tool="plan">
-  <form class="g-card" id="g-plan" onsubmit="return false">
+  <form class="g-card" id="g-plan" data-stay>
     <div class="g-grid">
       <label class="g-field">Fecha de tu examen<input type="date" name="exam" required value="${EXAM_2027.B}" /></label>
       <label class="g-field">Días de estudio por semana<select name="days">${[2, 3, 4, 5, 6].map((d) => `<option ${d === 4 ? "selected" : ""}>${d}</option>`).join("")}</select></label>
@@ -377,7 +377,7 @@ ${cta(up, "Empieza a sumar respuestas correctas")}`;
     </div>
     <p class="g-field" style="margin-top:14px">¿Qué pruebas te cuestan más?</p>
     <div class="g-row" style="margin-top:4px">${TEST_IDS.map((id) => `<label class="g-check" style="margin:0"><input type="checkbox" name="weak" value="${id}" ${id === "ma" ? "checked" : ""} /> ${esc(TEST_NAMES[id])}</label>`).join("")}</div>
-    <div class="g-row g-noprint"><button type="button" class="btn btn-primary" id="g-plan-go">Armar mi plan</button><button type="button" class="btn btn-ghost" id="g-plan-ics">Agregar a mi calendario</button><button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button></div>
+    <div class="g-row g-noprint"><button type="button" class="btn btn-primary" id="g-plan-go">Armar mi plan</button><button type="button" class="btn btn-ghost" id="g-plan-ics">Agregar a mi calendario</button><button type="button" class="btn btn-ghost" data-print>Imprimir</button></div>
   </form>
   <div id="g-plan-out" aria-live="polite"></div>
   <form class="g-card g-noprint g-hidden" id="g-lead">
@@ -470,7 +470,7 @@ ${cta(up, "Usa los días que faltan")}`;
   <span class="tag" style="background:${f.color}">${esc(f.name)}</span>
   <h1>${esc(f.title)}</h1>
   <p class="prose">${esc(f.intro)}</p>
-  <div class="cta-row g-noprint"><button type="button" class="btn btn-primary" onclick="window.print()" data-ev="formulas:print">Imprimir la hoja</button><a class="btn btn-ghost" href="${up}preguntas-icfes/${areaSlug}/">Practicar con preguntas</a></div>
+  <div class="cta-row g-noprint"><button type="button" class="btn btn-primary" data-print data-ev="formulas:print">Imprimir la hoja</button><a class="btn btn-ghost" href="${up}preguntas-icfes/${areaSlug}/">Practicar con preguntas</a></div>
 </div></section>
 <section class="wrap narrow g-tool">
   ${sheet(f)}
@@ -749,7 +749,7 @@ ${cta(up, "Practica con más preguntas")}`;
   <p class="prose">Guías, preguntas por tema, exámenes anteriores, universidades, becas y herramientas para el ICFES.</p>
 </div></section>
 <section class="wrap narrow g-tool" data-tool="buscar" data-no-sticky>
-  <form class="g-search" id="g-search" role="search" onsubmit="return false"><label class="g-field" style="flex:1"><span class="sr-only" style="position:absolute;left:-9999px">Buscar</span><input type="search" name="q" id="g-q" placeholder="Ej.: puntaje Univalle, probabilidad, inscripción" autocomplete="off" /></label></form>
+  <form class="g-search" id="g-search" role="search" data-stay><label class="g-field" style="flex:1"><span class="sr-only" style="position:absolute;left:-9999px">Buscar</span><input type="search" name="q" id="g-q" placeholder="Ej.: puntaje Univalle, probabilidad, inscripción" autocomplete="off" /></label></form>
   <ul class="g-results" id="g-results" aria-live="polite"></ul>
   <p class="prose g-hidden" id="g-none">No encontramos eso todavía. Lo anotamos para escribirlo. Mientras tanto, mira las <a href="${up}herramientas-icfes/">herramientas</a> o las <a href="${up}preguntas-icfes/">preguntas por área</a>.</p>
 </section>`;
@@ -766,7 +766,7 @@ ${cta(up, "Practica con más preguntas")}`;
   <p class="prose">Los certificados de práctica de Cóndor tienen un código de 8 letras y números. Escríbelo para ver a quién se le dio y qué práctica respalda.</p>
 </div></section>
 <section class="wrap narrow g-tool" data-tool="verificar" data-no-sticky>
-  <form class="g-card g-search" id="g-ver" onsubmit="return false"><label class="g-field" style="flex:1">Código<input name="c" maxlength="8" required autocapitalize="off" /></label><button class="btn btn-primary" type="submit" style="align-self:end">Verificar</button></form>
+  <form class="g-card g-search" id="g-ver" data-stay><label class="g-field" style="flex:1">Código<input name="c" maxlength="8" required autocapitalize="off" /></label><button class="btn btn-primary" type="submit" style="align-self:end">Verificar</button></form>
   <div class="g-card g-cert g-hidden" id="g-ver-out" aria-live="polite"></div>
   <p class="prose">El certificado de práctica dice cuánto practicó una persona en Cóndor. No es un resultado oficial del ICFES.</p>
 </section>`;
@@ -788,7 +788,7 @@ ${cta(up, "Practica con más preguntas")}`;
     <div class="qr" id="g-qr" role="img" aria-label="Código QR"></div>
     <div><p id="g-poster-line">Escanea y responde tu primera pregunta en segundos.</p><p class="url" id="g-poster-url">condoricfes.com</p></div>
   </div>
-  <div class="g-row g-noprint" style="justify-content:center"><button type="button" class="btn btn-primary" onclick="window.print()" data-ev="cartel:print">Imprimir el cartel</button></div>
+  <div class="g-row g-noprint" style="justify-content:center"><button type="button" class="btn btn-primary" data-print data-ev="cartel:print">Imprimir el cartel</button></div>
 </section>`;
     putRaw(path, page({ siteUrl, path, title: "Cartel con código QR · Cóndor", desc: "Imprime un cartel con tu código QR para practicar el ICFES en Cóndor.", body: css(up) + body, crumbs: [{ name: "Cartel", path }], script: "tools.js", jsonLd: [{ "@type": "WebPage", name: "Cartel", url: siteUrl + path }] }));
   }
@@ -866,6 +866,8 @@ ${items.slice(0, 30).map((it) => `  <entry>
 
   // ------------------------------------------------------------------ /jugar/: five questions, no account
   if (buildJugar({ siteUrl, write, esc, renderRich, areaOf, publicItems, find: findItem, icons: ctx.icons, brand: ctx.brand })) pages.push("jugar/");
+  // The home page and the social networks send people there: a site without it must not be published.
+  else if (bank.length) throw new Error("[build-jugar] /jugar/ could not be made: no round has a question of each test");
   return pages;
 }
 
