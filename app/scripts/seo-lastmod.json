@@ -145,7 +145,7 @@
   "first": "2026-11-13"
  },
  "cuantas-preguntas-acertar-icfes/": {
-  "hash": "5babb3922eff27b3",
+  "hash": "7acf9a29672d6ad8",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -165,8 +165,8 @@
   "first": "2026-11-13"
  },
  "diagnostico-icfes/curso/": {
-  "hash": "ffc95bf2b514b949",
-  "date": "2026-11-13",
+  "hash": "5aa44e42cb0bb555",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "estructura-examen-icfes/": {
@@ -375,17 +375,17 @@
   "first": "2026-11-13"
  },
  "formulas-icfes/fisica/": {
-  "hash": "db0fed42a0328c9d",
+  "hash": "c2101baf377b5db3",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/matematicas/": {
-  "hash": "493c4b65670da562",
+  "hash": "41614c79d7b21ac2",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/quimica/": {
-  "hash": "70762ff29cf0eab7",
+  "hash": "816822820e25bf79",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
@@ -395,19 +395,24 @@
   "first": "2026-11-13"
  },
  "herramientas-icfes/": {
-  "hash": "eb2b1126ab237320",
+  "hash": "289d3b8169b677db",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "inscripcion-icfes/": {
-  "hash": "ca407d81c3d420b8",
+  "hash": "2853a9ed2cd2213e",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "insertar/": {
-  "hash": "29975871b1466c99",
-  "date": "2026-11-13",
+  "hash": "57864fcca8cb4a5c",
+  "date": "2026-12-27",
   "first": "2026-11-13"
+ },
+ "jugar/": {
+  "hash": "30be8fa25746d28f",
+  "date": "2026-12-27",
+  "first": "2026-12-27"
  },
  "niveles-de-desempeno-icfes/": {
   "hash": "601483b53b91c12d",
@@ -425,7 +430,7 @@
   "first": "2026-11-13"
  },
  "plan-de-estudio-icfes/": {
-  "hash": "f36ee562c02a9177",
+  "hash": "9b59bf7c788040c7",
   "date": "2026-12-27",
   "first": "2026-11-13"
  },
