@@ -22,13 +22,13 @@ def save(im, folder, name):
     im.save(res / folder / name, optimize=True)
 
 
-# One colour, for notifications and themed icons: the shape without its light parts (face and tassel).
+# One colour, for notifications and themed icons: the shape without its light parts (face and eyes).
 px = owl.load()
 one = Image.new("RGBA", owl.size)
 for y in range(owl.height):
     for x in range(owl.width):
         r, g, b, a = px[x, y]
-        light = r > 200 and g > 100
+        light = r > 200 and g > 100 and b > 90
         one.putpixel((x, y), (255, 255, 255, 0 if light else a))
 
 for name, k in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
