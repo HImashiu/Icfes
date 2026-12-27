@@ -188,7 +188,12 @@ function Checkout({ me, initial, api, onReload, plan, prices }) {
 
   const choices = PLANS.filter((p) => p.student && (p.id !== "examen" || cals.length));
   const id = choices.some((p) => p.id === plan) ? plan : "plus";
-  const quote = quoteOf(id, { cal, from: start }, prices);
+  const [, tick] = useState(0);
+  const quote = quoteOf(id, { cal, from: start, at: new Date() }, prices); // the server works out the same one
+  useEffect(() => { // a deal that starts or ends with the page open changes the price on it
+    const t = setInterval(() => tick((x) => x + 1), 20000);
+    return () => clearInterval(t);
+  }, []);
   const price = cop(quote.cents / 100);
   const renews = id === "parche" || (id === "plus" && kind === "monthly");
   const trial = id === "plus" && renews && !noTrial ? me.trial : 0;
@@ -234,7 +239,7 @@ function Checkout({ me, initial, api, onReload, plan, prices }) {
       {id === "examen" && <Radios legend="¿Cuál es tu calendario?" name="pp-cal" value={cal} onChange={pick(setCal)} options={cals.map((c) => [c, `Calendario ${c}`, `Examen el ${examDay(c)}`])} />}
       {id === "ruta" && <Radios legend="¿A cuánto le apuntas?" name="pp-target" value={target} onChange={pick(setTarget)} options={RUTA_TARGETS.map((t) => [t, String(t), `${WEEKLY[t]} preguntas por semana`])} />}
       <dl className="pp-facts">
-        <div><dt>Hoy pagas</dt><dd>{trial ? cop(0) : price}</dd></div>
+        <div><dt>Hoy pagas</dt><dd>{quote.was && <><s>{cop(quote.was / 100)}</s> </>}{trial ? cop(0) : price}</dd></div>
         {trial ? <div><dt>Primer cobro</dt><dd>{price} el {longDate(first)}</dd></div>
           : renews ? <div><dt>Siguiente cobro</dt><dd>{price} el {longDate(plusMonth(start))}</dd></div>
             : <div><dt>Plus hasta el</dt><dd>{longDate(until)}</dd></div>}

@@ -1,4 +1,5 @@
 import { isFullSession, nextSession, simulacros } from "../lib/simulacro.js";
+import { examAccess } from "../lib/freeLimits.js";
 import { gradeAttempt, isAdjusted, itemFromAttempt } from "../lib/grading.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CountUp from "../components/CountUp.jsx";
@@ -47,7 +48,7 @@ const WhatsAppMark = () => (
 );
 const isPhone = typeof window !== "undefined" && !window.matchMedia?.("(min-width: 768px)").matches;
 
-export default function Results({ title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, onAlbum = null, grading = null, exams = [], onStartSession, retryLabel = null }) {
+export default function Results({ sims = null, onPlus = null, title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, onAlbum = null, grading = null, exams = [], onStartSession, retryLabel = null }) {
   const score = scoreAttempt(questions, attempt.answers, answerKey);
   const preliminary = keyStatus !== "official";
   // A simulacro is graded like the real exam: blanks count as wrong, so the score is out of every question.
@@ -207,7 +208,9 @@ export default function Results({ title, questions, attempt, answerKey, keyStatu
               <span className="label">Puntaje Saber 11</span>
               <strong className="display">Falta la Sesión {sim.s1 ? 2 : 1}</strong>
               <span className="caption">El puntaje sale con el examen completo: Sesión 1 y Sesión 2 de {sim.code}.</span>
-              {nextUp && onStartSession && <button type="button" className="primary small" onClick={() => onStartSession(nextUp.slug)}>Hacer Sesión {nextUp.n}</button>}
+              {nextUp && examAccess(sims, nextUp.slug) === "locked"
+                ? <button type="button" className="primary small" onClick={onPlus}><Icon name="lock" size={16} strokeWidth={3} /> Abrir la Sesión {nextUp.n} con Plus</button>
+                : nextUp && onStartSession && <button type="button" className="primary small" onClick={() => onStartSession(nextUp.slug)}>Hacer Sesión {nextUp.n}</button>}
             </div>
           )}
           {sim?.complete && (

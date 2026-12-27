@@ -35,7 +35,7 @@ import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./compo
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
 import { pendingMisses, repechajeKeys } from "./lib/repechaje.js";
-import { FREE_REVIEWS, hasTools, reviewsLeft, spendReviews } from "./lib/freeLimits.js";
+import { FREE_REVIEWS, hasTools, reviewsLeft, spendReviews, PLUS_EXAMS, examAccess } from "./lib/freeLimits.js";
 import { hiddenFor, withoutHidden } from "./lib/questionUse.js";
 import { useBackButton } from "./lib/backButton.js";
 import { orderQuestions } from "./lib/order.js";
@@ -48,7 +48,7 @@ import Friends, { FriendsPulse } from "./screens/Friends.jsx";
 import { setDemoSample } from "./lib/friends.js";
 import { noteConsent, notePracticeDone, onSignedIn, registerServiceWorker } from "./lib/growth/app.js";
 import { noteAnswered } from "./lib/growth/events.js";
-import { localQuota, spendLocal, takeLocalSimulacro } from "./lib/practiceQuota.js";
+import { localQuota, spendLocal, localSimulacros, takeLocalSimulacro } from "./lib/practiceQuota.js";
 import { drawPractice, randomSeed } from "./lib/practiceDraw.js";
 import { resolveModel, xpFactor } from "./lib/grading.js";
 import { attemptForAssignment, attemptRow, attemptsLeft, kindMode, questionsForAttempt, revealAllowed } from "./lib/assignments.js";
@@ -261,6 +261,7 @@ export default function App() {
   }, []);
   // Today's free-practice allowance (null until read). A run that is starting blocks a second start.
   const [quota, setQuota] = useState(null);
+  const [sims, setSims] = useState(null); // the exams this student can open (lib/freeLimits.js examAccess)
   const [plusAt, setPlusAt] = useState(0); // Plus just started (screens/PlusPay.jsx): read again what this month opens
   const startingRef = useRef(false);
   const [theme, setTheme] = useState(() => currentTheme());
@@ -524,11 +525,18 @@ export default function App() {
     }
     return spendLocal(want);
   };
-  // Full simulacros (migration 0053): a monthly allowance plus the ones friends earn. Staff are never limited.
+  // Exams (migration 0062): half of one, once, for free; Plus opens whole ones each month, and friends earn more. Staff
+  // are never limited, and a member the server cannot confirm now is not left outside.
+  const staff = signedIn && auth.profile?.role && auth.profile.role !== "student";
+  const readSims = useCallback(async () => {
+    if (staff) return null;
+    if (signedIn && auth.api && !demoEnabled) { try { return await auth.api.simulacroQuota(); } catch { return null; } }
+    return localSimulacros();
+  }, [signedIn, staff, auth.api]);
   const takeSimulacro = async (slug) => {
-    if (signedIn && auth.profile?.role && auth.profile.role !== "student") return { granted: true };
+    if (staff) return { granted: true };
     if (signedIn && auth.api) {
-      try { return await auth.api.takeSimulacro(slug); } catch { /* fall back to this browser */ }
+      try { return await auth.api.takeSimulacro(slug); } catch { if (quota?.plus) return { granted: true }; }
     }
     return takeLocalSimulacro(slug);
   };
@@ -547,7 +555,8 @@ export default function App() {
   const reviewLeft = freePlan ? reviewsLeft() : null;
   useEffect(() => {
     if (view === "setup" || view === "home" || view === "custom" || view === "progress") readQuota().then(setQuota).catch(() => null);
-  }, [view, readQuota]);
+    if (view === "setup" || view === "home" || view === "progress" || view === "results") readSims().then(setSims).catch(() => null);
+  }, [view, readQuota, readSims]);
 
   // Free practice: the questions are drawn at random from the booklet, within today's allowance, and shown in a random
   // order (areas keep the order the student chose). The booklet's name is not shown in the run. A full simulacro
@@ -564,9 +573,9 @@ export default function App() {
       try {
         const sim = await takeSimulacro(selected.slug);
         if (!sim.granted) {
-          return outOf(signedIn
-            ? "Ya usaste los simulacros completos que tenías. Cada amigo que cuenta te da más."
-            : "Ya hiciste el simulacro completo de este mes. Entra con tu cuenta e invita amigos para tener más.");
+          setSims(sim);
+          return outOf(sim.plus ? `Ya hiciste tus ${PLUS_EXAMS} simulacros de este mes. El día 1 se abren otros.`
+            : `Ya usaste tu medio simulacro gratis. Con Plus son ${PLUS_EXAMS} completos al mes; cada amigo que invites te da uno.`, !sim.plus);
         }
       } finally {
         startingRef.current = false;
@@ -961,7 +970,7 @@ export default function App() {
     if (!condorOn || !["home", "subjects"].includes(view)) return null;
     const history = loadHistory();
     const goal = loadGoal();
-    const day = condorDay({ goal, history, exams: studentExams, daysLeft: daysUntil(goal.examDate), preferSlug: selected?.slug ?? null });
+    const day = condorDay({ goal, history, exams: studentExams, daysLeft: daysUntil(goal.examDate), preferSlug: selected?.slug ?? null, simulacros: examAccess(sims) !== "locked" });
     return { ...day, goal, rows: condorTaskRows(day, history) };
   })();
   const practiceExam = selected ? withoutHidden(selected.exam, hidden, selected.slug) : null;
@@ -1047,6 +1056,7 @@ export default function App() {
 
       {view === "home" && (
         <Home
+          sims={sims}
           exam={selected?.exam}
           slug={selected?.slug}
           classes={myClasses}
@@ -1091,6 +1101,7 @@ export default function App() {
         <Setup
           onCustom={() => { if (freePlan) return go("plans"); setPreset(null); setView("custom"); }}
           freePlan={freePlan}
+          sims={sims}
           reviewLeft={reviewLeft}
           exam={practiceExam}
           slug={selected.slug}
@@ -1159,6 +1170,8 @@ export default function App() {
           onReviewTimes={(n) => { setReviewStart(n); setView("review"); }}
           exams={studentExams}
           onStartSession={startSession}
+          sims={sims}
+          onPlus={() => go("plans")}
           onRepechaje={startRepechaje}
           grading={assignedOf ? resolveModel(assigned.models, { assignmentId: assignedOf.id, courseId: assignedOf.course_id, schoolId: auth.profile?.school_id }).model : null}
         />
@@ -1196,7 +1209,7 @@ export default function App() {
         onTab={(t) => { setSubjectTab(t); setSubjectId(null); }} onOpenSubject={setSubjectId} onBack={() => setSubjectId(null)}
         onStartAssigned={startAssigned} onPracticeArea={practiceArea} onLogin={() => setView("login")} />}
       {view === "progress" && <Progress tab={progressTab} plan={month?.plan ?? null} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
-        onPracticeArea={practiceArea} onNew={() => go("setup")} onOpen={openFromHistory} exams={studentExams} onStartSession={startSession}
+        onPracticeArea={practiceArea} onNew={() => go("setup")} onOpen={openFromHistory} exams={studentExams} onStartSession={startSession} sims={sims}
         fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("profile")} freePlan={freePlan} reviewLeft={reviewLeft} onPlus={() => go("plans")}
         onSimulacro={() => { setPreset({ scope: "all", mode: "timed" }); setView("setup"); }}
         onMix={() => selected && startKeys(selected.slug, mixedKeys(selected.exam), { label: "Mezcla de áreas", mode: "timed", perQuestionSec: 120 })} />}

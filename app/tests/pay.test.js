@@ -7,11 +7,11 @@ import { PRICES, quoteOf } from "../src/lib/plans.js";
 const KEYS = { WOMPI_PUBLIC: "pub_test_a", WOMPI_PRIVATE: "prv_test_secret", WOMPI_EVENTS: "test_events_e", WOMPI_INTEGRITY: "test_integrity_i", PAY_TOKEN: "tok" };
 const REAL = { ...KEYS, WOMPI_PUBLIC: "pub_prod_a", WOMPI_PRIVATE: "prv_prod_secret", WOMPI_EVENTS: "prod_events_e", WOMPI_INTEGRITY: "prod_integrity_i" };
 const J = (b, s = 200) => new Response(JSON.stringify(b), { status: s });
-const OPEN = { ...PRICES, published: true };
+const OPEN = { ...PRICES, published: true, deal: null };
 const OK = { email: "mama@correo.com", amount: 1990000, accept: { terms: "t", data: "d", adult: true } };
 
 // handlers: { rpc: { name: (args) => value | Error }, wompi: { "METHOD /path": (body) => Response } }
-function setup({ keys = KEYS, admin = true, rpc = {}, wompi = {}, prices = PRICES, guest = false } = {}) {
+function setup({ keys = KEYS, admin = true, rpc = {}, wompi = {}, prices = { ...PRICES, deal: null }, guest = false } = {}) {
   const calls = [];
   globalThis.fetch = vi.fn(async (url, init = {}) => {
     const u = String(url), body = init.body ? JSON.parse(init.body) : null;
@@ -230,6 +230,18 @@ describe("the other plans", () => {
     expect((await t.go("month", { ...OK, plan: "ruta", target: 350, amount: 4990000 })).status).toBe(200);
     expect(start(t)).toMatchObject({ p_plan: "ruta", p_days: 84, p_until: null, p_meta: { target: 350 } });
     expect((await t.go("month", { ...OK, plan: "ruta", target: 500, amount: 4990000 })).status).toBe(400);
+  });
+  it("the flash deal is charged only while it is on", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-31T12:00:00-05:00"), toFake: ["Date"] });
+    try {
+      const t = setup({ rpc: { pay_start: "CP-1" }, prices: PRICES });
+      const pay = (amount) => t.go("month", { ...OK, plan: "ruta", target: 300, amount });
+      expect((await pay(3740000)).body.url).toContain("amount-in-cents=3740000");
+      expect((await pay(4990000)).body.error).toBe("price_changed");
+      vi.setSystemTime(new Date("2027-02-01T00:00:01-05:00"));
+      expect((await pay(3740000)).body.error).toBe("price_changed");
+      expect((await pay(4990000)).status).toBe(200);
+    } finally { vi.useRealTimers(); }
   });
   it("a parche is charged at its price and never gets free days", async () => {
     const t = setup({ rpc: { pay_start: "CP-1" }, wompi: { ...source, "POST /transactions": { id: "t1", status: "APPROVED", reference: "CP-1", amount_in_cents: 5990000, currency: "COP" } } });

@@ -43,12 +43,12 @@ select pg_temp.as_user(pg_temp.u(1));
 create temp table c as select my_referral_code() as code;
 grant select on c to authenticated;
 select pg_temp.ok((practice_quota() ->> 'limit')::int = 15, 'base: 15 a day');
-select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 1, 'base: 1 full simulacro a month');
+select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 0 and (simulacro_quota() ->> 'half')::boolean, 'base: half an exam (0062)');
 
 -- Beto and Caro join with the link (Dani a minute later).
 select pg_temp.as_user(pg_temp.u(2)); select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Beto claims');
 select pg_temp.ok((practice_quota() ->> 'limit')::int = 30, 'friend who arrives: 15 + 15 welcome');
-select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 2, 'friend who arrives: 1 + 1 welcome simulacro');
+select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 1, 'friend who arrives: 1 welcome simulacro');
 select pg_temp.as_user(pg_temp.u(3)); select pg_temp.ok(claim_referral((select code from c)) = 'ok', 'Caro claims');
 select pg_temp.ok((practice_quota() ->> 'limit')::int = 15, 'same phone as Ana: no welcome bonus');
 reset role; update referrals set at = now() - interval '1 minute' where user_id in (pg_temp.u(2), pg_temp.u(3)); set local role authenticated;
@@ -68,16 +68,16 @@ select pg_temp.ok((my_referrals() -> 'reward' ->> 'points')::int = 1, 'Beto veri
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Caro') = 'same_device', 'Caro on Ana''s phone does not count');
 select pg_temp.ok((select f ->> 'state' from json_array_elements(my_referrals() -> 'friends') f where f ->> 'name' = 'Dani') = 'same_device', 'Dani on Beto''s phone does not count');
 select pg_temp.ok((practice_quota() ->> 'limit')::int = 30, 'level 1: 30 a day');
-select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 2, 'level 1: 1 + 1 simulacros');
+select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 1, 'level 1: 1 simulacro');
 select pg_temp.ok((my_referrals() ->> 'invited_by') is null, 'Ana was not invited');
 select pg_temp.as_user(pg_temp.u(2));
 select pg_temp.ok((my_referrals() ->> 'invited_by') = 'Ana', 'Beto sees who invited him by first name');
 
 -- Simulacros: both sessions of one cuadernillo are one simulacro; reopening is free; then the extras; then none.
 select pg_temp.as_user(pg_temp.u(1));
-select pg_temp.ok((take_simulacro('S11-A_1ra') ->> 'how') = 'month', 'first simulacro: the month''s');
+select pg_temp.ok((take_simulacro('S11-A_1ra') ->> 'how') = 'extra', 'first simulacro: a friend''s extra');
 select pg_temp.ok((take_simulacro('S11-A_2da') ->> 'how') = 'again', 'second session of the same cuadernillo is free');
-select pg_temp.ok((take_simulacro('S11-B_1ra') ->> 'how') = 'extra', 'then a friend''s extra');
+select pg_temp.ok((take_simulacro('S11-B_1ra') ->> 'how') = 'half', 'then the free half');
 select pg_temp.ok((take_simulacro('S11-D_1ra') ->> 'granted')::boolean = false, 'none left');
 select pg_temp.ok((simulacro_quota() ->> 'remaining')::int = 0, 'remaining 0');
 

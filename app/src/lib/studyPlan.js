@@ -39,7 +39,7 @@ export function areaRotation(areas = [], available = AREAS) {
 
 // One week, Monday first. Each day: { date, kind, area?, questions, minutes, label, done, today, past }.
 // kind: "area" (practice one area), "mix" (mixed timed), "errors" (error notebook), "simulacro" (one full session), "rest".
-export function weekPlan({ goal = {}, insights = { areas: [] }, history = [], pendingErrors = 0, now = Date.now(), daysLeft = null, weekly = null } = {}) {
+export function weekPlan({ goal = {}, insights = { areas: [] }, history = [], pendingErrors = 0, now = Date.now(), daysLeft = null, weekly = null, exams = true } = {}) {
   const phase = phaseOf(daysLeft);
   const monday = dayStart(now) - ((new Date(now).getDay() + 6) % 7) * DAY;
   const rot = areaRotation(insights.areas);
@@ -51,7 +51,11 @@ export function weekPlan({ goal = {}, insights = { areas: [] }, history = [], pe
     const date = monday + i * DAY;
     let item;
     if (i === 6) item = phase === "final" ? { kind: "rest", label: "Descanso: repasa tus notas, sin preguntas nuevas" } : { kind: "errors", label: "Repaso de tu cuaderno de errores" };
-    else if (i === 5 && phase !== "base") item = { kind: "simulacro", label: "Simulacro: una sesión completa con tiempo" };
+    else if (i === 5 && phase !== "base") {
+      item = { kind: "simulacro", label: "Simulacro: una sesión completa con tiempo" };
+      // exams: false when no exam can be opened (the free one was used): that day is a timed mix, unless it was done.
+      if (!exams && !doneOn(history, date, item)) item = { kind: "mix", label: "Mezcla de áreas con cronómetro" };
+    }
     else if (i === 2 && pendingErrors >= 5) item = { kind: "errors", label: "Repaso de tu cuaderno de errores" };
     else if (phase === "final" && i % 2 === 1) item = { kind: "mix", label: "Mezcla de áreas con cronómetro" };
     else { const area = rot[r++ % rot.length]; item = { kind: "area", area, label: `${AREA_SUBJECT[area] ?? area}` }; }

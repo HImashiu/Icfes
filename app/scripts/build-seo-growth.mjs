@@ -661,7 +661,7 @@ ${cta(up, "Practica con más preguntas")}`;
     const faq = [
       ["¿Cuándo es el simulacro nacional?", `El ${day}: sesión 1 a las 8:00 a. m. y sesión 2 a las 2:00 p. m., hora de Colombia.`],
       ["¿Qué examen se presenta?", `Un examen real completo publicado por el ICFES (${NACIONAL.examName}), con las dos sesiones y el tiempo del examen.`],
-      ["¿Cuánto cuesta?", "Nada. Necesitas entrar con tu cuenta de Google para guardar tus respuestas y ver tu puntaje."],
+      ["¿Cuánto cuesta?", "Inscribirte no cuesta. Gratis presentas una sesión, una sola vez. El examen completo, con puntaje de 0 a 500, se abre al invitar a un amigo o con Cóndor Plus, que está en preparación."],
       ["¿Hay un ranking?", "No. En Cóndor no hay rankings: ves tu puntaje estimado, tu nivel por prueba y tu percentil frente al país con datos del ICFES."],
     ];
     const body = `<section class="section guide-head"><div class="wrap narrow">
@@ -697,8 +697,8 @@ ${cta(up, "Practica con más preguntas")}`;
   ${faqBlock(faq)}
 </section>`;
     put(path, page({
-      siteUrl, path, title: "Simulacro nacional ICFES gratis: diciembre 2026",
-      desc: `Simulacro ICFES nacional gratis el ${day}: examen real completo, dos sesiones con tiempo y tu puntaje estimado de 0 a 500 al terminar.`,
+      siteUrl, path, title: "Simulacro nacional ICFES: diciembre 2026",
+      desc: `Simulacro ICFES nacional el ${day}: examen real completo, dos sesiones con tiempo y tu puntaje estimado de 0 a 500 al terminar.`,
       body: css(up) + body, crumbs: [{ name: "Simulacro ICFES", path: "simulacro-icfes/" }, { name: "Simulacro nacional", path }], script: "tools.js",
       jsonLd: [faqLd(faq), {
         "@type": "Event", name: "Simulacro nacional Cóndor", startDate: `${NACIONAL.date}T${NACIONAL.s1}:00-05:00`, endDate: `${NACIONAL.date}T18:30:00-05:00`,

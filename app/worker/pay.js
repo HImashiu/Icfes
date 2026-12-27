@@ -272,7 +272,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, grade, p
     if (plan === "ruta" && !RUTA_TARGETS.includes(b.target)) return json(400, { error: "bad_payment" });
     // Whoever already has Plus pays the exam plan only from the day that ends.
     const has = plan === "examen" ? (await rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode })).until : null;
-    const quote = quoteOf(plan, { cal: b.cal, from: has && new Date(has) > new Date() ? new Date(has) : new Date() }, prices);
+    const quote = quoteOf(plan, { cal: b.cal, from: has && new Date(has) > new Date() ? new Date(has) : new Date(), at: new Date() }, prices);
     if (!quote) return json(409, { error: "not_offered" });
     const amount = quote.cents;
     if (b.amount !== amount) return json(409, { error: "price_changed" });

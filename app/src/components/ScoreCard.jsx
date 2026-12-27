@@ -5,6 +5,7 @@ import CountUp from "./CountUp.jsx";
 import Mascot from "./Mascot.jsx";
 import { areaColor } from "../lib/brand.js";
 import { nextSession } from "../lib/simulacro.js";
+import { examAccess } from "../lib/freeLimits.js";
 import { areaShort } from "../lib/teaching.js";
 
 const date = (t) => new Date(t).toLocaleDateString("es-CO", { day: "numeric", month: "short" }).replace(" de ", " ");
@@ -14,7 +15,7 @@ const ordered = (areas) => [...areas].sort((a, b) => AREA_ORDER.indexOf(a.name) 
 // The estimated Saber 11 score: 0-500 global and 0-100 per area, only from a complete simulacro (Sesión 1 + Sesión 2
 // of one cuadernillo). A simulacro with one session done shows what is missing and a partial view per area.
 // summary: scoreSummary(history). Always labelled as an estimate (item parameters estimated, preliminary key).
-export default function ScoreCard({ summary, target, exams = [], onStartSession, compact = false }) {
+export default function ScoreCard({ summary, target, exams = [], onStartSession, compact = false, sims = null, onPlus = null }) {
   const { latest, open, trend } = summary;
   const prev = trend.length > 1 ? trend[trend.length - 2].global : null;
   const next = nextSession(open, exams) ?? (!latest ? firstSession(exams) : null);
@@ -65,7 +66,8 @@ export default function ScoreCard({ summary, target, exams = [], onStartSession,
           <span className="label">{open ? `Simulacro ${open.code} en curso` : "Tu primer simulacro completo"}</span>
           <span className={open?.s1 ? "score-step done" : "score-step"}><Icon name={open?.s1 ? "check" : "clock"} size={16} strokeWidth={3} /> Sesión 1{open?.s1 ? ` · ${date(open.s1.at)}` : ""}</span>
           <span className={open?.s2 ? "score-step done" : "score-step"}><Icon name={open?.s2 ? "check" : "clock"} size={16} strokeWidth={3} /> Sesión 2{open?.s2 ? ` · ${date(open.s2.at)}` : ""}</span>
-          {next && onStartSession && <button type="button" className="primary small" onClick={() => onStartSession(next.slug)}>Hacer Sesión {next.n} de {next.code}</button>}
+          {next && examAccess(sims, next.slug) === "locked" ? <button type="button" className="primary small sc-lock" onClick={onPlus}><Icon name="lock" size={15} strokeWidth={3} /> Abrir la Sesión {next.n} con Plus</button>
+            : next && onStartSession && <button type="button" className="primary small" onClick={() => onStartSession(next.slug)}>Hacer Sesión {next.n} de {next.code}</button>}
         </div>
       )}
       {!compact && <span className="caption score-note">Calculado como el ICFES (pesos, niveles y percentiles oficiales); la dificultad de las preguntas y la clave son estimadas: orienta, no es el puntaje oficial.</span>}

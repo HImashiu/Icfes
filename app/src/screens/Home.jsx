@@ -19,6 +19,7 @@ import { activeAnnouncements } from "../lib/announcements.js";
 import { PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import { daysUntil, loadGoal, xpToday } from "../lib/goal.js";
 import { weekPlan } from "../lib/studyPlan.js";
+import { PLUS_EXAMS, examAccess } from "../lib/freeLimits.js";
 import { mergeTasks } from "../lib/condorTeacher.js";
 import { practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
 import { areaShort, classLabel, contextColor, areaOf } from "../lib/teaching.js";
@@ -30,12 +31,13 @@ const DAYS = ["L", "M", "X", "J", "V", "S", "D"];
 // doors, and below, the rest of the tasks beside the score and the news. Subjects, analysis and settings live in their
 // own screens and are not repeated here.
 // Progress is measured against the student's goal and past self, never against classmates.
-export default function Home({ exam, slug, resumable, onContinue, onFirstPractice = null, onSetup, xpSession, assigned, classes, course, onStartAssigned, onLive, realName, signedOut, onGo, exams = [], onStartSession, liveGames = [], onJoinGame = null, announcements = [], extra = null, condor = null, onFriends = null, quota = null }) {
+export default function Home({ sims = null, exam, slug, resumable, onContinue, onFirstPractice = null, onSetup, xpSession, assigned, classes, course, onStartAssigned, onLive, realName, signedOut, onGo, exams = [], onStartSession, liveGames = [], onJoinGame = null, announcements = [], extra = null, condor = null, onFriends = null, quota = null }) {
   const now = Date.now();
   const todayIndex = (new Date().getDay() + 6) % 7;
   const history = useMemo(() => loadHistory(), []);
   const ins = useMemo(() => practiceInsights(history, now), [history]); // eslint-disable-line react-hooks/exhaustive-deps
   const goal = useMemo(() => loadGoal(), []);
+  const access = examAccess(sims);
   const score = useMemo(() => scoreSummary(history), [history]);
   const real = ins.sessions > 0;
   const streak = real ? ins.streak : 0;
@@ -51,7 +53,7 @@ export default function Home({ exam, slug, resumable, onContinue, onFirstPractic
   const today = xpToday(history, now) + (xpSession ?? 0);
   const left = daysUntil(goal.examDate, now);
   const album = useMemo(() => albumOf({ history, tasks, now }), [history, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
-  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, daysLeft: left, now }), [goal, ins, history, left]); // eslint-disable-line react-hooks/exhaustive-deps
+  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, daysLeft: left, now, exams: access !== "locked" }), [goal, ins, history, left, access]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = score.latest?.global ?? null;
   const session = onStartSession ? nextSession(score.open, exams) ?? (score.latest ? null : firstSession(exams)) : null;
 
@@ -130,7 +132,7 @@ export default function Home({ exam, slug, resumable, onContinue, onFirstPractic
 
       <div className="sh-quick" data-tour="s-quick">
         <Go icon="pencil" color="#C8F04A" title="Practicar" sub="Elige prueba y cuántas" onClick={() => onSetup({ scope: "all", mode: "practice" })} disabled={!exam} />
-        <Go icon="clock" color="#8AB4FF" title="Simulacro" sub="Con tiempo, como el examen" onClick={() => onSetup({ scope: "all", mode: "timed" })} disabled={!exam} />
+        <Go icon="clock" color="#8AB4FF" title="Simulacro" locked={access === "locked"} sub={access === "half" ? "Te queda medio, gratis" : access === "locked" ? `Con Plus, ${PLUS_EXAMS} al mes` : "Con tiempo, como el examen"} onClick={() => onSetup({ scope: "all", mode: "timed" })} disabled={!exam} />
         <Go icon="check" color="#5ED3B4" title={p?.done ? "Plan de hoy listo" : "Tu plan"} sub={!ins.sessions ? "Qué practicar cada día" : p && p.kind !== "rest" && !p.done ? `Hoy: ${p.label}` : `${plan.done} de ${plan.due} días esta semana`} onClick={planGo} disabled={!exam && p?.kind !== "rest" && !p?.done} />
         {misses.length > 0
           ? <Go icon="repeat" color="#FF8FBF" title="Tus errores" sub={`${misses.length} para intentar otra vez`} onClick={() => onGo?.("errors")} />
@@ -168,7 +170,8 @@ export default function Home({ exam, slug, resumable, onContinue, onFirstPractic
               <ScoreRail score={latest} target={goal.target} />
               <span className="sh-tk-foot">
                 <span>{latest == null ? "Sale con las dos sesiones de un simulacro." : latest >= goal.target ? `Pasaste tu meta de ${goal.target}.` : `Te faltan ${goal.target - latest} puntos para tu meta.`}</span>
-                {session ? <button type="button" onClick={() => onStartSession(session.slug)}>Hacer la Sesión {session.n} de {session.code}</button> : <button type="button" onClick={() => onGo?.("progress")}>Ver mi reporte</button>}
+                {session && examAccess(sims, session.slug) === "locked" ? <button type="button" onClick={() => onGo?.("plans")}><Icon name="lock" size={15} strokeWidth={3} /> Abrir la Sesión {session.n} con Plus</button>
+                  : session ? <button type="button" onClick={() => onStartSession(session.slug)}>Hacer la Sesión {session.n} de {session.code}</button> : <button type="button" onClick={() => onGo?.("progress")}>Ver mi reporte</button>}
               </span>
             </div>
             <button type="button" className="sh-tk" data-tour="s-count" onClick={() => onGo?.("profile")}>
@@ -187,10 +190,10 @@ export default function Home({ exam, slug, resumable, onContinue, onFirstPractic
   );
 }
 
-function Go({ icon, color, title, sub, onClick, disabled = false }) {
+function Go({ icon, color, title, sub, onClick, disabled = false, locked = false }) {
   return (
     <button type="button" className="card sh-q" style={{ "--q": color }} onClick={onClick} disabled={disabled}>
-      <Icon name={icon} /><span><strong>{title}</strong><span className="caption">{sub}</span></span>
+      <Icon name={locked ? "lock" : icon} /><span><strong>{title}</strong><span className="caption">{sub}</span></span>
     </button>
   );
 }

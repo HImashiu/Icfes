@@ -12,6 +12,9 @@ import { practiceInsights } from "../lib/student.js";
 import { bookletCode, groupBooklets, sessionOf } from "../lib/booklets.js";
 import { monthDay } from "../lib/monthSet.js";
 import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
+import Countdown from "../components/Countdown.jsx";
+import PlusSlab from "../components/PlusSlab.jsx";
+import { PLUS_EXAMS, examAccess, nextDay } from "../lib/freeLimits.js";
 import "./study.css";
 
 // Practicar: two tabs (a few questions with the answer at once, or a timed exam), the tests to choose from, and beside
@@ -33,7 +36,7 @@ function initialScope(exam, preset) {
   return exam.sections[0]?.name ?? "all";
 }
 
-export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, freePlan = false, reviewLeft = null, quota = null, onInvite = null, onPlus = null, month = null }) {
+export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, pendingKeys = [], onRepechaje, onCustom, freePlan = false, reviewLeft = null, sims = null, quota = null, onInvite = null, onPlus = null, month = null }) {
   const [scope, setScope] = useState(() => initialScope(exam, preset));
   const [mode, setMode] = useState(preset?.mode ?? "practice");
   const [examView, setExamView] = useState(loadExamView);
@@ -48,6 +51,9 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
   const scoped = questionsFor(exam, scope);
   // Free practice draws from today's allowance; the full simulacro (timed, whole booklet) is not limited.
   const full = mode === "timed" && scope === "all";
+  const access = full ? examAccess(sims, slug) : null;
+  const shut = access === "locked";
+  const examsLeft = examAccess(sims);
   const allowance = quota ? quota.remaining : DEFAULT_DAILY_QUESTIONS;
   const most = full ? scoped.length : Math.min(scoped.length, allowance);
   // A practice is a short thing by default; a timed exam is always whole.
@@ -55,7 +61,9 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
   const [want, setWant] = useState(10);
   const runSize = sizes.length && want ? Math.min(want, most) : most;
   const spent = !full && runSize === 0;
-  const wholeName = mode === "timed" ? "Examen completo" : "Todas las áreas";
+  // The next size up, closed: what Plus would open of this same set.
+  const more = sizes.length && freePlan && onPlus ? Math.min(scoped.length, PLUS_DAILY_QUESTIONS) : 0;
+  const wholeName = mode === "timed" ? examsLeft === "half" ? "Medio simulacro" : "Examen completo" : "Todas las áreas";
   const minutes = (timedSeconds(scoped) / 60) * (scoped.length ? runSize / scoped.length : 1);
   const trimmed = !full && runSize < scoped.length;
   const ins = practiceInsights(loadHistory());
@@ -94,11 +102,11 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
               <Mascot size={64} pose="happy" />
               <div>
                 <strong>{quota ? `¡Hiciste tus ${fmtInt(quota.limit)} preguntas de hoy!` : "¡Hiciste tus preguntas de hoy!"}</strong>
-                <span className="caption">{quota?.later ? `Fue tu primer día. Desde mañana son ${fmtInt(quota.later)} cada día.` : "Mañana tienes otras nuevas."} Mientras tanto, esto no gasta tu cupo:</span>
+                <span className="caption">{quota?.later ? `Fue tu primer día. Desde mañana son ${fmtInt(quota.later)} cada día.` : null} {!quota?.pass && <>Se abren otras en <b><Countdown to={nextDay()} /></b>.</>} Mientras tanto, esto no gasta tu cupo:</span>
               </div>
               <div className="su-spent-go">
                 {goErrors && <button type="button" className="primary" onClick={onRepechaje}>Repasar {fmtInt(errors)} {errors === 1 ? "error" : "errores"}</button>}
-                <button type="button" className={goErrors ? "secondary" : "primary"} onClick={() => { setMode("timed"); setScope("all"); }}>Hacer un simulacro completo</button>
+                {examsLeft !== "locked" && <button type="button" className={goErrors ? "secondary" : "primary"} onClick={() => { setMode("timed"); setScope("all"); }}>{examsLeft === "half" ? "Hacer mi medio simulacro" : "Hacer un simulacro"}</button>}
                 {onInvite && !quota?.plus && <button type="button" className="secondary" onClick={onInvite}>Invitar amigos y ganar más</button>}
               </div>
               {onPlus && quota && !quota.plus && !quota.pass && <button type="button" className="su-plus" onClick={onPlus}><span><b>Con Plus son {fmtInt(PLUS_DAILY_QUESTIONS)} preguntas al día</b><span>En vez de {fmtInt(DEFAULT_DAILY_QUESTIONS)}. Mira los planes</span></span><Icon name="right" size={18} strokeWidth={3} /></button>}
@@ -107,7 +115,7 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
 
           <div className="su-tiles" role="radiogroup" aria-label={timed ? "Qué presentas" : "Qué practicar"}>
             <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "su-tile all on" : "su-tile all"} onClick={() => setScope("all")}>
-              <span className="glyph" aria-hidden="true">{exam.sections.length}</span>
+              <span className="glyph" aria-hidden="true">{timed && examsLeft === "half" ? "½" : exam.sections.length}</span>
               <strong>{wholeName}</strong> <span className="su-n">{timed ? `${fmtInt(exam.questions.length)} preguntas` : "Un poco de cada prueba"}</span>
             </button>
             {exam.sections.map((s) => (
@@ -176,6 +184,7 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
               {sizes.length > 0 && (
                 <div className="su-count" role="radiogroup" aria-label="Cuántas preguntas">
                   {[...sizes, null].map((x) => <button key={x ?? "all"} type="button" role="radio" aria-checked={runSize === (x ?? most)} aria-label={x ? `${x} preguntas` : `Todas las que quedan: ${most}`} className={runSize === (x ?? most) ? "on" : ""} onClick={() => setWant(x)}>{x ?? most}</button>)}
+                  {more > most && <button type="button" className="su-shut" aria-label={`${more} preguntas, con Plus`} onClick={onPlus}><Icon name="lock" size={14} strokeWidth={3} /> {more}</button>}
                 </div>
               )}
               <div className="su-facts">
@@ -183,14 +192,20 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
                 <span><b>{formatDuration(minutes)}</b><span className="caption">{timed ? "con tiempo" : "más o menos"}</span></span>
                 <span><b>{lastHere ? `${Math.round(lastHere.percent)} %` : timed ? "Al final" : "Al instante"}</b><span className="caption">{lastHere ? "la última vez" : "corrección"}</span></span>
               </div>
-              <button type="button" className="primary big" onClick={() => onStart(scope, mode, shown, timed ? null : runSize)}>Empezar · {fmtInt(runSize)} preguntas</button>
+              {access === "half" && <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Gratis tienes medio simulacro, una sola vez.</b> Es esta sesión: al empezar, las demás quedan cerradas.</span></p>}
+              {shut ? <>
+                <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Ya usaste tu medio simulacro gratis.</b> Tu puntaje de 0 a 500 sale con las dos sesiones.</span></p>
+                <PlusSlab title={`Con Plus son ${PLUS_EXAMS} completos al mes`} text="Las dos sesiones y tu puntaje de 0 a 500" onClick={onPlus} />
+                {onInvite && <button type="button" className="secondary" onClick={onInvite}>Invitar a un amigo y ganar uno</button>}
+              </> : <button type="button" className="primary big" onClick={() => onStart(scope, mode, shown, timed ? null : runSize)}>Empezar · {fmtInt(runSize)} preguntas</button>}
             </div>
           )}
+          {access === "half" && onPlus && <PlusSlab title={`Con Plus son ${PLUS_EXAMS} completos al mes`} text="Las dos sesiones y tu puntaje de 0 a 500" onClick={onPlus} />}
           {!full && quota && !quota.pass && (
             <div className="card su-quota">
               <span className="section-head"><strong>{quota.plus ? "Cóndor Plus" : "Hoy"}</strong><span className="caption">quedan {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas</span></span>
               <Bubbles total={quota.limit} done={quota.limit - quota.remaining} label={`${quota.limit - quota.remaining} de ${quota.limit} preguntas de hoy`} />
-              {quota.later ? <span className="caption">Es tu primer día. Desde mañana son {fmtInt(quota.later)} cada día.</span> : null}
+              <span className="caption">{quota.later ? `Es tu primer día. Desde mañana son ${fmtInt(quota.later)} cada día. ` : ""}{quota.remaining > 0 && !quota.plus && <>No se guardan para mañana: te queda{quota.remaining === 1 ? "" : "n"} <b><Countdown to={nextDay()} /></b>.</>}</span>
               {!quota.plus && onPlus && <button type="button" className="su-plus" onClick={onPlus}><span><b>Con Plus son {fmtInt(PLUS_DAILY_QUESTIONS)} al día</b><span>Mira qué trae</span></span><Icon name="right" size={18} strokeWidth={3} /></button>}
             </div>
           )}

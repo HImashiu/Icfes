@@ -459,6 +459,7 @@ ${cta("../", "Practica con más de 4.000 preguntas")}`;
   {
     const path = "simulacro-icfes/";
     const faq = [
+      ["¿El simulacro es gratis?", "Gratis presentas una sesión, una sola vez. El examen completo, con puntaje de 0 a 500, se abre al invitar a un amigo o con Cóndor Plus, que está en preparación. Los mini simulacros por área de esta página no tienen costo."],
       ["¿Cuántas preguntas tiene el examen Saber 11?", "Unas 254, repartidas en dos sesiones: Lectura crítica 41, Matemáticas 50, Sociales y ciudadanas 50, Ciencias naturales 58 e Inglés 55. El número exacto cambia un poco entre cuadernillos."],
       ["¿Cuánto dura cada sesión?", "Cada sesión dura 4 horas y 30 minutos, y las dos se presentan el mismo día con un descanso en medio."],
       ["¿Cómo se calcula el puntaje global?", "Cada prueba da un puntaje de 0 a 100. El global va de 0 a 500 y se calcula con pesos: Lectura crítica, Matemáticas, Sociales y Ciencias pesan 3 cada una e Inglés pesa 1. Se suman, se dividen entre 13 y se multiplican por 5."],
@@ -467,9 +468,10 @@ ${cta("../", "Practica con más de 4.000 preguntas")}`;
     ];
     const rows = [["Lectura crítica", "41", "Sesión 1", "3"], ["Matemáticas", "≈ 50", "Sesiones 1 y 2", "3"], ["Sociales y ciudadanas", "≈ 50", "Sesiones 1 y 2", "3"], ["Ciencias naturales", "≈ 58", "Sesiones 1 y 2", "3"], ["Inglés", "≈ 55", "Sesión 2", "1"]];
     const body = `<section class="section guide-head"><div class="wrap narrow">
-  <span class="tag">Gratis</span>
-  <h1>Simulacro ICFES gratis: presenta el Saber 11 completo</h1>
+  <span class="tag">Empieza gratis</span>
+  <h1>Simulacro ICFES gratis: empieza con una sesión del Saber 11</h1>
   <p class="prose">Haz el simulacro con preguntas reales de cuadernillos publicados por el ICFES, con la Sesión 1 y la Sesión 2, el tiempo del examen y tu puntaje estimado de 0 a 500 al terminar. Después repasas tus errores hasta acertarlos.</p>
+  <p class="prose">Gratis presentas una sesión, una sola vez. El examen completo, con puntaje de 0 a 500, se abre al invitar a un amigo o con Cóndor Plus, que está en preparación.</p>
   <div class="cta-row"><a class="btn btn-primary" href="../app/?empezar=1">Hacer el simulacro</a><a class="btn btn-ghost" href="../preguntas-icfes/">Ver preguntas de muestra</a></div>
 </div></section>
 <section class="wrap narrow guide-body">
@@ -497,8 +499,8 @@ ${cta("../", "Practica con más de 4.000 preguntas")}`;
 </section>
 ${cta("../", "Empieza tu simulacro ahora")}`;
     write(path, page({
-      siteUrl, path, title: "Simulacro ICFES 2026 gratis, con puntaje de 0 a 500",
-      desc: "Simulacro ICFES gratis con preguntas reales del Saber 11: dos sesiones, tiempo del examen y puntaje estimado de 0 a 500. Matemáticas, Lectura crítica, Sociales, Ciencias e Inglés.",
+      siteUrl, path, title: "Simulacro ICFES gratis: empieza con una sesión",
+      desc: "Simulacro ICFES con preguntas reales del Saber 11 y el tiempo del examen: una sesión gratis, y el examen completo con puntaje de 0 a 500. Matemáticas, Lectura crítica, Sociales, Ciencias e Inglés.",
       body, crumbs: [{ name: "Simulacro ICFES", path }],
       jsonLd: [faqLd(faq), { "@type": "WebPage", name: "Simulacro ICFES gratis", url: siteUrl + path, inLanguage: "es-CO", about: { "@type": "Thing", name: "Examen Saber 11" } }],
     }));

@@ -8,6 +8,7 @@ import { fmtInt } from "../lib/brand.js";
 import { loadHistory } from "../lib/local.js";
 import Album from "./Album.jsx";
 import { scoreSummary } from "../lib/simulacro.js";
+import { examAccess } from "../lib/freeLimits.js";
 import { loadGoal } from "../lib/goal.js";
 import ScoreCard from "../components/ScoreCard.jsx";
 import { MIN_AREA_ANSWERS, practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
@@ -25,7 +26,7 @@ const SUB_OF = { resumen: "Te comparas contigo, nunca con tus compañeros.", pla
 
 // Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
 // Always against the student's own past, never against classmates.
-export default function Progress({ tab = "resumen", onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal, plan = null, freePlan = false, reviewLeft = null, onPlus = null }) {
+export default function Progress({ tab = "resumen", sims = null, onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal, plan = null, freePlan = false, reviewLeft = null, onPlus = null }) {
   const history = useMemo(() => loadHistory(), []);
   const ins = useMemo(() => practiceInsights(history), [history]);
   const tasks = useMemo(() => {
@@ -44,10 +45,10 @@ export default function Progress({ tab = "resumen", onTab, assigned, classes, on
       {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
       {tab === "historial" && <History embedded onNew={onNew} onOpen={onOpen} />}
       {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} reviewLeft={reviewLeft} onPlus={onPlus} />}
-      {tab === "plan" && <StudyPlan plan={plan} todayOnly={freePlan} onPlus={onPlus} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
+      {tab === "plan" && <StudyPlan plan={plan} todayOnly={freePlan} canExam={examAccess(sims) !== "locked"} onPlus={onPlus} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
       {tab === "resumen" && (
         <>
-          <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} />
+          <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} sims={sims} onPlus={onPlus} />
           {score.trend.length > 1 && <ScoreTrend summary={score} target={goal.target} />}
           <Summary ins={ins} history={history} onPracticeArea={onPracticeArea} onNew={onNew} />
         </>

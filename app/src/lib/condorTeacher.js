@@ -117,7 +117,7 @@ export const bandLabel = (band) => (band[0] <= 1 ? "de fácil a media" : band[2]
 // The tasks of `now`'s day (and a preview of tomorrow). goal: loadGoal(). exams: the booklets the student can open
 // (index rows with sections). Returns { phase, label, help, perDay, rest, tasks, tomorrow, needs }.
 // Each task: { id, slot, kind, title, why, area, count, mode, slug?, keys?, band?, due_at, opens_at? }.
-export function condorDay({ goal = {}, history = [], exams = [], now = Date.now(), daysLeft = null, preferSlug = null } = {}) {
+export function condorDay({ goal = {}, history = [], exams = [], now = Date.now(), daysLeft = null, preferSlug = null, simulacros = true } = {}) {
   const today = dayStart(now);
   const before = history.filter((h) => h.at < today);
   const ins = practiceInsights(before, today);
@@ -125,7 +125,7 @@ export function condorDay({ goal = {}, history = [], exams = [], now = Date.now(
   const available = AREAS.filter((a) => open.some((e) => (e.sections ?? []).includes(a)));
   const needs = areaNeeds(ins, goal.target ?? 300, available.length ? available : AREAS);
   // Areas never practised count as 50 % in the rotation (studyPlan.js); here they come first as a diagnostic.
-  const plan = weekPlan({ goal, insights: { areas: needs.filter((n) => n.pct != null).map((n) => ({ name: n.name, pct: n.pct })) }, history: before, pendingErrors: 0, now, daysLeft });
+  const plan = weekPlan({ goal, insights: { areas: needs.filter((n) => n.pct != null).map((n) => ({ name: n.name, pct: n.pct })) }, history: before, pendingErrors: 0, now, daysLeft, exams: simulacros });
   const perDay = plan.perDay;
   const due = `${ymd(now)}T23:59:00`;
   const dueIso = new Date(due).toISOString();
@@ -149,7 +149,7 @@ export function condorDay({ goal = {}, history = [], exams = [], now = Date.now(
           why: "Una vez por semana vuelves a las preguntas que aún no dominas, aunque no les toque todavía.", due_at: dueIso });
       } else {
         tasks.push({ id: id("mezcla"), slot: "mezcla", kind: "mix", title: "Mezcla de áreas con cronómetro", count: perDay, mode: "timed",
-          why: day.kind === "mix" ? "En la recta final se practica como en el examen: áreas mezcladas y con tiempo." : "No tienes errores pendientes: hoy toca una mezcla con tiempo.", due_at: dueIso });
+          why: day.kind === "mix" ? plan.phase !== "final" ? "Áreas mezcladas y con tiempo, para acostumbrarte al ritmo del examen." : "En la recta final se practica como en el examen: áreas mezcladas y con tiempo." : "No tienes errores pendientes: hoy toca una mezcla con tiempo.", due_at: dueIso });
       }
     } else {
       // An area day. An area without enough answers is measured first; otherwise the area the plan rotates to.

@@ -40,9 +40,8 @@ export function spendLocal(want, fixed = null, now = new Date()) {
   return { granted, used, limit, remaining: Math.max(limit - used, 0) };
 }
 
-// Full simulacros without an account (the server's rule otherwise, migration 0053): SIMULACROS_PER_MONTH a calendar
-// month, both sessions of one cuadernillo are one simulacro, and opening it again within 30 days is free.
-export const SIMULACROS_PER_MONTH = 1;
+// Exams without an account (the server's rule otherwise, migration 0062): one session, once. That same session can be
+// opened again for 30 days.
 const SIM_KEY = "condor:simulacros";
 export const simulacroExam = (slug) => String(slug ?? "").replace(/_(1ra|2da)$/, "");
 
@@ -53,18 +52,16 @@ function readSims() {
   } catch { return []; }
 }
 
+const again = (x, now) => now.getTime() - x.at < 30 * 864e5;
 export function localSimulacros(now = new Date()) {
-  const month = todayKey(now).slice(0, 7);
-  const used = readSims().filter((x) => todayKey(new Date(x.at)).slice(0, 7) === month).length;
-  return { month_limit: SIMULACROS_PER_MONTH, month_used: used, extra: 0, extra_used: 0, remaining: Math.max(SIMULACROS_PER_MONTH - used, 0), unlimited: false, pass: false };
+  const sims = readSims();
+  return { month_limit: 0, month_used: 0, extra: 0, extra_used: 0, remaining: 0, half: sims.length === 0, open: sims.filter((x) => again(x, now)).map((x) => x.slug ?? x.exam), unlimited: false, pass: false, plus: false };
 }
 
 export function takeLocalSimulacro(slug, now = new Date()) {
-  const exam = simulacroExam(slug);
-  const sims = readSims();
-  if (sims.some((x) => x.exam === exam && now.getTime() - x.at < 30 * 864e5)) return { ...localSimulacros(now), granted: true, how: "again" };
   const state = localSimulacros(now);
-  if (state.remaining <= 0) return { ...state, granted: false };
-  try { window.localStorage.setItem(SIM_KEY, JSON.stringify([...sims.slice(-40), { exam, at: now.getTime() }])); } catch { /* lasts for this visit */ }
-  return { ...localSimulacros(now), granted: true, how: "month" };
+  if (state.open.includes(slug) || state.open.includes(simulacroExam(slug))) return { ...state, granted: true, how: "again" };
+  if (!state.half) return { ...state, granted: false };
+  try { window.localStorage.setItem(SIM_KEY, JSON.stringify([...readSims(), { exam: simulacroExam(slug), slug, at: now.getTime() }])); } catch { /* lasts for this visit */ }
+  return { ...localSimulacros(now), granted: true, how: "half" };
 }

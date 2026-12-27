@@ -161,14 +161,14 @@ export function buildExamPages(ctx) {
     }).join("");
     const head = `<tr><th>Prueba</th>${booklets.length > 1 ? booklets.map((b) => `<th>${sessionOf(b.name)}</th>`).join("") : ""}<th>Preguntas</th></tr>`;
     const faq = [
-      [`¿Dónde descargo el ${ex.name} en PDF?`, `El ICFES publica sus cuadernillos en icfes.gov.co. En Cóndor no necesitas descargar nada: resuelves el ${ex.name} en línea, con cronómetro, corrección al instante y tu puntaje estimado de 0 a 500, gratis.`],
+      [`¿Dónde descargo el ${ex.name} en PDF?`, `El ICFES publica sus cuadernillos en icfes.gov.co. En Cóndor no necesitas descargar nada: resuelves el ${ex.name} en línea, con cronómetro, y corrección. Una sesión es gratis, una sola vez.`],
       [`¿El ${ex.name} trae las respuestas?`, official ? "Sí: este cuadernillo se publicó con su clave oficial, y es la que usamos." : "El cuadernillo se publicó sin clave. Cóndor resolvió cada pregunta y la clave se marca como preliminar; si encuentras un error, repórtalo desde la app y lo revisamos."],
       [`¿Sirve practicar con el ${ex.name} para el Saber 11 de 2027?`, "Sí. La estructura del examen (cinco pruebas, dos sesiones, preguntas de selección múltiple) es la misma desde 2014, y el ICFES vuelve a usar el mismo tipo de preguntas. Practicar con exámenes reales es la mejor forma de acostumbrarte al formato y al tiempo."],
-      ["¿Cuánto cuesta?", "Durante la demostración es gratis. Entras con tu cuenta de Google y empiezas."],
+      ["¿Cuánto cuesta?", "Practicar es gratis todos los días. Gratis presentas una sesión, una sola vez. El examen completo, con puntaje de 0 a 500, se abre al invitar a un amigo o con Cóndor Plus, que está en preparación."],
     ];
     const body = `<section class="section guide-head"><div class="wrap narrow">
   <span class="tag">Examen real · ${ex.year}</span>
-  <h1>${ctx.esc(ex.name)}: preguntas reales con respuestas y simulacro gratis</h1>
+  <h1>${ctx.esc(ex.name)}: preguntas reales con respuestas y simulacro</h1>
   <p class="prose">Este es ${ex.what}: ${total} preguntas que puedes resolver en línea, con el tiempo del examen y tu puntaje estimado de 0 a 500 al terminar. Abajo tienes ${items.length} preguntas de muestra: toca una opción para ver si acertaste.</p>
   <div class="cta-row">${sessionBtns}</div>
   <p class="prose">Cada mes abrimos un grupo distinto de cuadernillos. Si este no está abierto hoy, practicas con los de este mes.</p>
@@ -193,10 +193,10 @@ ${qs}
   <h2>Preguntas frecuentes</h2>
   ${ctx.faqBlock(faq)}
 </section>
-${ctx.cta(up, `Presenta el ${ctx.esc(ex.name)} completo gratis`)}`;
+${ctx.cta(up, `Practica con el ${ctx.esc(ex.name)}`)}`;
     ctx.write(path, ctx.page({
       siteUrl: ctx.siteUrl, path,
-      title: `${ex.name} con respuestas y simulacro gratis`.length <= 60 ? `${ex.name} con respuestas y simulacro gratis` : `${ex.name} con respuestas y simulacro`,
+      title: `${ex.name} con respuestas y simulacro`,
       desc: `${ex.name}: ${total} preguntas reales del Saber 11 para resolver en línea, con respuestas, cronómetro y puntaje de 0 a 500. Gratis, sin descargar el PDF.`,
       body, katex: qs.includes('class="katex'),
       crumbs: [{ name: "Exámenes ICFES anteriores", path: "examenes-icfes-anteriores/" }, { name: ex.name, path }],

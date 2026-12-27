@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { friendStatus, passDate, rewardLevels, rulesLine, simulacroLine } from "../src/lib/growth/rewards.js";
-import { localSimulacros, simulacroExam, takeLocalSimulacro } from "../src/lib/practiceQuota.js";
 
 describe("referral reward levels (migration 0053)", () => {
   it("names the next level and how many friends are missing", () => {
@@ -31,18 +30,5 @@ describe("referral reward levels (migration 0053)", () => {
     expect(simulacroLine({ remaining: 1 })).toBe("Simulacros completos: te queda 1");
     expect(passDate("2027-01-17T15:00:00Z")).toMatch(/^17 de enero/);
     expect(passDate("nope")).toBeNull();
-  });
-});
-
-describe("full simulacros without an account", () => {
-  beforeEach(() => localStorage.clear());
-  it("one a month, both sessions of a cuadernillo count once", () => {
-    const now = new Date("2026-11-18T15:00:00Z");
-    expect(simulacroExam("S11-A_2da")).toBe("S11-A");
-    expect(takeLocalSimulacro("S11-A_1ra", now).how).toBe("month");
-    expect(takeLocalSimulacro("S11-A_2da", now).how).toBe("again");
-    expect(takeLocalSimulacro("S11-B_1ra", now).granted).toBe(false);
-    expect(localSimulacros(now).remaining).toBe(0);
-    expect(localSimulacros(new Date("2026-12-02T15:00:00Z")).remaining).toBe(1);
   });
 });

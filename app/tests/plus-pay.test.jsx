@@ -23,7 +23,7 @@ function show(states, over = {}) {
     askMethod: vi.fn(async (key, done) => done({ token: "tok_1", type: "CARD", last: "4242" })), go: vi.fn(), ...over,
   };
   const onPlus = vi.fn();
-  render(<Plans email="ana@correo.com" signedIn onBack={() => {}} pay={pay} onPlus={onPlus} />);
+  render(<Plans email="ana@correo.com" signedIn prices={{ ...PRICES, deal: null }} onBack={() => {}} pay={pay} onPlus={onPlus} />);
   return { pay, onPlus };
 }
 const accept = () => screen.getAllByRole("checkbox").forEach((c) => fireEvent.click(c));

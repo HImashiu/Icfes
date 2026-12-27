@@ -10,7 +10,8 @@ import { CAUSES, causeLabel, causeSummary, filterNotebook, loadNotes, notebook, 
 import { explanationOf } from "../lib/lesson.js";
 import { plainText } from "../lib/render.js";
 import { loadHistory } from "../lib/local.js";
-import { FREE_REVIEWS } from "../lib/freeLimits.js";
+import { FREE_REVIEWS, nextDay } from "../lib/freeLimits.js";
+import Countdown from "../components/Countdown.jsx";
 import { bookletCode, sessionOf } from "../lib/booklets.js";
 import { daysUntil, loadGoal } from "../lib/goal.js";
 import { practiceInsights } from "../lib/student.js";
@@ -101,7 +102,7 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, on
           ))}
         </div>
       )}
-      {reviewLeft != null && groups.length > 0 && <PlusSlab title="Con Plus los repasas todos" text={reviewLeft ? `Gratis son ${FREE_REVIEWS} al día: hoy te quedan ${reviewLeft}` : `Hoy ya hiciste tus ${FREE_REVIEWS}. Mañana tienes otros`} onClick={onPlus} />}
+      {reviewLeft != null && groups.length > 0 && <PlusSlab title="Con Plus los repasas todos" text={reviewLeft ? `Gratis son ${FREE_REVIEWS} al día: hoy te quedan ${reviewLeft}` : <>Hoy ya hiciste tus {FREE_REVIEWS}. Se abren otros en <Countdown to={nextDay()} /></>} onClick={onPlus} />}
       </aside>
       <div className="sy-mainlist">
       <div className="sy-filters">
@@ -201,14 +202,14 @@ function RutaBoard({ plan, history }) {
 }
 
 // `todayOnly`: the free plan sees what to do today; the other days open with Plus.
-export function StudyPlan({ plan: bought = null, todayOnly = false, onPlus = null, onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
+export function StudyPlan({ plan: bought = null, todayOnly = false, onPlus = null, canExam = true, onPracticeArea, onSimulacro, onMix, onErrors, onGoal }) {
   const history = useMemo(() => loadHistory(), []);
   const goal = useMemo(() => loadGoal(), []);
   const ins = useMemo(() => practiceInsights(history), [history]);
   const pendingErrors = useMemo(() => causeSummary(notebook(history, loadNotes())).pending, [history]);
   const left = daysUntil(goal.examDate);
   const weekly = rutaOf(bought, [])?.each ?? null;
-  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, pendingErrors, daysLeft: left, weekly }), [goal, ins, history, pendingErrors, left, weekly]);
+  const plan = useMemo(() => weekPlan({ goal, insights: ins, history, pendingErrors, daysLeft: left, weekly, exams: canExam }), [goal, ins, history, pendingErrors, left, weekly, canExam]);
   const act = (d) => (d.kind === "area" ? onPracticeArea?.(d.area) : d.kind === "simulacro" ? onSimulacro?.() : d.kind === "mix" ? onMix?.() : d.kind === "errors" ? onErrors?.() : null);
   const DAYN = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
   return (

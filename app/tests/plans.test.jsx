@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import Plans from "../src/screens/Plans.jsx";
 import Setup from "../src/screens/Setup.jsx";
-import { PLANS, PRICES, calendars, isAllowed, openPlans, planById, priceOf, quoteOf, schoolRate } from "../src/lib/plans.js";
+import { PLANS, PRICES, calendars, dealAt, isAllowed, openPlans, planById, priceOf, quoteOf, schoolRate } from "../src/lib/plans.js";
 import { plansHtml } from "../scripts/plans-html.mjs";
 
 beforeEach(() => window.localStorage.clear());
@@ -44,6 +44,27 @@ describe("plans", () => {
     expect(calendars(new Date("2026-12-27T12:00:00Z"))).toEqual(["B", "A"]);
     expect(calendars(new Date("2027-04-20T12:00:00Z"))).toEqual(["A"]);
     expect(openPlans(new Date("2027-08-01T12:00:00Z")).map((p) => p.id)).toEqual(["libre", "plus", "ruta", "parche", "colegio"]);
+  });
+  it("the flash deal is real: one weekend a month, on the price of every other day", () => {
+    const P = { ...PRICES, published: true }, on = new Date("2027-01-31T12:00:00-05:00"), off = new Date("2027-02-01T00:00:00-05:00");
+    expect(dealAt(new Date("2027-01-29T17:59:59-05:00"))).toBeNull();
+    expect(dealAt(new Date("2027-01-29T18:00:00-05:00")).until.toISOString()).toBe("2027-02-01T05:00:00.000Z");
+    expect(dealAt(off)).toBeNull();
+    expect(dealAt(on, { ...PRICES, deal: null })).toBeNull();
+    let days = 0; // of 2027 with a deal at noon: Saturday and Sunday, twelve times
+    for (let d = new Date("2027-01-01T17:00:00Z"); d < new Date("2028-01-01T05:00:00Z"); d = new Date(d.getTime() + 864e5)) if (dealAt(d)) days += 1;
+    expect(days).toBe(24);
+    for (const [id, x] of [["ruta", {}], ["examen", { cal: "A" }], ["examen", { cal: "B" }]]) {
+      const deal = quoteOf(id, { ...x, from: on, at: on }), usual = quoteOf(id, { ...x, from: on, at: off });
+      expect(usual.was).toBeUndefined();
+      expect(deal.was).toBe(usual.cents);
+      expect(deal.cents).toBeLessThanOrEqual(usual.cents * 0.75); // never less than what it says
+      expect(deal.cents).toBeGreaterThan(usual.cents * 0.74);
+    }
+    for (const id of ["plus", "parche"]) expect(quoteOf(id, { at: on }).was).toBeUndefined(); // what renews never goes up
+    expect(priceOf(planById("ruta"), P, on, true).was).toMatch(/49[.,]900/);
+    expect(priceOf(planById("ruta"), P, on).was).toBeUndefined(); // the public pages are built once
+    expect(priceOf(planById("ruta"), PRICES, on, true).was).toBeUndefined(); // no prices, no deal
   });
   it("twelve weeks and a place in a parche also cost less than month by month", () => {
     expect(PRICES.ruta.price).toBeLessThan(3 * PRICES.plus);
@@ -102,7 +123,7 @@ describe("Practicar", () => {
     expect(screen.queryByRole("button", { name: /^Empezar/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Repasar 2 errores" }));
     expect(onRepechaje).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro completo" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro" }));
     expect(screen.getByRole("heading", { name: "Simulacro" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Empezar · 2 preguntas" })).toBeTruthy();
   });

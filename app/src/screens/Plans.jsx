@@ -6,8 +6,9 @@ import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
 import { payApi, readParcheCode } from "../lib/pay.js";
 import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
-import { FREE_REVIEWS } from "../lib/freeLimits.js";
-import { FAIR_PRICES, PRICES, openPlans, planById, priceOf } from "../lib/plans.js";
+import { FREE_REVIEWS, PLUS_EXAMS } from "../lib/freeLimits.js";
+import Countdown from "../components/Countdown.jsx";
+import { FAIR_PRICES, PRICES, dealAt, openPlans, planById, priceOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { visitorId } from "../lib/usage.js";
 import PlusPay from "./PlusPay.jsx";
@@ -22,7 +23,7 @@ const n = (v) => v.toLocaleString("es-CO");
 // Only what is different: the rest is the same in both, and it is said in one line.
 const DIFF = [
   [n(DEFAULT_DAILY_QUESTIONS), n(PLUS_DAILY_QUESTIONS), "preguntas cada día"],
-  ["2", "5", "exámenes abiertos cada mes"],
+  ["½", String(PLUS_EXAMS), "simulacros completos al mes", "Gratis, 1 vez"],
 ];
 const TOOLS = [
   ["pencil", "Práctica a medida", "No la trae", "Eliges competencia, dificultad y cuántas"],
@@ -51,6 +52,9 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
   const chosen = shown.find((p) => p.id === plan) ?? shown[0];
   const choose = (id) => { track("plan:open", { plan: id }); setPlan(id); setError(""); };
   const open = Boolean(me?.on || prices.published);
+  // The flash deal: only once something can be bought. When its time is up the usual price comes back by itself.
+  const [, over] = useState(0);
+  const deal = open && choosing ? dealAt(new Date(), prices) : null;
   const [email, setEmail] = useState(initial);
   const [fair, setFair] = useState(null);
   const [consent, setConsent] = useState(false);
@@ -78,10 +82,18 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
     <section className="plans">
       <ScreenHead title="Planes" tone="lima" mark="+" happy onBack={onBack} backLabel="Volver" sub="Practicar es gratis todos los días. Con Plus practicas mucho más." />
 
+      {deal && (
+        <section className="card pl-deal" aria-label="Oferta relámpago">
+          <strong>Relámpago <b>-{deal.off} %</b></strong>
+          <span>En {deal.plans.map((id) => planById(id).name).join(" y ")}, de un solo pago. Hasta el {new Date(deal.until - 1).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" })} a medianoche; después vuelve el precio normal.</span>
+          <Countdown to={deal.until} seconds onEnd={() => over((x) => x + 1)} />
+        </section>
+      )}
+
       <div className="pl-diff">
-        {DIFF.map(([a, b, t]) => (
+        {DIFF.map(([a, b, t, label]) => (
           <div key={t} className="card pl-big">
-            <span className="pl-from"><small>Gratis{signedIn && !member && <i>, tu plan</i>}</small><b>{a}</b></span>
+            <span className="pl-from"><small>{label ?? "Gratis"}{!label && signedIn && !member && <i>, tu plan</i>}</small><b>{a}</b></span>
             <Icon name="right" size={26} strokeWidth={3.4} />
             <span className="pl-to"><small>Plus{member && <i>, tu plan</i>}</small><b>{b}</b></span>
             <strong>{t}</strong>
@@ -93,7 +105,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
               <dl><div><dt>Gratis</dt><dd>{free}</dd></div><div className="on"><dt>Plus</dt><dd>{plus}</dd></div></dl></div>
           ))}
         </div>
-        <p className="card pl-same"><b>Igual en los dos</b><span>Simulacros con puntaje de 0 a 500, corrección al instante, tareas de tus docentes, amigos y álbum.</span></p>
+        <p className="card pl-same"><b>Igual en los dos</b><span>Corrección al instante, un grupo nuevo de preguntas cada mes, tareas de tus docentes, amigos y álbum.</span></p>
       </div>
 
       {code && !signedIn && <p className="notice" role="status">Te guardaron un puesto en un parche de Plus. <button type="button" className="link" onClick={() => onLogin?.()}>Entra con tu cuenta</button> para usarlo.</p>}
@@ -105,14 +117,14 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
             <h2 id="pl-how" className="u-title">Elige cómo tener Plus</h2>
             <div className="pl-opts" role="radiogroup" aria-labelledby="pl-how">
               {shown.map((p) => {
-                const price = priceOf(p, open ? { ...prices, published: true } : prices);
+                const price = priceOf(p, open ? { ...prices, published: true } : prices, new Date(), Boolean(deal));
                 const on = p.id === chosen.id;
                 return (
                   <div key={p.id} className={`pl-opt is-${p.id}${on ? " on" : ""}`}>
                     <button type="button" role="radio" aria-checked={on} aria-label={LABEL[p.id] ?? p.name} aria-describedby={`pl-d-${p.id}`} className="pl-radio" onClick={() => choose(p.id)}>
                       <i aria-hidden="true" />
                       <span className="pl-what" id={`pl-d-${p.id}`}><strong>{LABEL[p.id] ?? p.name}</strong><span>{p.who}</span></span>
-                      {open && <span className="pl-cost"><b>{price.main}</b><span>{price.sub}</span></span>}
+                      {open && <span className="pl-cost">{price.was && <s aria-label={`Precio normal: ${price.was}`}>{price.was}</s>}<b>{price.main}</b><span>{price.sub}</span></span>}
                     </button>
                     {on && (
                       <div className="pl-more">
