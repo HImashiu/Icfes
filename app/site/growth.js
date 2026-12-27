@@ -229,6 +229,7 @@
   // ------------------------------------------------------------------------------------------ banner helper
   function banner(id, html, kind) {
     if (store.get("condor:hide:" + id)) return null;
+    if (/\/jugar\/?$/.test(location.pathname)) return null; // the five questions come first: nothing on top of them
     var el = D.createElement("div");
     el.className = "g-banner " + (kind || "");
     el.setAttribute("role", "status");
