@@ -73,29 +73,15 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
   const y = (p) => pad + (1 - p / 100) * (h - 2 * pad);
   const main = (r) => [...(r.perArea ?? [])].sort((a, b) => b.answered - a.answered)[0]?.name;
   return (
-    <div className="sh-grid">
-      <div className="sh-col">
+    <>
         <div className="pg-kpis">
           <span className="card"><b>{fmtInt(ins.answered)}</b><span className="caption">preguntas</span></span>
           <span className="card" title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? "—" : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "aciertos: faltan datos" : "aciertos en primer intento"}</span></span>
           <span className="card"><b className="flame-text">{ins.streak}</b><span className="caption">días de racha</span></span>
-          <span className="card"><b>{ins.secPerQuestion ? `${ins.secPerQuestion} s` : "—"}</b><span className="caption">por pregunta</span></span>
+          <span className="card" title="El día del examen hay unos 2 min por pregunta"><b>{ins.secPerQuestion ? `${ins.secPerQuestion} s` : "—"}</b><span className="caption">por pregunta</span></span>
         </div>
-
-        <div className="card sh-card">
-          <div className="section-head"><span className="label">Tu evolución</span><span className="caption">últimos {rows.length} intentos</span></div>
-          {/* The SVG stretches to the card's width (preserveAspectRatio none), so the points are drawn
-              as HTML dots on top of it: they stay round at every width. */}
-          <div className="pg-line" role="img" aria-label="Porcentaje de aciertos en cada intento">
-            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-              {[25, 50, 75].map((p) => <line key={p} x1="0" x2={w} y1={y(p)} y2={y(p)} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
-              <polyline points={rows.map((r, i) => `${x(i)},${y(r.percent)}`).join(" ")} fill="none" stroke="var(--text-2)" strokeWidth="2" strokeLinejoin="round" opacity="0.6" vectorEffect="non-scaling-stroke" />
-            </svg>
-            {rows.map((r, i) => <span key={r.id} className="pg-dot" style={{ left: `${(100 * x(i)) / w}%`, top: `${(100 * y(r.percent)) / h}%`, background: contextColor(main(r)) }} title={`${r.title}: ${Math.round(r.percent)} %`} />)}
-          </div>
-          <div className="pg-legend">{ins.areas.map((a) => <span key={a.name}><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>)}</div>
-        </div>
-
+    <div className="sh-grid pg-two">
+      <div className="sh-col">
         <div className="card sp-card">
           <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
           <div className="sp-table" role="table" aria-label="Análisis por área">
@@ -113,8 +99,6 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
             ))}
           </div>
         </div>
-      </div>
-      <div className="sh-col">
         {ins.weakest && (
           <button type="button" className="card sp-insight" style={{ "--c": ins.weakest.color }} onClick={() => onPracticeArea(ins.weakest.name)}>
             <span className="label">Para reforzar</span>
@@ -129,10 +113,20 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
             <span className="caption">{ins.strongest.trend > 0 ? `Subiste ${ins.strongest.trend} puntos` : "Mantén el ritmo"}</span>
           </div>
         )}
-        <div className="card sp-insight" style={{ "--c": "var(--accent)" }}>
-          <span className="label">Tu ritmo</span>
-          <strong>{ins.secPerQuestion ? `${ins.secPerQuestion} s por pregunta` : "Sin tiempos aún"}</strong>
-          <span className="caption">El día del examen hay unos 2 min por pregunta</span>
+      </div>
+      <div className="sh-col">
+        <div className="card sh-card">
+          <div className="section-head"><span className="label">Tu evolución</span><span className="caption">últimos {rows.length} intentos</span></div>
+          {/* The SVG stretches to the card's width (preserveAspectRatio none), so the points are drawn
+              as HTML dots on top of it: they stay round at every width. */}
+          <div className="pg-line" role="img" aria-label="Porcentaje de aciertos en cada intento">
+            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
+              {[25, 50, 75].map((p) => <line key={p} x1="0" x2={w} y1={y(p)} y2={y(p)} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
+              <polyline points={rows.map((r, i) => `${x(i)},${y(r.percent)}`).join(" ")} fill="none" stroke="var(--text-2)" strokeWidth="2" strokeLinejoin="round" opacity="0.6" vectorEffect="non-scaling-stroke" />
+            </svg>
+            {rows.map((r, i) => <span key={r.id} className="pg-dot" style={{ left: `${(100 * x(i)) / w}%`, top: `${(100 * y(r.percent)) / h}%`, background: contextColor(main(r)) }} title={`${r.title}: ${Math.round(r.percent)} %`} />)}
+          </div>
+          <div className="pg-legend">{ins.areas.map((a) => <span key={a.name}><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>)}</div>
         </div>
         <div className="card sh-card">
           <div className="section-head"><span className="label">XP por semana</span><span className="caption">esta semana</span></div>
@@ -140,6 +134,7 @@ function Summary({ ins, history, onPracticeArea, onNew }) {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

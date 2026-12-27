@@ -1,3 +1,4 @@
+import { AreaGlyph } from "../components/ScreenHead.jsx";
 import Empty from "../components/Empty.jsx";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon.jsx";
@@ -40,7 +41,7 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
   const [open, setOpen] = useState(null);
   const [show, setShow] = useState(null);
   const [bundles, setBundles] = useState({});
-  const [limit, setLimit] = useState(12);
+  const [all, setAll] = useState([]); // areas with every error shown; the rest show three
   const slugs = useMemo(() => [...new Set(entries.map((e) => e.slug))], [entries]);
   // The booklets are read once, to name each question's area and to show it with the student's answer.
   useEffect(() => {
@@ -64,7 +65,8 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
     );
   }
   return (
-    <div className="sy-wrap">
+    <div className="sy-wrap sy-book">
+      <aside className="sy-side">
       <div className="card sy-summary">
         <div className="sy-kpis">
           <span><b className="bad-text">{sum.pending}</b><span className="caption">por recuperar</span></span>
@@ -96,6 +98,8 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
         </div>
       )}
 
+      </aside>
+      <div className="sy-mainlist">
       <div className="sy-filters">
         <div className="segmented small" role="radiogroup" aria-label="Estado">
           {[["pending", "Por recuperar"], ["recovered", "Recuperadas"], ["all", "Todas"]].map(([id, l]) => (
@@ -112,14 +116,14 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
 
       <div className="eb-list">
         {shown.length === 0 && <Empty small pose="happy" title="Nada con estos filtros" action="Quitar filtros" onAction={() => setF(EMPTY_FILTER)} />}
-        {byArea(shown.slice(0, limit)).map(([area, list]) => (
+        {byArea(shown).map(([area, list]) => (
           <section key={area} className="card eb-area" style={{ "--c": area === OTHER ? "#CFC8B4" : areaColor(area) }}>
             <div className="eb-area-head">
               <span className="eb-dot" aria-hidden="true" />
               <strong>{area}</strong>
               <span className="caption">{list.filter((e) => !e.recovered).length} por recuperar{list.some((e) => e.recovered) ? ` · ${list.filter((e) => e.recovered).length} recuperadas` : ""}</span>
             </div>
-            {list.map((e) => {
+            {(all.includes(area) || list.length < 5 ? list : list.slice(0, 3)).map((e) => {
               const q = qOf(e);
               const b = bundles[e.slug];
               const right = b?.key?.get(e.key) ?? null;
@@ -161,10 +165,11 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys }) {
                 </div>
               );
             })}
+            {!all.includes(area) && list.length >= 5 && <button type="button" className="link eb-more" onClick={() => setAll((x) => [...x, area])}>Ver {list.length - 3} más</button>}
           </section>
         ))}
       </div>
-      {shown.length > limit && <button type="button" className="secondary" onClick={() => setLimit((n) => n + 20)}>Ver {Math.min(20, shown.length - limit)} más de {shown.length - limit}</button>}
+      </div>
     </div>
   );
 }
@@ -204,7 +209,7 @@ export function StudyPlan({ plan: bought = null, onPracticeArea, onSimulacro, on
   return (
     <div className="sy-wrap">
       <RutaBoard plan={bought} history={history} />
-      <div className="card sy-summary">
+      <div className="card sy-summary sy-planhead">
         <span className="label">{plan.label}</span>
         <strong className="sy-big">{left == null ? "Sin fecha de examen" : left <= 0 ? "¡Es hoy!" : `Faltan ${left} días`}</strong>
         <span className="caption">{plan.help}</span>
@@ -215,6 +220,7 @@ export function StudyPlan({ plan: bought = null, onPracticeArea, onSimulacro, on
       <ol className="sy-days">
         {plan.days.map((d, i) => (
           <li key={d.date} className={`card sy-day${d.today ? " today" : ""}${d.done && d.kind !== "rest" ? " done" : ""}${d.past && !d.done ? " missed" : ""}${d.kind === "rest" ? " rest" : ""}`} style={{ "--c": d.area ? areaColor(d.area) : d.kind === "simulacro" ? "#C8F04A" : d.kind === "errors" ? "#FF8FBF" : "#F6F3EA" }}>
+            {d.area && <AreaGlyph area={d.area} />}
             <span className="sy-check" aria-hidden="true">{d.kind === "rest" ? "☾" : d.done ? "✓" : d.today ? "●" : ""}</span>
             <span className="sy-main">
               <b>{DAYN[i]}{d.today ? " · hoy" : ""}</b>

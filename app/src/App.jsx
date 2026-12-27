@@ -1,4 +1,3 @@
-import { StudentNext } from "./components/NextUp.jsx";
 import ScreenHead from "./components/ScreenHead.jsx";
 import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Home from "./screens/Home.jsx";
@@ -83,8 +82,6 @@ const LiveJoin = lazyScreen(() => import("./screens/LivePlay.jsx"), "LiveJoin");
 const STUDENT_SCREENS = [Setup, Test, Results, Review, Progress, Subjects, Profile, CustomPractice];
 
 // Screens where the public-demo notice shows (never inside an exam, a live game or the school tools).
-// Screens that end in «Sigue con» (components/NextUp.jsx).
-const NEXT_VIEWS = new Set(["subjects", "progress", "profile", "friends", "plans", "results"]);
 const LAUNCH_VIEWS = new Set(["home", "subjects", "setup", "progress", "friends", "profile", "login", "history", "results"]);
 
 // A lazy screen shown instead of the app (admin, presentation, family report).
@@ -177,7 +174,7 @@ const BOOKLET_VIEWS = new Set(["setup", "custom", "test", "results", "review"]);
 function FriendsSignIn({ onLogin }) {
   return (
     <section className="fr-screen">
-      <ScreenHead title="Amigos" pre="con mis" tone="fucsia" happy />
+      <ScreenHead title="Amigos" />
       <div className="card fr-empty">
         <Mascot size={80} pose="happy" idle />
         <div>
@@ -537,7 +534,7 @@ export default function App() {
   // Free practice: the questions are drawn at random from the booklet, within today's allowance, and shown in a random
   // order (areas keep the order the student chose). The booklet's name is not shown in the run. A full simulacro
   // (timed, whole booklet) keeps its own questions: its score needs both sessions in full, and it is not counted.
-  const startAttempt = async (scope, mode, order) => {
+  const startAttempt = async (scope, mode, order, count = null) => {
     if (startingRef.current) return;
     const free = withoutHidden(selected.exam, hidden, selected.slug);
     const pool = questionsFor(free, scope);
@@ -560,7 +557,7 @@ export default function App() {
     if (!simulacro) {
       startingRef.current = true;
       try {
-        const took = await takeQuota(pool.length);
+        const took = await takeQuota(count ? Math.min(count, pool.length) : pool.length);
         if (took.granted === 0) return outOf("Hoy ya usaste tus preguntas de práctica. Vuelve mañana o invita amigos para tener más.", !took.plus);
         setQuota(took);
         drawn = drawPractice(pool, took.granted, { areaOrder: scope === "all" ? order : null, seed: randomSeed() });
@@ -959,7 +956,9 @@ export default function App() {
   // The run is named by its area, not by the booklet it was drawn from.
   const examTitle = selected ? scopeTitle : "";
   // The sidebar stays on every screen except the test; results and review belong to Practicar, reports to Perfil.
-  const navView = { home: "home", subjects: "subjects", setup: "setup", results: "setup", review: "setup", custom: "setup", history: "progress", progress: "progress", friends: "home", invite: "profile", plans: "profile", profile: "profile", login: "profile", reports: "profile" }[view] ?? null;
+  // Materias is for students with a teacher: their classes or a task from one.
+  const hasClass = signedIn && Boolean(myClasses?.length || assigned.assignments.length);
+  const navView = { home: "home", subjects: hasClass ? "subjects" : "home", setup: "setup", results: "setup", review: "setup", custom: "setup", history: "progress", progress: "progress", friends: "home", invite: "profile", plans: "profile", profile: "profile", login: "profile", reports: "profile" }[view] ?? null;
   // A teacher or coordinator previewing the student app is not "in" the classes they teach: no course label.
   const staffView = signedIn && auth.profile?.role && auth.profile.role !== "student";
   const course = staffView ? null : studentCourses(classesFrom({ classes: myClasses, assignments: signedIn ? assigned.assignments : [] })).join(", ") || null;
@@ -1055,6 +1054,7 @@ export default function App() {
           onStartAssigned={startAssigned}
           condor={condor}
           onFriends={() => go("friends")}
+          quota={quota}
           realName={studentName}
           independent={signedIn && !auth.profile?.school_id}
           onLive={auth.status !== "demo" && auth.status !== "loading" ? () => { setLiveCode(""); setView("liveJoin"); } : null}
@@ -1135,7 +1135,7 @@ export default function App() {
             const exam = withoutHidden(selected.exam, hidden, selected.slug);
             const keys = quickKeys(exam, 5, new Set(attempt.keys ?? []));
             if (keys.length) startKeys(selected.slug, keys, { label: MORE_PRACTICE, mode: "practice" });
-          } : attempt.custom ? () => startKeys(attempt.slug, attempt.keys, { label: attempt.custom.label, mode: attempt.mode }) : () => startAttempt(attempt.scope, attempt.mode, attempt.order)}
+          } : attempt.custom ? () => startKeys(attempt.slug, attempt.keys, { label: attempt.custom.label, mode: attempt.mode }) : () => startAttempt(attempt.scope, attempt.mode, attempt.order, attempt.mode === "practice" ? questions.length : null)}
           onReviewTimes={(n) => { setReviewStart(n); setView("review"); }}
           exams={studentExams}
           onStartSession={startSession}
@@ -1191,7 +1191,6 @@ export default function App() {
       {view === "login" && <Login onBack={() => setView("home")} />}
       {view === "plans" && <Plans email={signedIn ? auth.profile?.email ?? "" : ""} signedIn={signedIn} onLogin={() => go("login")} onPlus={() => setPlusAt(Date.now())} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
         onBack={() => { if (window.location.hash === "#planes") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />}
-      {NEXT_VIEWS.has(view) && !(view === "subjects" && subjectId) && !(view === "friends" && !signedIn && !demoEnabled) && <StudentNext view={view} tab={view === "progress" ? progressTab : null} go={go} />}
       {view === "history" && <History onBack={() => setView("home")} onNew={() => setView("setup")} onOpen={openFromHistory} />}
       {view === "reports" && <Reports onBack={() => setView("profile")} onPractice={() => setView("setup")} onOpen={openFromReport} />}
       {view === "teacher" && (rootAuth.status === "ready" && rootAuth.profile.role !== "student"
@@ -1229,7 +1228,7 @@ export default function App() {
         const t = studentTour(studentTourOpen.id, { name: studentName, signedIn });
         return <Tour key={`${studentTourOpen.id}:${studentTourOpen.start}`} label={t.label} steps={t.steps} start={studentTourOpen.start} onClose={closeStudentTour} />;
       })()}
-      {navView && <BottomNav active={navView} onGo={go} name={studentName} course={course} role={signedIn ? auth.profile?.role : null} />}
+      {navView && <BottomNav active={navView} onGo={go} name={studentName} course={course} role={signedIn ? auth.profile?.role : null} hasClass={hasClass} />}
     </div>
     </ExamContext.Provider>
     </AuthContext.Provider>

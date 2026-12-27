@@ -354,12 +354,11 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
       { id: "hero", target: "s-hero", title: "Lo siguiente que te toca", text: "Tu próxima tarea o la práctica de hoy de tu plan, lista para empezar." },
       { id: "meta", target: "s-goal", title: "Meta de hoy y racha", text: "Ganas XP con cada pregunta. El anillo muestra cuánto llevas de tu meta diaria y los días seguidos que has practicado." },
       signedIn && { id: "tareas", target: "s-tasks", title: "Tus tareas", text: "Las tareas de tus docentes con su materia, su estado y cuándo cierran. «Empezar» abre la tarea. También ves los anuncios de tus docentes." },
-      signedIn && { id: "materias", target: "s-subjects", title: "Mis materias", text: "Cada materia con su docente, tu resultado y lo que tienes pendiente." },
-      { id: "quick", target: "s-quick", title: "Practicar ya", bullets: ["Hoy en tu plan: la práctica que más te sirve hoy.", "Simulacro: con tiempo, como el examen.", "Repechaje: vuelve a las preguntas que fallaste."] },
+      { id: "quick", target: "s-quick", title: "Practicar ya", bullets: ["Practicar: eliges prueba y cuántas preguntas.", "Simulacro: con tiempo, como el examen.", "Tu plan: la práctica que más te sirve hoy.", "Tus errores: vuelve a las preguntas que fallaste."] },
       { id: "album", target: "s-album", title: "Tu álbum", text: "Ganas láminas practicando, no se compran. Aquí ves cuántas llevas y qué te falta para la siguiente." },
       { id: "cuenta", target: "s-count", title: "Cuenta regresiva", text: "Pon la fecha de tu Saber 11 en tu perfil y verás cuántos días faltan y cuántas preguntas te conviene hacer." },
       { id: "vivo", target: "s-live", title: "Juego en vivo", text: "Cuando tu docente proyecte un juego, entra aquí con el código o escaneando el QR. Los juegos programados también aparecen en tu inicio." },
-      { id: "nav", target: "snav-subjects", title: "Tu menú", bullets: ["Inicio, Materias, Practicar, Progreso y Perfil.", "En el celular está abajo; en el computador, a la izquierda."], final: true },
+      { id: "nav", target: "snav-setup", title: "Tu menú", bullets: ["Inicio, Practicar, Progreso y Perfil. Con una clase, también Materias.", "En el celular está abajo; en el computador, a la izquierda."], final: true },
     ]) },
     materias: { label: "Guía · Materias", steps: [
       { id: "m", target: "snav-subjects", title: "Materias", bullets: [

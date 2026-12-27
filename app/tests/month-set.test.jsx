@@ -35,8 +35,8 @@ describe("month set", () => {
     const exam = { questions: [{ key: "a", section: "Matemáticas" }], sections: [{ name: "Matemáticas", questions: [{ key: "a", section: "Matemáticas" }] }] };
     const onPlus = vi.fn();
     render(<Setup exam={exam} slug="a_1ra" exams={exams} onStart={() => {}} onBack={() => {}} onPickExam={() => {}} onPlus={onPlus} month={month} />);
-    expect(screen.getByText("953 preguntas este mes")).toBeTruthy();
-    expect(screen.getByText(/El 1 de febrero salen otras/)).toBeTruthy();
+    expect(screen.getByText(/Este mes hay 953, las mismas para todos/)).toBeTruthy();
+    expect(screen.getByText(/el 1 de febrero salen otras/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Con Cóndor Plus hay 940 más" }));
     expect(onPlus).toHaveBeenCalled();
   });

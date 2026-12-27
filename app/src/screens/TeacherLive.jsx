@@ -1,5 +1,4 @@
 import Empty from "../components/Empty.jsx";
-import { TeacherNext } from "../components/NextUp.jsx";
 import ScreenHead, { TONES } from "../components/ScreenHead.jsx";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Logo from "../components/Logo.jsx";
@@ -436,7 +435,6 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
           {r.section === "colegio" && r.tab === "ajustes" && <SchoolSettings api={baseApi} profile={profile} settings={settings} school={colegio?.school} guard={guard} setNotice={setNotice} reload={reloadAll} log={log} />}
           {r.section === "cuenta" && <MyAccount api={baseApi} profile={profile} courses={allCourses} members={members} grants={grants} guard={guard} setNotice={setNotice} onExit={onExit} />}
         </div>
-        {poster && loaded && r.tab !== "nueva" && <TeacherNext section={r.section} tab={r.tab} go={go} />}
       </main>
 
       <nav className="tl-bottom" aria-label="Secciones">

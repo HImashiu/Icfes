@@ -21,3 +21,4 @@ import "./screens/album.css";
 import "./styles.css";
 import "./cx.css";
 import "./screens/poster.css";
+import "./layout.css";

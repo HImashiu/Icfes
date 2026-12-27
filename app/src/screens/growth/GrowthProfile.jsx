@@ -27,6 +27,14 @@ import "./growth.css";
 const DAYS = [["0,2,4", "Lunes, miércoles y viernes"], ["0,1,2,3,4", "De lunes a viernes"], ["1,3,5", "Martes, jueves y sábado"], ["0,1,2,3,4,5,6", "Todos los días"]];
 const HOURS = [["6", "6:00 a. m."], ["12", "12:00 m."], ["16", "4:00 p. m."], ["18", "6:00 p. m."], ["19", "7:00 p. m."], ["20", "8:00 p. m."], ["21", "9:00 p. m."]];
 
+// One line of the list; what it is about opens under it.
+const Fold = ({ icon, title, sub, children }) => (
+  <details className="u-fold">
+    <summary><span className="u-ico" aria-hidden="true"><Icon name={icon} size={19} /></span><span className="u-row-text"><strong>{title}</strong>{sub && <span>{sub}</span>}</span></summary>
+    <div className="gr-fold">{children}</div>
+  </details>
+);
+
 export default function GrowthProfile({ profile }) {
   const student = profile?.role === "student";
   const firstName = String(profile?.full_name ?? "").split(" ")[0];
@@ -128,22 +136,23 @@ export default function GrowthProfile({ profile }) {
           <div className="gr-row" style={{ marginTop: 10 }}><a className="secondary" href={`../cartel/?ref=${p.code}`} target="_blank" rel="noreferrer">Cartel con tu QR</a><a className="link" href="../diagnostico-icfes/curso/" target="_blank" rel="noreferrer">Diagnóstico para tu grupo</a></div>
         </div>
       ))}
-      {code && <InvitePanel profile={profile} />}
+      <section className="u-block">
+      <h2 className="u-title">Más para ti</h2>
+      <div className="u-list">
+      {code && <Fold icon="users" title="Invita amigos y suma preguntas" sub="Tu enlace, tus niveles y cómo van"><InvitePanel profile={profile} /></Fold>}
 
       {code && student && (
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Recomiéndale Cóndor a tu profe</span></div>
+        <Fold icon="chat" title="Recomiéndale Cóndor a tu profe" sub="Con el mensaje listo para WhatsApp">
           <p className="caption">Con Cóndor tu profe puede hacer un diagnóstico del curso, mandar práctica por prueba y ver quién necesita ayuda. Mándale el mensaje listo:</p>
           <div className="gr-row">
             <a className="secondary" href={whatsapp(teacherMessage(code))} target="_blank" rel="noreferrer" onClick={() => share("profe")}><Icon name="chat" /> Enviar a mi profe</a>
             <a className="link" href="#parche">Arma un parche de estudio</a>
           </div>
-        </div>
+        </Fold>
       )}
 
       {student && (
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Recordatorios para practicar</span><span className="caption">Pocos minutos, seguido</span></div>
+        <Fold icon="clock" title="Recordatorios para practicar" sub="En tu calendario o con un aviso">
           <div className="gr-grid2">
             <label><span className="caption">Días</span><Select value={days} onChange={setDays} options={DAYS.map(([value, label]) => ({ value, label }))} /></label>
             <label><span className="caption">Hora</span><Select value={hour} onChange={setHour} options={HOURS.map(([value, label]) => ({ value, label }))} /></label>
@@ -153,30 +162,28 @@ export default function GrowthProfile({ profile }) {
             {pushSupported() && push !== "unsupported" && <button type="button" className={push === "on" ? "secondary" : "primary"} onClick={togglePush}><Icon name="bell" /> {push === "on" ? "Quitar notificaciones" : "Avisarme en el celular"}</button>}
           </div>
           {pushMsg && <span className="caption" role="status">{pushMsg}</span>}
-        </div>
+        </Fold>
       )}
 
       {!isInstalled() && (installable || isIos()) && (
-        <div className="card sp-card gr-install">
+        <div className="u-row flat gr-install">
           <div><b>Instala Cóndor en tu celular</b><span className="caption">{installable ? "Ábrelo como una app, sin buscar la página." : "En el iPhone: toca Compartir y luego «Agregar a inicio»."}</span></div>
           {installable && <button type="button" className="primary" onClick={promptInstall}>Instalar</button>}
         </div>
       )}
 
       {student && (
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Mi colegio</span><span className="caption">Opcional</span></div>
+        <Fold icon="school" title="Mi colegio" sub="Opcional">
           <div className="gr-grid2">
             <label><span className="caption">Colegio</span><input value={school.name} maxLength={100} onChange={(e) => setSchool({ ...school, name: e.target.value })} placeholder="IE San José" /></label>
             <label><span className="caption">Ciudad o municipio</span><input value={school.city} maxLength={60} onChange={(e) => setSchool({ ...school, city: e.target.value })} /></label>
           </div>
           <div className="gr-row"><button type="button" className="secondary" disabled={school.name.trim().length < 3} onClick={saveSchool}>Guardar</button>{schoolMsg && <span className="caption">{schoolMsg}</span>}</div>
-        </div>
+        </Fold>
       )}
 
       {student && cert && (
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Certificado de práctica</span><span className="caption">Para tu hoja de vida o tu colegio</span></div>
+        <Fold icon="trophy" title="Certificado de práctica" sub="Para tu hoja de vida o tu colegio">
           {cert.code ? (
             <>
               <p className="caption">Tu certificado dice cuánto has practicado. Cualquiera puede verificarlo con su código.</p>
@@ -194,12 +201,11 @@ export default function GrowthProfile({ profile }) {
               {certMsg && <span className="caption">{certMsg}</span>}
             </>
           )}
-        </div>
+        </Fold>
       )}
 
       {student && !profile.school_id && (
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Enlace para tu familia</span></div>
+        <Fold icon="user" title="Enlace para tu familia" sub="Un resumen de tu avance, sin crear cuenta">
           <p className="caption">Un resumen de tu avance (sin tu correo) para que tu familia lo vea sin crear cuenta.</p>
           {family ? (
             <div className="gr-row">
@@ -208,8 +214,10 @@ export default function GrowthProfile({ profile }) {
             </div>
           ) : <button type="button" className="secondary" onClick={makeFamily}>Crear el enlace</button>}
           {familyMsg && <span className="caption">{familyMsg}</span>}
-        </div>
+        </Fold>
       )}
+      </div>
+      </section>
     </div>
   );
 }

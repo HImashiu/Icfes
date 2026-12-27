@@ -1,44 +1,50 @@
 import ScreenHead from "../components/ScreenHead.jsx";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
 import { demoEnabled } from "../demo/mode.js";
 import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
 import { payApi, readParcheCode } from "../lib/pay.js";
+import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import { FAIR_PRICES, PRICES, openPlans, planById, priceOf } from "../lib/plans.js";
 import { EMAIL_RE } from "../lib/publicFeedback.js";
 import { visitorId } from "../lib/usage.js";
 import PlusPay from "./PlusPay.jsx";
 
 const DONE = "condor:plus-reserved";
-const CTA = { plus: "Suscribirme", examen: "Elegir mi calendario", ruta: "Elegir mi meta", parche: "Armar mi parche" };
 const reserved = () => { try { return localStorage.getItem(DONE) === "1"; } catch { return false; } };
 
-// Planes (#planes): what is free, what Cóndor Plus adds, in four ways of buying it, and what a school gets. While Plus cannot be paid (the server
-// says so, worker/pay.js), reserving it leaves an email and what the student finds a fair price.
+// Planes (#planes), read as one decision: what Plus changes (only that), how long you want it (four choices) and
+// paying, always beside the choice. While Plus cannot be paid (the server says so, worker/pay.js), reserving it leaves
+// an email and what the student finds a fair price.
+const n = (v) => v.toLocaleString("es-CO");
+// Only what is different: the rest is the same in both, and it is said in one line.
+const DIFF = [
+  [n(DEFAULT_DAILY_QUESTIONS), n(PLUS_DAILY_QUESTIONS), "preguntas cada día"],
+  ["2", "5", "exámenes abiertos cada mes"],
+];
+const LABEL = { plus: "Mes a mes" };
 export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES }) {
   const [me, setMe] = useState(null);
+  const [asked, setAsked] = useState(!signedIn || demoEnabled); // the server said whether Plus can be paid
   const reload = useCallback(async () => {
     if (!signedIn || demoEnabled) return;
     try { setMe(await pay.me()); } catch { /* payments are not there: the reservation stays */ }
+    setAsked(true);
   }, [signedIn, pay]);
   useEffect(() => { reload(); }, [reload]);
   const paying = Boolean(me && (me.on || me.until || me.ruta || (me.sub && me.sub.status !== "canceled")));
   const member = Boolean(me?.until);
   const live = Boolean(me?.sub && me.sub.status !== "canceled");
-  const now = live ? me.sub.plan ?? "plus" : me?.seat ? "parche" : me?.plan?.id ?? "plus";
+  const waiting = me?.sub?.status === "pending" || (me?.waiting && !live);
+  const choosing = !paying || Boolean(me.on && !live && !waiting);
   const [plan, setPlan] = useState("plus");
   const [code] = useState(readParcheCode);
-  const toPlus = (id) => (e) => {
-    e.preventDefault();
-    track("plan:open", { plan: id });
-    setPlan(id);
-    if (prices.published && !signedIn) return onLogin?.();
-    document.getElementById(paying ? "pagar-plus" : "reservar-plus")?.scrollIntoView({ behavior: "smooth", block: paying ? "start" : "center" });
-    if (!paying) document.getElementById("pl-email")?.focus({ preventScroll: true });
-    return undefined;
-  };
+  const from = me?.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date();
+  const shown = openPlans(from).filter((p) => p.student);
+  const chosen = shown.find((p) => p.id === plan) ?? shown[0];
+  const choose = (id) => { track("plan:open", { plan: id }); setPlan(id); setError(""); };
+  const open = Boolean(me?.on || prices.published);
   const [email, setEmail] = useState(initial);
   const [fair, setFair] = useState(null);
   const [consent, setConsent] = useState(false);
@@ -64,60 +70,89 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
 
   return (
     <section className="plans">
-      <ScreenHead title="Planes" pre="los" tone="sol" mark="$0" onBack={onBack} sub={prices.published ? "Practicar es gratis todos los días. Plus es para practicar más." : "Practicar es gratis todos los días. Aquí está lo que viene."} />
-      <div className="pl-grid">
-        {openPlans().map((p) => {
-          const price = priceOf(p, p.student && me?.on ? { ...prices, published: true } : prices);
-          const mine = p.id === (member ? now : "libre");
-          return (
-            <article key={p.id} className={`pl-card pl-${p.id}`}>
-              <span className="pl-state">{mine && signedIn ? "Tu plan" : p.student && me?.on ? "Disponible" : p.state}</span>
-              <h2>{p.name}</h2>
-              <p className="pl-who">{p.who}</p>
-              <p className="pl-price"><b>{price.main}</b>{price.sub && <span>{price.sub}</span>}</p>
-              <ul>{p.items.map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3.4} /> <span>{t}</span></li>)}</ul>
-              {p.id === "libre" && <p className="pl-foot">{member ? "Vuelves a este plan si dejas Plus." : "Es el plan que tienes hoy."}{onInvite && <> <button type="button" className="link" onClick={onInvite}>Invita amigos y suma preguntas</button></>}</p>}
-              {p.student && <p className="pl-foot">{p.note && <span className="pl-note">{p.note}{p.terms && <> <a href={`../${p.terms}`} target="_blank" rel="noopener">Condiciones</a></>}</span>}<a className="primary btn-like" href={paying ? "#pagar-plus" : "#reservar-plus"} onClick={toPlus(p.id)}>{live || (member && mine) ? "Ver mi plan" : me?.on ? (p.id === "plus" && me.trial ? `Probar ${me.trial} días gratis` : CTA[p.id]) : prices.published && !signedIn ? "Entrar para suscribirme" : state === "done" ? "Ya reservaste" : "Reservar mi descuento"}</a></p>}
-              {p.id === "colegio" && <p className="pl-foot"><a className="secondary btn-like" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>Armar la propuesta</a></p>}
-            </article>
-          );
-        })}
+      <ScreenHead title="Planes" tone="lima" mark="+" happy onBack={onBack} backLabel="Volver" sub="Practicar es gratis todos los días. Con Plus practicas mucho más." />
+
+      <div className="pl-diff">
+        {DIFF.map(([a, b, t]) => (
+          <div key={t} className="card pl-big">
+            <span className="pl-from"><small>Gratis{signedIn && !member && <i>, tu plan</i>}</small><b>{a}</b></span>
+            <Icon name="right" size={26} strokeWidth={3.4} />
+            <span className="pl-to"><small>Plus{member && <i>, tu plan</i>}</small><b>{b}</b></span>
+            <strong>{t}</strong>
+          </div>
+        ))}
+        <p className="card pl-same"><b>Igual en los dos</b><span>Simulacros con puntaje de 0 a 500, plan de estudio, repaso de errores (no gasta preguntas), amigos y álbum.</span></p>
       </div>
 
       {code && !signedIn && <p className="notice" role="status">Te guardaron un puesto en un parche de Plus. <button type="button" className="link" onClick={() => onLogin?.()}>Entra con tu cuenta</button> para usarlo.</p>}
       {me?.missing && <p className="notice" role="status">Solo lo ve el equipo: para cobrar con Wompi falta configurar {me.missing.join(", ")} (docs/pagos-wompi.md).</p>}
-      {paying && <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} plan={plan} onPlan={setPlan} prices={prices} />}
 
-      {!paying && !prices.published && <div className="card pl-reserve" id="reservar-plus">
-        <Mascot size={84} pose={state === "done" ? "celebrating" : "happy"} />
-        {state === "done" ? (
-          <div role="status"><h2>¡Reservado!</h2><p>Te escribimos cuando Cóndor Plus esté listo, con tu descuento de lanzamiento. No tienes que pagar nada ahora.</p></div>
-        ) : (
-          <form onSubmit={reserve} noValidate>
-            <h2>Reserva tu descuento de {planById(plan).name}</h2>
-            <p>{planById("plus").note} No pagas nada ahora.</p>
-            <fieldset>
-              <legend>¿Cuál plan te sirve?</legend>
-              <div className="chips" role="radiogroup" aria-label="Plan">
-                {openPlans().filter((p) => p.student).map((p) => <button key={p.id} type="button" role="radio" aria-checked={plan === p.id} className={plan === p.id ? "chip on" : "chip"} onClick={() => setPlan(p.id)}>{p.id === "plus" ? "Mes a mes" : p.name}</button>)}
-              </div>
-            </fieldset>
-            {plan === "plus" && <fieldset>
-              <legend>¿Qué precio te parecería justo cada mes?</legend>
-              <div className="chips" role="radiogroup" aria-label="Precio justo">
-                {FAIR_PRICES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={fair === v} className={fair === v ? "chip on" : "chip"} onClick={() => setFair(v)}>{l}</button>)}
-              </div>
-            </fieldset>}
-            <label htmlFor="pl-email">Tu correo</label>
-            <div className="pl-row">
-              <input id="pl-email" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" aria-invalid={error.startsWith("Escribe") || undefined} />
-              <button type="submit" className="primary" disabled={state === "busy"}>{state === "busy" ? "Guardando…" : "Reservar"}</button>
+      <div className={choosing ? "pl-buy two" : "pl-buy"}>
+        {choosing && (
+          <section className="pl-pick">
+            <h2 id="pl-how" className="u-title">Elige cómo tener Plus</h2>
+            <div className="pl-opts" role="radiogroup" aria-labelledby="pl-how">
+              {shown.map((p) => {
+                const price = priceOf(p, open ? { ...prices, published: true } : prices);
+                const on = p.id === chosen.id;
+                return (
+                  <div key={p.id} className={`pl-opt is-${p.id}${on ? " on" : ""}`}>
+                    <button type="button" role="radio" aria-checked={on} aria-label={LABEL[p.id] ?? p.name} aria-describedby={`pl-d-${p.id}`} className="pl-radio" onClick={() => choose(p.id)}>
+                      <i aria-hidden="true" />
+                      <span className="pl-what" id={`pl-d-${p.id}`}><strong>{LABEL[p.id] ?? p.name}</strong><span>{p.who}</span></span>
+                      {open && <span className="pl-cost"><b>{price.main}</b><span>{price.sub}</span></span>}
+                    </button>
+                    {on && (
+                      <div className="pl-more">
+                        <ul>{p.items.map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3} /> <span>{t}</span></li>)}</ul>
+                        {p.terms && <p>{p.note} <a href={`../${p.terms}`} target="_blank" rel="noopener">Condiciones</a></p>}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-            <label className="pl-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> <span>Acepto que Cóndor me escriba sobre Plus (<a href="../privacidad" target="_blank" rel="noopener">privacidad</a>).</span></label>
-            {error && <p className="notice error" role="alert">{error}</p>}
-          </form>
+          </section>
         )}
-      </div>}
+        <div className="pl-side">
+          {paying ? <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} plan={chosen.id} prices={prices} />
+            : !asked ? <div className="card pl-wait" aria-hidden="true" />
+              : prices.published ? (
+                <div className="card pl-reserve"><h2>Entra para suscribirte</h2><p>Plus queda en tu cuenta de Cóndor.</p>
+                  <button type="button" className="primary big" onClick={() => onLogin?.()}>Entrar con mi cuenta</button></div>
+              ) : state === "done" ? (
+                <div className="card pl-reserve" role="status"><h2>¡Reservado!</h2><p>Te escribimos cuando Cóndor Plus esté listo, con tu descuento de lanzamiento. No tienes que pagar nada ahora.</p></div>
+              ) : (
+                <form className="card pl-reserve" onSubmit={reserve} noValidate>
+                  <h2>Reserva tu descuento de {planById(chosen.id).name}</h2>
+                  <p>Plus todavía no está a la venta. Déjanos tu correo y te avisamos primero, con descuento. No pagas nada ahora.</p>
+                  {chosen.id === "plus" && <fieldset>
+                    <legend>¿Qué precio te parecería justo cada mes?</legend>
+                    <div className="chips" role="radiogroup" aria-label="Precio justo">
+                      {FAIR_PRICES.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={fair === v} className={fair === v ? "chip on" : "chip"} onClick={() => setFair(v)}>{l}</button>)}
+                    </div>
+                  </fieldset>}
+                  <label htmlFor="pl-email">Tu correo</label>
+                  <input id="pl-email" type="email" inputMode="email" autoComplete="email" maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="tu@correo.com" aria-invalid={error.startsWith("Escribe") || undefined} />
+                  <label className="pl-check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> <span>Acepto que Cóndor me escriba sobre Plus (<a href="../privacidad" target="_blank" rel="noopener">privacidad</a>).</span></label>
+                  {error && <p className="notice error" role="alert">{error}</p>}
+                  <button type="submit" className="primary big" disabled={state === "busy"}>{state === "busy" ? "Guardando…" : "Reservar"}</button>
+                </form>
+              )}
+        </div>
+      <div className="pl-else">
+        {onInvite && (
+          <button type="button" className="card su-custom" onClick={onInvite}>
+            <Icon name="users" />
+            <span><strong>Más preguntas sin pagar</strong><span className="caption">Invita amigos y suma preguntas a tu día</span></span><Icon name="right" />
+          </button>
+        )}
+        <a className="card su-custom" href="../propuesta-colegios/?fuente=app-planes" target="_blank" rel="noopener" onClick={() => track("plan:open", { plan: "colegio" })}>
+          <Icon name="school" />
+          <span><strong>¿Eres de un colegio?</strong><span className="caption">{planById("colegio").who}. Arma la propuesta aquí</span></span><Icon name="right" />
+        </a>
+      </div>
+      </div>
     </section>
   );
 }

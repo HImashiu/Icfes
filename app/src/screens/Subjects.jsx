@@ -1,4 +1,3 @@
-import { StudentNext } from "../components/NextUp.jsx";
 import Empty from "../components/Empty.jsx";
 import ScreenHead, { AreaGlyph, PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
@@ -69,6 +68,12 @@ export default function Subjects({ onGo, condor = null, onGoal, announcements = 
           ...liveGames.filter((g) => g.scheduled_at).map((g) => ({ id: g.id, at: g.scheduled_at, color: contextColor(areaOf({ subject: g.subject, name: g.course_name })), label: `Juego en vivo · ${g.title || "En vivo"}` })),
         ]} condor={condor} onGoal={onGoal} tasks={tasks} subjects={subjects} now={now} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} />
         : <SubjectGrid subjects={subjects} tasks={tasks} course={course} independent={independent} hasClass={hasClass} ins={ins} now={now} onOpenSubject={onOpenSubject} onTasks={() => onTab("tareas")} />}
+      {hasClass && tab !== "tareas" && tasks.some((t) => t.status === "pending") && (
+        <section className="sj-next">
+          <div className="tk-title"><span>Lo que sigue</span></div>
+          <div className="tk-group">{tasks.filter((t) => t.status === "pending").slice(0, 4).map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}</div>
+        </section>
+      )}
     </section>
   );
 }
@@ -136,16 +141,10 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
   const groups = ["pending", "paper", "scheduled", "delivered", "missed"].map((g) => [g, shown.filter((t) => t.status === g)]).filter(([, l]) => l.length);
   const inFilter = (t, id) => id === "all" || t.status === id || (id === "pending" && (t.status === "scheduled" || t.status === "paper"));
   const count = (id) => tasks.filter((t) => inFilter(t, id) && (!subject || t.subject?.id === subject)).length;
-  const done = tasks.filter((t) => t.status === "delivered");
-  const lastScored = done.find((t) => t.pct != null);
+  const [all, setAll] = useState(false); // the finished ones are many: six first
   return (
     <>
       {condor && <CondorCard condor={condor} now={now} onGoal={onGoal} />}
-      <div className="sj-summary">
-        <span className="card"><b>{tasks.filter((t) => t.status === "pending").length}</b><span className="caption">pendientes</span></span>
-        <span className="card"><b>{done.length}</b><span className="caption">entregadas</span></span>
-        <span className="card"><b>{lastScored ? `${lastScored.pct} %` : "—"}</b><span className="caption">última entrega</span></span>
-      </div>
       <div className="sj-filters">
         <div className="chips" role="radiogroup" aria-label="Filtrar tareas">
           {FILTERS.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label} <span className="seg-n">{count(f.id)}</span></button>)}
@@ -160,9 +159,10 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
         ? <Empty title="Ninguna tarea por ahora" pose="happy">Cuando un docente te asigne algo, aparece aquí con su fecha.</Empty>
         : <Empty title="Nada con ese filtro" action="Ver todas" onAction={() => { setFilter("all"); setSubject(""); }}>Tus otras tareas siguen ahí.</Empty>)}
       {groups.map(([g, list]) => (
-        <div key={g} className="tk-group">
+        <div key={g} className={`tk-group is-${g}`}>
           <div className="tk-title"><span>{GROUP_TITLE[g]}</span><b>{list.length}</b></div>
-          {list.map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}
+          {(all || !["delivered", "missed"].includes(g) || list.length < 8 ? list : list.slice(0, 6)).map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}
+          {!all && ["delivered", "missed"].includes(g) && list.length >= 8 && <button type="button" className="secondary tk-more" onClick={() => setAll(true)}>Ver las {list.length}</button>}
         </div>
       ))}
       </div>
@@ -259,7 +259,6 @@ function SubjectPage({ onGo, independent, announcements, subject: s, tasks, ins,
               </button>
             ))}
           </div>
-          {onGo && <StudentNext view="subject" go={onGo} />}
         </div>
       </div>
     </section>

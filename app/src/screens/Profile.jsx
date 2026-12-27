@@ -73,32 +73,13 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
             </div>
             {left != null && left >= 0 && <span className="caption">{left === 0 ? "Hoy es tu examen. ¡Tú puedes!" : `Faltan ${left} ${left === 1 ? "día" : "días"}. Con ${goal.dailyXp} XP al día llegas con ${Math.round((left * goal.dailyXp) / 10)} preguntas más practicadas.`}</span>}
           </div>
-
-          {extra}
-
-          {subjects.length > 0 && (
-            <div className="card sp-card">
-              <div className="section-head"><span className="label">Por materia</span><span className="caption">Tareas de cada docente</span></div>
-              {subjects.map((s) => (
-                <div key={s.id} className="sp-subject" style={{ "--c": s.color }}>
-                  <span className="sp-bar" aria-hidden="true" />
-                  <span className="sp-subject-main"><strong>{s.name}</strong><span className="caption">{s.teacher || "Docente de la clase"} · {s.group}</span></span>
-                  <span className="caption">{s.done}/{s.total} entregadas</span>
-                  <b title="Resultado de tu última actividad">{s.last == null ? "—" : `${s.last} %`}</b>
-                </div>
-              ))}
-            </div>
-          )}
-
         </div>
 
         <div className="sp-col">
-          <div className="sp-links">
-            <button type="button" className="card quick-row" onClick={() => onGo?.("progress")}><Icon name="chart" /><span>Mi progreso y análisis por área</span><Icon name="right" /></button>
-            <button type="button" className="card quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
-            <button type="button" className="card quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
-          </div>
-          <div className="card">
+          <div className="card sp-list">
+            <button type="button" className="quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
+            <button type="button" className="quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
+          <div className="sp-set">
             <span className="label">Tema</span>
             <div className="segmented" role="radiogroup" aria-label="Tema">
               <button type="button" role="radio" aria-checked={theme === "dark"} className={theme === "dark" ? "seg active" : "seg"} onClick={() => onTheme("dark")}>Oscuro</button>
@@ -106,7 +87,7 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
             </div>
           </div>
 
-          <div className="card">
+          <div className="sp-set">
             <span className="label">Sonidos al responder</span>
             <div className="segmented" role="radiogroup" aria-label="Sonidos al responder">
               <button type="button" role="radio" aria-checked={sound} className={sound ? "seg active" : "seg"} onClick={() => pickSound(true)}>Activados</button>
@@ -114,39 +95,39 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
             </div>
           </div>
 
+          <button type="button" className="quick-row" onClick={onReports}>
+            <Icon name="flag" />
+            <span>Mis reportes de errores</span>
+            <Icon name="right" />
+          </button>
+
+          {staff && (
+            <button type="button" className="quick-row" onClick={onTeacher}>
+              <Icon name="user" />
+              <span>Panel docente</span>
+              <Icon name="right" />
+            </button>
+          )}
           {auth.status !== "demo" && (
             auth.status === "ready" ? (
-              <button type="button" className="card quick-row" onClick={auth.signOut}>
+              <button type="button" className="quick-row" onClick={auth.signOut}>
                 <Icon name="user" />
                 <span>Cerrar sesión</span>
                 <Icon name="right" />
               </button>
             ) : (
-              <button type="button" className="card quick-row" onClick={onLogin} disabled={auth.status === "loading"}>
+              <button type="button" className="quick-row" onClick={onLogin} disabled={auth.status === "loading"}>
                 <Icon name="user" />
                 <span>Ingresar con Google</span>
                 <Icon name="right" />
               </button>
             )
           )}
-
-          <button type="button" className="card quick-row" onClick={onReports}>
-            <Icon name="flag" />
-            <span>Mis reportes de errores</span>
-            <Icon name="right" />
-          </button>
-
+          </div>
           {auth.status === "ready" && !staff && !demoEnabled && <TeacherCode onDone={onTeacher} error={teacherCodeError} />}
-
-          {staff && (
-            <button type="button" className="card quick-row" onClick={onTeacher}>
-              <Icon name="user" />
-              <span>Panel docente</span>
-              <Icon name="right" />
-            </button>
-          )}
         </div>
       </div>
+      {extra}
     </section>
   );
 }

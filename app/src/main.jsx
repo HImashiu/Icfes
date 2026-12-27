@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import Gate from "./Gate.jsx";
 import { AuthProvider } from "./lib/auth.jsx";
 import { tabKeys } from "./lib/tabKeys.js";
-import Backdrop from "./components/Backdrop.jsx";
 import { liftBoot } from "./lib/boot.js";
 import { currentTheme } from "./lib/theme.js";
 
@@ -21,7 +20,6 @@ const reviewOpen = (import.meta.env.DEV || import.meta.env.VITE_QUESTION_REVIEW 
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <Backdrop />
     {reviewOpen ? <Suspense fallback={null}><QuestionReview /></Suspense> : (
       <AuthProvider>
         <Gate />

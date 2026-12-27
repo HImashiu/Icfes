@@ -6,16 +6,15 @@ import { TourButton } from "./tour/Tour.jsx";
 
 const ITEMS = [
   { id: "home", label: "Inicio", icon: "home" },
-  { id: "subjects", label: "Materias", icon: "book" },
   { id: "setup", label: "Practicar", icon: "pencil" },
+  { id: "subjects", label: "Materias", icon: "book", classOnly: true },
   { id: "progress", label: "Progreso", icon: "chart" },
   { id: "profile", label: "Perfil", icon: "user" },
 ];
 
 // Student navigation: bottom nav on phone, icon rail on tablet, labelled sidebar on desktop.
-// Materias holds each subject and every task; Practicar opens the setup screen; Progreso has the analysis, logros
-// and finished attempts. Amigos (friends and parches) opens from Inicio's header.
-// The active item uses the accent ink color.
+// Practicar opens the setup screen; Materias (each subject, its teacher and its tasks) is only there for a student who
+// has classes; Progreso has the analysis, the album and finished attempts. Amigos opens from Inicio's header.
 // Under the name: a student's curso; a teacher or coordinator who opens the student app sees their role, not the
 // list of every class they teach.
 function meLine(name, course, role) {
@@ -27,15 +26,16 @@ function meLine(name, course, role) {
   return list.length > 1 ? `Cursos ${list.join(", ")}` : `Curso ${list[0]}`;
 }
 
-export default function BottomNav({ active, onGo, name, course, role = null }) {
+export default function BottomNav({ active, onGo, name, course, role = null, hasClass = false }) {
+  const items = ITEMS.filter((i) => !i.classOnly || hasClass);
   return (
-    <nav className="bottom-nav" aria-label="Navegación principal">
+    <nav className="bottom-nav" style={{ "--items": items.length }} aria-label="Navegación principal">
       <div className="nav-brand">
         <span aria-hidden="true" className="nav-brand-mark"><Logo size={36} /><Wordmark height={20} /></span>
         <BetaPill />
         <TourButton label="Ayuda" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour"))} />
       </div>
-      {ITEMS.map((item) => (
+      {items.map((item) => (
         <button
           key={item.id}
           type="button"
@@ -47,14 +47,7 @@ export default function BottomNav({ active, onGo, name, course, role = null }) {
           onClick={() => onGo(item.id)}
         >
           <Icon name={item.icon} size={24} />
-          {item.short ? (
-            <>
-              <span className="nav-short">{item.short}</span>
-              <span className="nav-long">{item.label}</span>
-            </>
-          ) : (
-            <span>{item.label}</span>
-          )}
+          <span>{item.label}</span>
         </button>
       ))}
       <div className="nav-me" aria-label="Estudiante">

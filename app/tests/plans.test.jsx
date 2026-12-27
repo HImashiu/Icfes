@@ -79,11 +79,11 @@ describe("reserving Plus", () => {
 });
 
 describe("which plan is reserved", () => {
-  it("keeps the plan of the card that was tapped", async () => {
+  it("keeps the plan that was chosen", async () => {
     Element.prototype.scrollIntoView = vi.fn();
     const save = vi.fn().mockResolvedValue("ok");
     render(<Plans email="ana@correo.com" onBack={() => {}} save={save} />);
-    fireEvent.click(screen.getAllByRole("link", { name: "Reservar mi descuento" })[2]);
+    fireEvent.click(screen.getByRole("radio", { name: "Ruta 300+" }));
     expect(screen.getByRole("heading", { name: "Reserva tu descuento de Ruta 300+" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "$20.000" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox"));
@@ -109,20 +109,20 @@ describe("Practicar", () => {
   it("offers Plus when the free questions run out, and not to someone who has it", () => {
     const onPlus = vi.fn();
     show({ quota: { used: 40, limit: 40, remaining: 0 }, onPlus, onInvite: () => {} });
-    fireEvent.click(screen.getByRole("button", { name: "Conoce Cóndor Plus" }));
+    fireEvent.click(screen.getByRole("button", { name: /Con Plus son 100 preguntas al día/ }));
     expect(onPlus).toHaveBeenCalled();
     cleanup();
     show({ quota: { used: 100, limit: 100, remaining: 0, plus: true }, onPlus, onInvite: () => {} });
-    expect(screen.queryByRole("button", { name: "Conoce Cóndor Plus" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Con Plus son/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Invitar amigos/ })).toBeNull();
     cleanup();
     show({ quota: { used: 45, limit: 100, remaining: 55, plus: true }, onPlus });
-    expect(screen.getByText(/Cóndor Plus: quedan 55 de 100/)).toBeTruthy();
+    expect(screen.getByText("quedan 55 de 100 preguntas")).toBeTruthy();
   });
   it("starts a normal practice within the allowance", () => {
     const onStart = vi.fn();
     show({ quota: { used: 0, limit: 40, remaining: 40 }, onStart });
     fireEvent.click(screen.getByRole("button", { name: /^Empezar/ }));
-    expect(onStart).toHaveBeenCalledWith("all", "practice", expect.any(Array));
+    expect(onStart).toHaveBeenCalledWith("all", "practice", expect.any(Array), 2);
   });
 });

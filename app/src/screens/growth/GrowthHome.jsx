@@ -73,21 +73,20 @@ export default function GrowthHome({ signedIn, onSetup, onGo }) {
       )}
 
       {showSteps && (
-        <div className="card gr-steps">
-          <div className="section-head"><span className="label">Primeros pasos</span><span className="caption">{steps.length - left} de {steps.length}</span></div>
+        <details className="u-fold gr-steps">
+          <summary>Primeros pasos <span>{steps.length - left} de {steps.length}</span></summary>
           <ol>
             {steps.map((s) => (
               <li key={s.id} className={s.done ? "done" : ""}>
                 <button type="button" disabled={s.done} onClick={() => stepAction(s.id)}>
-                  <span className="gr-tick" aria-hidden="true">{s.done ? <Icon name="check" /> : null}</span>
+                  <span className="gr-tick" aria-hidden="true">{s.done ? <Icon name="check" size={14} strokeWidth={3} /> : null}</span>
                   <span>{s.label}</span>
-                  {!s.done && <Icon name="right" />}
                 </button>
               </li>
             ))}
           </ol>
-          <button type="button" className="link small" onClick={() => { setHideSteps(true); set("condor:hide:steps", "1"); }}>Ocultar</button>
-        </div>
+          <button type="button" className="link small" onClick={() => { setHideSteps(true); set("condor:hide:steps", "1"); }}>No mostrar más</button>
+        </details>
       )}
 
       {signedIn && groups && groups.length > 0 && (

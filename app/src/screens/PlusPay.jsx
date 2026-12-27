@@ -10,7 +10,7 @@ import { WEEKLY } from "../lib/ruta.js";
 
 // Paying for Cóndor Plus inside Planes: the first time (free days or the first month), what is being paid, and how to
 // stop. The screen only shows what the server says; a payment is never taken as done because Wompi's window closed.
-export default function PlusPay({ me, email: initial = "", onReload, onPlus = null, api = payApi, plan = "plus", onPlan = () => {}, prices = PRICES }) {
+export default function PlusPay({ me, email: initial = "", onReload, onPlus = null, api = payApi, plan = "plus", prices = PRICES }) {
   const { sub, last } = me;
   const live = sub && sub.status !== "canceled";
   const starting = sub?.status === "pending" || (me.waiting && !live);
@@ -40,7 +40,7 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
           {last && ["declined", "error"].includes(last.status) && last.detail !== "sin_pago" && Date.now() - new Date(last.at) < 2 * 864e5 && (
             <p className="notice error" role="alert">Tu último pago no pasó{last.status === "declined" ? ": el banco lo rechazó" : ""}. No se cobró nada. Puedes intentarlo con otra tarjeta o cuenta.</p>
           )}
-          {me.on && (me.accept ? <>{!me.seat && <Join api={api} onReload={onReload} />}<Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} onPlan={onPlan} prices={prices} /></> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>)}
+          {me.on && (me.accept ? <>{!me.seat && <Join api={api} onReload={onReload} />}<Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} prices={prices} /></> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>)}
         </>
       )}
     </div>
@@ -174,7 +174,7 @@ const Radios = ({ legend, name, options, value, onChange }) => (
   </fieldset>
 );
 
-function Checkout({ me, initial, api, onReload, plan, onPlan, prices }) {
+function Checkout({ me, initial, api, onReload, plan, prices }) {
   const start = useMemo(() => (me.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date()), [me.until]);
   const cals = useMemo(() => calendars(start), [start]);
   const [kind, setKind] = useState("monthly");
@@ -230,7 +230,6 @@ function Checkout({ me, initial, api, onReload, plan, onPlan, prices }) {
   return (
     <form onSubmit={go} noValidate>
       <h2>{title}</h2>
-      <Radios legend="Plan" name="pp-plan" value={id} onChange={pick(onPlan)} options={choices.map((p) => [p.id, p.id === "plus" ? "Mes a mes" : p.name])} />
       {id === "plus" && <Radios legend="¿Cómo quieres pagar?" name="pp-kind" value={kind} onChange={pick(setKind)} options={[["monthly", "Cada mes", "Con tarjeta o Nequi. Se cobra solo y lo cancelas cuando quieras."], ["once", "Solo un mes", "Con PSE, Nequi, Bancolombia o tarjeta. No se renueva."]]} />}
       {id === "examen" && <Radios legend="¿Cuál es tu calendario?" name="pp-cal" value={cal} onChange={pick(setCal)} options={cals.map((c) => [c, `Calendario ${c}`, `Examen el ${examDay(c)}`])} />}
       {id === "ruta" && <Radios legend="¿A cuánto le apuntas?" name="pp-target" value={target} onChange={pick(setTarget)} options={RUTA_TARGETS.map((t) => [t, String(t), `${WEEKLY[t]} preguntas por semana`])} />}
