@@ -1,12 +1,12 @@
 {
  "": {
-  "hash": "596b46c62eda467d",
-  "date": "2026-11-13",
+  "hash": "a8c7bcc6f54f022d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "aliados/": {
-  "hash": "54903b78753398c5",
-  "date": "2026-11-13",
+  "hash": "3aaa308916d5e37b",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "banco-de-preguntas-icfes-docentes/": {
@@ -65,13 +65,13 @@
   "first": "2026-11-13"
  },
  "certificado-icfes/": {
-  "hash": "605b2e121694d817",
-  "date": "2026-11-13",
+  "hash": "1b2c7f728de72ddb",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "citacion-icfes/": {
-  "hash": "8d4dab439fa42b9f",
-  "date": "2026-11-13",
+  "hash": "6f6dfa3d04070a3e",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "como-prepararse-para-el-icfes/": {
@@ -145,13 +145,13 @@
   "first": "2026-11-13"
  },
  "cuantas-preguntas-acertar-icfes/": {
-  "hash": "151d1f2de5de3208",
-  "date": "2026-11-13",
+  "hash": "5babb3922eff27b3",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "cuanto-falta-para-el-icfes/": {
-  "hash": "89d8ee5d1fcf31eb",
-  "date": "2026-11-13",
+  "hash": "44125af180264c81",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "datos/percentiles-saber-11/": {
@@ -160,8 +160,8 @@
   "first": "2026-11-13"
  },
  "diagnostico-icfes/": {
-  "hash": "6a3002b9661e40e9",
-  "date": "2026-11-13",
+  "hash": "f5317c3644a35b79",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "diagnostico-icfes/curso/": {
@@ -180,8 +180,8 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/": {
-  "hash": "31f5707ba27a2c44",
-  "date": "2026-11-13",
+  "hash": "924775d48e77f366",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2014/ciencias-naturales/": {
@@ -210,13 +210,13 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2015-2018/": {
-  "hash": "bf46f8e530a2bd84",
-  "date": "2026-11-13",
+  "hash": "82f34b277804af02",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/": {
-  "hash": "fad45191392bed30",
-  "date": "2026-11-13",
+  "hash": "18e6175bff249935",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-1/ciencias-naturales/": {
@@ -245,8 +245,8 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/": {
-  "hash": "9a07ebd858f2ea7d",
-  "date": "2026-11-13",
+  "hash": "e67cdd8a9502e397",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2018-2/ciencias-naturales/": {
@@ -270,8 +270,8 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/": {
-  "hash": "110d6801d8616792",
-  "date": "2026-11-13",
+  "hash": "9fb6ed8efdf107f0",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2019-1/ciencias-naturales/": {
@@ -300,8 +300,8 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/": {
-  "hash": "8a7ec4c1a7293635",
-  "date": "2026-11-13",
+  "hash": "60b564f5e51d0f97",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-a/ciencias-naturales/": {
@@ -330,8 +330,8 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/": {
-  "hash": "f6e5190c22a5d73c",
-  "date": "2026-11-13",
+  "hash": "b418ac1ca42520a3",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2020-calendario-b/ciencias-naturales/": {
@@ -360,33 +360,33 @@
   "first": "2026-11-13"
  },
  "examenes-icfes-anteriores/icfes-2021-lectura-critica/": {
-  "hash": "51ceba654bfa1e30",
-  "date": "2026-11-13",
+  "hash": "e7e4d69efabdf8f0",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "fechas-icfes-2027/": {
-  "hash": "aa217511baf021eb",
-  "date": "2026-11-13",
+  "hash": "9250fcd773eccb22",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/": {
-  "hash": "17ddf7627a26db24",
-  "date": "2026-11-13",
+  "hash": "6830ca7ef3bfcc2e",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/fisica/": {
-  "hash": "8202ab5d8a7d2325",
-  "date": "2026-11-13",
+  "hash": "db0fed42a0328c9d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/matematicas/": {
-  "hash": "fc8b3c989683b713",
-  "date": "2026-11-13",
+  "hash": "493c4b65670da562",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "formulas-icfes/quimica/": {
-  "hash": "fc8b45a33dfe2b8f",
-  "date": "2026-11-13",
+  "hash": "70762ff29cf0eab7",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "glosario-icfes/": {
@@ -395,13 +395,13 @@
   "first": "2026-11-13"
  },
  "herramientas-icfes/": {
-  "hash": "1d0d91c662236de9",
-  "date": "2026-11-13",
+  "hash": "eb2b1126ab237320",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "inscripcion-icfes/": {
-  "hash": "898155629e360f46",
-  "date": "2026-11-13",
+  "hash": "ca407d81c3d420b8",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "insertar/": {
@@ -420,13 +420,13 @@
   "first": "2026-11-13"
  },
  "numero-de-registro-icfes/": {
-  "hash": "04d93925136e57f1",
-  "date": "2026-11-13",
+  "hash": "29dc683aaa8c1dd7",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "plan-de-estudio-icfes/": {
-  "hash": "f5075a8d73595e4f",
-  "date": "2026-11-13",
+  "hash": "f36ee562c02a9177",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "pregunta-icfes/": {
@@ -1500,13 +1500,13 @@
   "first": "2026-11-13"
  },
  "privacidad": {
-  "hash": "87672ae1882a2f17",
-  "date": "2026-11-13",
+  "hash": "7650afd9ec9cd97e",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "propuesta-colegios/": {
-  "hash": "e39bb3aedb63bf48",
-  "date": "2026-11-13",
+  "hash": "85046af816d20135",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "prueba-docente/": {
@@ -1645,13 +1645,13 @@
   "first": "2026-11-13"
  },
  "que-es-el-saber-11/": {
-  "hash": "b8c73b0dc6e31722",
-  "date": "2026-11-13",
+  "hash": "fcd67ba22ef7dd26",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "que-viene/": {
-  "hash": "27e737fc18e10bb1",
-  "date": "2026-11-13",
+  "hash": "c7c15eba80e7d024",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "resultados-icfes/": {
@@ -1660,8 +1660,8 @@
   "first": "2026-11-13"
  },
  "reto-icfes/": {
-  "hash": "6489b2da80c686c4",
-  "date": "2026-11-13",
+  "hash": "4da254b27c7f6e48",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  },
  "simulacro-icfes-para-imprimir/": {
@@ -1700,8 +1700,8 @@
   "first": "2026-11-13"
  },
  "simulacro-nacional/": {
-  "hash": "5654f25661f4a4d3",
-  "date": "2026-11-13",
+  "hash": "648aa9b3e5d2e92d",
+  "date": "2026-12-27",
   "first": "2026-11-13"
  }
 }
