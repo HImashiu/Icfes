@@ -5,110 +5,125 @@
 "shots": [
 {
 "t": 0,
-"shot": "s1_e1a",
+"shot": "n1_e1a",
 "q": 1.1,
-"push": 0.012
+"push": 0.012,
+"ae": 0.75,
+"hot": 1.3,
+"ev": 1.45
 },
 {
 "t": 2.7,
-"shot": "s2_e1a",
+"shot": "n2_e1a",
 "q": 2.3,
 "push": 0.006,
 "af": 1,
-"zoom": 0.94
+"ae": 0.12,
+"hot": 0.8
 },
 {
 "t": 6.2,
-"shot": "s3_e1a",
+"shot": "n3_e1a",
 "q": 3.7,
 "push": 0.004,
 "af": 1,
-"x0": -0.012
+"ae": 0,
+"hot": 0.5
 },
 {
 "t": 10.2,
-"shot": "s3_e1b",
+"shot": "n3_e1b",
 "q": 3.7,
 "push": 0.004,
-"x0": -0.012
+"ae": -1
 },
 {
 "t": 12.8,
-"shot": "s2_e1a",
+"shot": "n2_e1a",
 "q": 5.2,
 "push": 0.008,
-"zoom": 0.94,
-"x0": 0.0
+"ae": -1
 },
 {
 "t": 15.1,
-"shot": "s5_e1b",
+"shot": "n5_e1b",
 "q": 6.4,
 "push": 0.01,
-"pan": 0.004
+"pan": 0.004,
+"ae": 0.15,
+"hot": 0.9,
+"ev": 1.3
 }
 ],
 "text": [
 {
 "t": 0,
 "s": "esta pregunta del ICFES\nparece fácil",
-"y": 330
+"y": 1120,
+"z": 78
 },
 {
 "t": 2.7,
 "s": "¿por qué el hielo\nse siente frío?",
-"y": 270
+"y": 1480,
+"z": 78
 },
 {
 "t": 6.2,
 "s": "¿A, B, C o D?",
-"y": 1440
+"y": 1480,
+"z": 78
 },
 {
 "t": 7.8,
 "s": "3",
 "z": 190,
 "pop": 1,
-"y": 1440
+"y": 1480
 },
 {
 "t": 8.6,
 "s": "2",
 "z": 190,
 "pop": 1,
-"y": 1440
+"y": 1480
 },
 {
 "t": 9.4,
 "s": "1",
 "z": 190,
 "pop": 1,
-"y": 1440
+"y": 1480
 },
 {
 "t": 10.2,
 "s": "es la B",
-"y": 1440
+"y": 1480,
+"z": 78
 },
 {
 "t": 11.9,
 "s": "el frío no entra a tu mano",
-"y": 1440
+"y": 1480,
+"z": 78
 },
 {
 "t": 13.3,
 "s": "el calor de tu mano\nse va para el hielo",
-"y": 270
+"y": 1480,
+"z": 78
 },
 {
 "t": 15.1,
 "s": "5 preguntas,\nsin crear cuenta",
-"y": 300
+"y": 1180,
+"z": 78
 },
 {
 "t": 16.7,
 "s": "condoricfes.com/jugar",
-"y": 300
+"y": 1180,
+"z": 78
 }
 ],
 "cursor": [
