@@ -33,7 +33,7 @@ void main(){vec2 c=u-.5;float r2=dot(c*vec2(.5625,1.),c*vec2(.5625,1.));vec3 a=v
  float L0=dot(l,vec3(.33)),L1=dot(w,vec3(.33)),ed=abs(L0-L1)/(L1+.004/ev);float k=clamp((ed-.05)/.2,0.,1.)*clamp(L1*ev/.02+.3,0.,1.);k=max(k,smoothstep(.06,.25,L1*ev));k=max(k,clamp((dot(a,vec3(.33))-L0)/(L0+.004/ev)*1.6-.35,0.,1.));
  vec3 x=mix(mix(l,w,.55),mix(a,w,.20),k);
  vec3 v=texture(b0,u).rgb*.030+texture(b1,u).rgb*.022+texture(b2,u).rgb*.022+texture(b4,u).rgb*.050+texture(sg,u).rgb*.17*(.62+.8*texture(len,u).r);float vm=dot(v,vec3(.333));v*=.86+.30*texture(len,u).r;vm=dot(v,vec3(.333));v=(vm+(v-vm)*.45)*vec3(.90,1.,1.12);
- x=(x*.92+v*gl)*ev*(1.-.7*r2);x+=vec3(.0011,.0012,.0016)*ev;
+ x=(x*.92+v*gl)*ev*(1.-.7*r2);x+=vec3(.0011,.0012,.0016)*ev;float ly=dot(x,vec3(.333));x*=(ly+.0015)/(ly+.030);
  x=min(x,vec3(6));const float K=.72;x=mix(x,K+(1.-K)*(1.-exp(-(x-K)/(1.-K))),step(K,x));x=min(x*1.015,1.);
  vec3 y=mix(12.92*x,1.055*pow(max(x,1e-6),vec3(1./2.4))-.055,step(.0031308,x));float m=dot(y,vec3(.333));
  y=m*pow(vec3(.985,.99,1.09),vec3(clamp(1.-m*2.,0.,1.)))+(y-m)*(.16+.90*clamp((m-.09)/.33,0.,1.));y*=mix(.74,1.,smoothstep(.07,.30,m));y+=vec3(.012,.013,.018)*(1.-smoothstep(0.,.2,m));

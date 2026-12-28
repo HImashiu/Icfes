@@ -14,9 +14,12 @@ Los archivos trabajan en una carpeta temporal `$S` (nada de eso se sube al repos
    - `ninja/fp/1.jpg` a `52.jpg`: huellas de https://texture.ninja/textures/Fingerprints/12 (CC0).
    - `glass/Glass Texture_01.jpg` a `25`: vidrio sucio de https://www.premiumbeat.com/blog/free-glass-textures/. Uso libre,
      también comercial, pero **no se pueden volver a repartir**: no subirlas al repositorio.
-   - `painted_plaster_wall_*` y `wood_table_worn_*`: pared y mesa escaneadas de Poly Haven (CC0), 2K.
-4. `escena.py` arma el cuarto (Python con `bpy`), `noche.py` lo deja a oscuras (computador negro y usado, teclas con luz,
-   pared pelada) y `tomas.py` calcula las tomas y su profundidad.
+   - `wood_table_worn_*`: mesa escaneada de Poly Haven (CC0), 2K.
+   Las fotos de vidrio son primeros planos: se repiten en chico (`k`) para que el polvo tenga su tamaño real. Más grande o
+   más claro parece salpicadura de cloro.
+4. `escena.py` arma el cuarto (Python con `bpy`), `noche.py` lo deja de noche (computador negro y usado, teclas con luz)
+   con un cuarto real detrás: la foto 360 `lythwood_room` de Poly Haven (CC0, 4K `.hdr`, en `$S/bg`). `CUARTO`, `GIRO`, `INC` y
+   `FONDO` cambian el cuarto, hacia dónde mira, la altura y la luz; y `tomas.py` calcula las tomas y su profundidad.
 5. `pasa.py` las prepara para el navegador. Al lado de `video.html` va la letra
    TikTok Sans (OFL, `@fontsource/tiktok-sans`, latin 700) como `tk.woff2`.
 6. `voz.py` graba la voz (Kokoro, Apache 2.0) y `suena.py` la mezcla. Escribir «íkfes» para que diga ICFES.
