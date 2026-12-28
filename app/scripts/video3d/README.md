@@ -17,13 +17,20 @@ Los archivos trabajan en una carpeta temporal `$S` (nada de eso se sube al repos
    - `wood_table_worn_*`: mesa escaneada de Poly Haven (CC0), 2K.
    Las fotos de vidrio son primeros planos: se repiten en chico (`k`) para que el polvo tenga su tamaño real. Más grande o
    más claro parece salpicadura de cloro.
-4. `escena.py` arma el cuarto (Python con `bpy`), `noche.py` lo deja de noche (computador negro y usado, teclas con luz)
-   con un cuarto real detrás: la foto 360 `lythwood_room` de Poly Haven (CC0, 4K `.hdr`, en `$S/bg`). `CUARTO`, `GIRO`, `INC` y
-   `FONDO` cambian el cuarto, hacia dónde mira, la altura y la luz; y `tomas.py` calcula las tomas y su profundidad.
-5. `pasa.py` las prepara para el navegador. Al lado de `video.html` va la letra
+4. `escena.py` arma el cuarto (Python con `bpy`) y `noche.py` lo deja de noche: cuarto casi negro, computador negro y teclas
+   levantadas con luz que se escapa por los bordes (la línea se mide de las propias teclas, `aro.png`). Detrás va un cuarto
+   real: la foto 360 `lythwood_room` de Poly Haven (CC0, 4K `.hdr`, en `$S/bg`). La cámara ve ese cuarto, pero al computador
+   casi no le llega su luz: solo lo alumbra la pantalla. Se ajusta con `FONDO`, `LUZ`, `KL` (letras), `ARO` (bordes), `CUARTO`,
+   `GIRO` e `INC`.
+5. `python mano.py track.json 7` planea **una sola toma sin cortes**: el recorrido está en `W` y es nuestro; de una grabación real
+   (`track.json` de una app de rastreo de cámara) sale solo el pulso, las correcciones pequeñas y cómo acelera y frena la mano.
+   Escribe `mano.json` (la cámara 120 veces por segundo) y `camino.json` (desde dónde tomar las fotos). Las grabaciones no se
+   suben al repositorio. Después, `tomas.py` hace esas fotos con y sin respuesta (siete normales y dos de ángulo ancho que
+   rellenan los bordes) y el navegador pasa de una a otra.
+6. `pasa.py` las prepara para el navegador. Al lado de `video.html` va la letra
    TikTok Sans (OFL, `@fontsource/tiktok-sans`, latin 700) como `tk.woff2`.
-6. `voz.py` graba la voz (Kokoro, Apache 2.0) y `suena.py` la mezcla. Escribir «íkfes» para que diga ICFES.
-7. `guion.json` tiene los tiempos, los textos y el cursor. `node filma.cjs prueba 40,330` muestra cuadros sueltos;
+7. `voz.py` graba la voz (Kokoro, Apache 2.0) y `suena.py` la mezcla. Escribir «íkfes» para que diga ICFES.
+8. `guion.json` tiene los tiempos, los textos y el cursor. `node filma.cjs prueba 40,330` muestra cuadros sueltos;
    `node filma.cjs parte 0 4` (y 1, 2, 3) filma todo. Los cuadros que ya existen no se repiten: vaciar
    `cuadros/` antes de volver a filmar. Se une con ffmpeg a 30 cuadros por segundo.
 

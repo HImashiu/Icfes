@@ -1,7 +1,7 @@
 import sys,json,numpy as np,OpenEXR,os
 from tele import lee
 from scipy.ndimage import minimum_filter   # the edge of the lid takes a bit of background with it, so it moves without steps
-info=json.load(open("cams.json")); out={}
+info=json.load(open('cams.json')); out={}
 for n in sys.argv[1:]:
     k=n.split('_')[0]; x=lee(n+'.exr'); h,w=x.shape[:2]; a=np.ones((h,w,4),np.float16); a[...,:3]=np.minimum(x,60); a[::-1].tofile(n+'.bin')
     P=OpenEXR.File(k+'_z.exr'); z=None
