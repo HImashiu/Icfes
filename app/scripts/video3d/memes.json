@@ -1,0 +1,50 @@
+[
+ {
+  "id": "vamosbien",
+  "pg": "meme/finmal",
+  "t0": 0,
+  "s": "vamos bien 🥰",
+  "foto": 130,
+  "donde": "medio"
+ },
+ {
+  "id": "mano",
+  "pg": "meme/q1bien",
+  "t0": 3.5,
+  "s": "yo soy la mano",
+  "foto": 74,
+  "donde": "medio"
+ },
+ {
+  "id": "miguel",
+  "pg": "meme/q0mal",
+  "t0": 7,
+  "s": "q hace miguel\ncon 512 monedas",
+  "foto": 127,
+  "donde": "arriba"
+ },
+ {
+  "id": "madrugo",
+  "pg": "meme/q3",
+  "t0": 10.5,
+  "s": "mañana\nmadrugo btw",
+  "foto": 116,
+  "donde": "arriba"
+ },
+ {
+  "id": "mirar",
+  "pg": "meme/finbien",
+  "t0": 14,
+  "s": "solo entré\na mirar 🥰",
+  "foto": 80,
+  "donde": "arriba"
+ },
+ {
+  "id": "tinto",
+  "pg": "meme/q2mal",
+  "t0": 17.5,
+  "s": "yo solo quería\nun tinto",
+  "foto": 66,
+  "donde": "arriba"
+ }
+]

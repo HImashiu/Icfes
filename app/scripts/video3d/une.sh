@@ -1,0 +1,3 @@
+# S=... bash une.sh <meme>, dentro de $S/real: pone la frase sobre los cuadros filmados y arma el video (segundos, sin volver a filmar)
+m=$1; MEME=$m node filma.cjs texto | grep ERR
+ffmpeg -y -v error -framerate 30 -i meme-$m/f%04d.jpg -i meme-$m/texto.png -f lavfi -i "anoisesrc=color=brown:amplitude=.02:sample_rate=48000:seed=7,lowpass=f=700" -filter_complex "[0:v]format=gbrp${TAPA:+,$TAPA}[a];[a][1:v]overlay=0:0:format=gbrp,scale=out_range=tv:out_color_matrix=bt709,format=yuv420p[v]" -map "[v]" -map 2:a -color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset medium -crf 17 -maxrate 10M -bufsize 14M -c:a aac -b:a 128k -movflags +faststart -shortest $S/real/$m.mp4

@@ -20,7 +20,7 @@ Los archivos trabajan en una carpeta temporal `$S` (nada de eso se sube al repos
 4. `escena.py` arma el cuarto (Python con `bpy`) y `noche.py` lo deja de noche: cuarto casi negro, computador negro y teclas
    levantadas con luz que se escapa por los bordes (la línea se mide de las propias teclas, `aro.png`). Detrás va un cuarto
    real: la foto 360 `lythwood_room` de Poly Haven (CC0, 4K `.hdr`, en `$S/bg`). La cámara ve ese cuarto, pero al computador
-   casi no le llega su luz: solo lo alumbra la pantalla. Se ajusta con `FONDO`, `LUZ`, `KL` (letras), `ARO` (bordes), `CUARTO`,
+   casi no le llega su luz: solo lo alumbra la pantalla. En el video ese cuarto queda en negro (ver abajo). Se ajusta con `FONDO`, `LUZ`, `KL` (letras), `ARO` (bordes), `CUARTO`,
    `GIRO` e `INC`.
 5. `python mano.py track.json 7` planea **una sola toma sin cortes**: el recorrido está en `W` y es nuestro; de una grabación real
    (`track.json` de una app de rastreo de cámara) sale solo el pulso, las correcciones pequeñas y cómo acelera y frena la mano.
@@ -37,6 +37,24 @@ Los archivos trabajan en una carpeta temporal `$S` (nada de eso se sube al repos
 `video.js` imita al celular paso a paso: pulso, enfoque que duda, exposición que empieza quemada, lente con grasa (velo y
 rayas de luz), muaré entre los píxeles y el sensor, franjas que bajan, imagen que se tuerce al leerse por filas, sombras
 alisadas y nitidez de más. Se ajustó comparándolo con fotos reales de un portátil a oscuras.
+De noche **casi todo queda en negro puro**: solo existen la pantalla y los bordes de las teclas, sin niebla alrededor. Lo deciden
+`NEGRO0`, `NEGRO1` y `NIEBLA` en `video.js`. `noche.py` escribe `teclas.png`, que apaga las letras y prende el borde de cada tecla
+más cercano a la cámara. `polvo.py` (después de `noche.py`) pone polvo muy leve sobre las teclas, sacado de fotos reales de polvo: puntos de
+una décima de milímetro y pelusas de menos de 1 mm, siempre desenfocados: nítidos o grandes se ven sucios. Cuánto se ve lo decide `luz` en `video.js`. Las fotos y `polvo.png` no se suben.
+
+## Memes: una pantalla y una frase
+
+El formato que más usa la gente: la pantalla a oscuras y una sola frase encima, en foto o en video de 7 segundos, sin voz.
+
+1. Con `app/site-dist` servido en el puerto 8123, `node capturas.cjs` guarda las pantallas de `/jugar/`.
+2. `PLAN=meme python mano.py track.json 7` escribe `mano-meme.json`: alguien que muestra la pantalla casi quieto.
+3. `memes.json` tiene la pantalla (`pg`), la frase (`s`), el momento (`t0`) y el mejor cuadro para la foto (`foto`).
+4. `MEME=miguel node filma.cjs prueba 127` hace la foto; con `parte 0 4` (y 1, 2, 3) se filma el video. Los cuadros se filman sin frase:
+   `bash une.sh miguel` la pone encima, así que cambiarla toma segundos.
+5. `donde` dice dónde va la frase en la foto: `arriba` (grande) o `medio` (en el negro entre la pantalla y las teclas). En video
+   siempre va arriba, porque la cámara se mueve.
+
+La frase va en minúscula, seca y sin explicar el chiste: «vamos bien 🥰» sobre un 0 de 5. Si cuenta el chiste, suena a tío.
 
 Si cambia la pregunta, hay que recalcular las tomas: la luz del cuarto sale de los colores de la página.
 

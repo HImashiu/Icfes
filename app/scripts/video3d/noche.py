@@ -57,9 +57,15 @@ for o in sc.objects:
         for f in o.data.polygons:
             p=[V[i] for i in f.vertices]
             if max(q.z for q in p)>.0131: dr.polygon([((q.x-X0)*R,(Y1-q.y)*R) for q in p],fill=255)
+im.resize((w//2,h//2)).save(D+'llaves.png')   # where the keys are, for polvo.py
 d=distance_transform_edt(np.asarray(im)<128)/R*1000   # mm to the nearest key
 u=np.asarray(Image.open(sorted(__import__('glob').glob(T+'glass/*16.jpg'))[0]).convert('L').resize((w//8,h//8)),np.float32); u=gaussian_filter(u,5); u=(u-u.min())/(np.ptp(u)+1e-6); u=np.asarray(Image.fromarray(u).resize((w,h),Image.BICUBIC))
 E=(np.exp(-d/.26)*.92+np.exp(-d/1.1)*.10)*(.12+1.25*u)*(d<4); Image.fromarray((np.clip(E,0,1)*255).astype(np.uint8)).save(D+'aro.png')
+# for the browser: letters dim, key edges bright and brightest on the side nearest to you, as in a photo of a backlit keyboard at night
+di=distance_transform_edt(np.asarray(im)>=128)/R*1000; g=gaussian_filter(d,3); gy=np.gradient(g,axis=0); gx=np.gradient(g,axis=1); cerca=np.clip(gy/(np.hypot(gx,gy)+1e-6),-1,1); borde=np.clip(1-di/.45,0,1)*(d<4)
+B=gaussian_filter(np.where(d>0,.34+.66*np.clip(cerca,0,1)**1.5,np.where(borde>0,.3*borde+.12,.12)),4); # the case hides the light under the last row: its line is added on top (green)
+last=np.zeros_like(B); y0=np.where(np.asarray(im)[:, w//2]>=128)[0].max(); r0=int(y0-.4*R/1000); last[r0:]=((np.exp(-(d/.32)**2)*(.35+.9*u))*np.clip(cerca,0,1)*(d>0))[r0:]; B[r0:]=np.minimum(B[r0:],.34); last=gaussian_filter(last,2)
+Image.fromarray((np.clip(np.stack([B,last,B*0],2),0,1)*255).astype(np.uint8)).resize((w//2,h//2)).save(D+'teclas.png')
 gm=bpy.data.materials.new('luz'); gm.use_nodes=True; nt=gm.node_tree; nt.nodes.clear(); e=nt.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value=(.78,.89,1,1); ml=nt.nodes.new('ShaderNodeMath'); ml.operation='MULTIPLY'; ml.inputs[1].default_value=float(os.environ.get('ARO','2.2'))*KL
 nt.links.new(img(nt,D+'aro.png',place(nt,(0,1),(1/(X1-X0),1/(Y1-Y0)),(-X0/(X1-X0),-Y0/(Y1-Y0)))),ml.inputs[0]); nt.links.new(ml.outputs[0],e.inputs[1]); nt.links.new(e.outputs[0],nt.nodes.new('ShaderNodeOutputMaterial').inputs[0])
 me=bpy.data.meshes.new('luz'); me.from_pydata([(-.1365,-.0142,.01285),(.1365,-.0142,.01285),(.1365,.0946,.01285),(-.1365,.0946,.01285)],[],[(0,1,2,3)]); me.materials.append(gm); sc.collection.objects.link(bpy.data.objects.new('luz',me))
