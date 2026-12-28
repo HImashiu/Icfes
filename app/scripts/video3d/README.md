@@ -28,7 +28,8 @@ Los archivos trabajan en una carpeta temporal `$S` (nada de eso se sube al repos
    suben al repositorio. Después, `tomas.py` hace esas fotos con y sin respuesta (siete normales y dos de ángulo ancho que
    rellenan los bordes) y el navegador pasa de una a otra.
 6. `pasa.py` las prepara para el navegador. Al lado de `video.html` va la letra
-   TikTok Sans (OFL, `@fontsource/tiktok-sans`, latin 700) como `tk.woff2`.
+   TikTok Sans variable (OFL, `@fontsource-variable/tiktok-sans`, `tiktok-sans-latin-standard-normal.woff2`) como `tk.woff2`.
+   Se usa en 600 con borde negro del 11 %, igual al texto que pone TikTok; en 700 se ve pesada y falsa.
 7. `voz.py` graba la voz (Kokoro, Apache 2.0) y `suena.py` la mezcla. Escribir «íkfes» para que diga ICFES.
 8. `guion.json` tiene los tiempos, los textos y el cursor. `node filma.cjs prueba 40,330` muestra cuadros sueltos;
    `node filma.cjs parte 0 4` (y 1, 2, 3) filma todo. Los cuadros que ya existen no se repiten: vaciar
@@ -51,7 +52,7 @@ El formato que más usa la gente: la pantalla a oscuras y una sola frase encima,
 3. `memes.json` tiene la pantalla (`pg`), la frase (`s`), el momento (`t0`) y el mejor cuadro para la foto (`foto`).
 4. `MEME=miguel node filma.cjs prueba 127` hace la foto; con `parte 0 4` (y 1, 2, 3) se filma el video. Los cuadros se filman sin frase:
    `bash une.sh miguel` la pone encima, así que cambiarla toma segundos.
-5. `donde` dice dónde va la frase en la foto: `arriba` (grande) o `medio` (en el negro entre la pantalla y las teclas). En video
+5. `donde` dice dónde va la frase en la foto: `arriba` (grande) o `medio` (sobre el borde de abajo de la pantalla). En video
    siempre va arriba, porque la cámara se mueve.
 
 La frase va en minúscula, seca y sin explicar el chiste: «vamos bien 🥰» sobre un 0 de 5. Si cuenta el chiste, suena a tío.
