@@ -17,7 +17,7 @@ const dayMonth = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO"
 
 // Perfil: who you are, your goal (exam date, daily XP, target score), your subjects with their teachers, then
 // settings: theme, sounds, account, error reports and the teacher view. The analysis lives in Progreso.
-export default function Profile({ teacherCodeError = null, theme, onTheme, onTeacher, onReports, onLogin, assigned, classes, course, onGo, extra = null }) {
+export default function Profile({ plus = null, teacherCodeError = null, theme, onTheme, onTeacher, onReports, onLogin, assigned, classes, course, onGo, extra = null }) {
   const auth = useAuth();
   const staff = auth.status === "ready" && auth.profile.role !== "student";
   const [sound, setSound] = useState(soundOn);
@@ -79,7 +79,7 @@ export default function Profile({ teacherCodeError = null, theme, onTheme, onTea
         <div className="sp-col">
           <div className="card sp-list">
             <button type="button" className="quick-row" onClick={() => onGo?.("achievements")}><Icon name="trophy" /><span>Mi álbum</span><Icon name="right" /></button>
-            <button type="button" className="quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>Planes de Cóndor</span><Icon name="right" /></button>
+            <button type="button" className="quick-row" onClick={() => onGo?.("plans")}><Icon name="bolt" /><span>{plus == null ? "Planes de Cóndor" : <>Tu plan: <b>{plus ? "Cóndor Plus" : "Gratis"}</b></>}</span><Icon name="right" /></button>
           <div className="sp-set">
             <span className="label">Tema</span>
             <div className="segmented" role="radiogroup" aria-label="Tema">

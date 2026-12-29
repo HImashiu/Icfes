@@ -12,7 +12,8 @@ import PlayCheckout from "./PlayCheckout.jsx";
 
 // Paying for Cóndor Plus inside Planes: the first time (free days or the first month), what is being paid, and how to
 // stop. The screen only shows what the server says; a payment is never taken as done because Wompi's window closed.
-export default function PlusPay({ me, email: initial = "", onReload, onPlus = null, api = payApi, plan = "plus", prices = PRICES, store = null }) {
+// With Plus already on, Planes shows it in two parts: "mine" (what was paid and how to stop) and "buy" (only paying).
+export default function PlusPay({ me, email: initial = "", onReload, api = payApi, plan = "plus", prices = PRICES, store = null, part = null }) {
   const { sub, last } = me;
   const live = sub && sub.status !== "canceled";
   const starting = sub?.status === "pending" || (me.waiting && !live);
@@ -20,14 +21,13 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
   // Waiting for the bank: asks again every few seconds, for two minutes.
   const tries = useRef(0);
   useEffect(() => {
-    if (!starting || tries.current >= 24) return undefined;
+    if (part === "buy" || !starting || tries.current >= 24) return undefined;
     const t = setTimeout(() => { tries.current += 1; onReload(); }, 5000);
     return () => clearTimeout(t);
-  }, [starting, me, onReload]);
+  }, [part, starting, me, onReload]);
 
-  const had = useRef(me.until);
-  useEffect(() => { if (me.until && !had.current) onPlus?.(); had.current = me.until; }, [me.until, onPlus]);
-
+  if (part === "buy") return <div className="card pp" id="alargar-plus">{store ? <PlayCheckout me={me} api={api} onReload={onReload} plan={plan} prices={prices} store={store} />
+    : me.accept ? <Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} prices={prices} /> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>}</div>;
   return (
     <div className="card pp" id="pagar-plus">
       {me.test && <p className="pp-test">Modo de pruebas de {store ? "Google Play" : "Wompi"}: aquí no se mueve dinero de verdad. Solo lo ve el equipo de Cóndor.</p>}
@@ -38,14 +38,33 @@ export default function PlusPay({ me, email: initial = "", onReload, onPlus = nu
       ) : live ? <Mine me={me} api={api} onReload={onReload} /> : (
         <>
           {me.seat && <Seat seat={me.seat} until={me.until} api={api} onReload={onReload} />}
-          {me.until && !me.seat && <p className="pp-now" role="status"><Icon name="check" size={18} strokeWidth={3.4} /> <span>{me.plan?.id === "ruta" ? `Vas en la Ruta ${me.plan.meta?.target ?? "300+"}. ` : ""}Tienes Cóndor Plus hasta el <b>{longDate(me.until)}</b>. No hay más cobros programados.</span></p>}
+          {me.until && !me.seat && <Paid me={me} />}
           {last && ["declined", "error"].includes(last.status) && last.detail !== "sin_pago" && Date.now() - new Date(last.at) < 2 * 864e5 && (
             <p className="notice error" role="alert">Tu último pago no pasó{last.status === "declined" ? ": el banco lo rechazó" : ""}. No se cobró nada. Puedes intentarlo con otra tarjeta o cuenta.</p>
           )}
-          {me.on && (store ? <>{!me.seat && <Join api={api} onReload={onReload} />}<PlayCheckout me={me} api={api} onReload={onReload} plan={plan} prices={prices} store={store} /></>
+          {me.on && part === "mine" && !me.seat && <Join api={api} onReload={onReload} />}
+          {me.on && part !== "mine" && (store ? <>{!me.seat && <Join api={api} onReload={onReload} />}<PlayCheckout me={me} api={api} onReload={onReload} plan={plan} prices={prices} store={store} /></>
             : me.accept ? <>{!me.seat && <Join api={api} onReload={onReload} />}<Checkout me={me} initial={initial} api={api} onReload={onReload} plan={plan} prices={prices} /></> : <p className="notice" role="status">Los pagos no están disponibles ahora. Inténtalo en unos minutos.</p>)}
         </>
       )}
+    </div>
+  );
+}
+
+// Plus with nothing left to charge: one payment, a subscription already cancelled, or days given by the team.
+// Juan, 2026-12-28, paid one month and looked for how to cancel it: one payment has nothing to cancel, and it says so.
+function Paid({ me }) {
+  const { sub, last } = me;
+  const stopped = sub?.status === "canceled", paid = last?.status === "approved" && last;
+  return (
+    <div role="status">
+      <h2>{stopped ? "Suscripción cancelada" : "No hay nada que cancelar"}</h2>
+      <p>{stopped ? "No hay más cobros programados." : paid ? "Fue un solo pago: no se renueva y no te cobraremos más." : "No hay cobros programados."} Tu Plus sigue hasta que termine lo que ya tienes, y tu avance no se borra.</p>
+      <dl className="pp-facts">
+        {paid && <div><dt>Pagaste</dt><dd>{cop(paid.amount / 100)} el {longDate(paid.at)}</dd></div>}
+        <div><dt>Termina</dt><dd>{longDate(me.until)}</dd></div>
+        <div><dt>Próximo cobro</dt><dd>Ninguno</dd></div>
+      </dl>
     </div>
   );
 }
@@ -55,7 +74,7 @@ function Mine({ me, api, onReload }) {
   const trial = sub.status === "trial", late = sub.status === "past_due", google = sub.method === "PLAY";
   return (
     <div>
-      <h2>{trial ? "Estás en tus días gratis" : late ? "No pudimos cobrar tu mes" : sub.plan === "parche" ? "Tu parche tiene Plus" : "Tienes Cóndor Plus"}</h2>
+      <h2>{trial ? "Estás en tus días gratis" : late ? "No pudimos cobrar tu mes" : sub.plan === "parche" ? "Tu parche tiene Plus" : "Tu suscripción"}</h2>
       {late && google && <p className="notice error" role="alert">Google Play no pudo cobrar. <a href={manageUrl(sub.sku)} target="_blank" rel="noopener noreferrer">Revisa tu forma de pago</a> para seguir con Plus.</p>}
       {late && !google && <p className="notice error" role="alert">El cobro a {sub.label} no pasó. Lo intentamos otra vez el {longDate(sub.next)}. Para usar otra tarjeta, cancela y suscríbete de nuevo.</p>}
       <dl className="pp-facts">

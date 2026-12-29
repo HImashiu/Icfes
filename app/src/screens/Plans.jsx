@@ -1,10 +1,10 @@
 import ScreenHead from "../components/ScreenHead.jsx";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import { demoEnabled } from "../demo/mode.js";
 import { call } from "../lib/growth/app.js";
 import { track } from "../lib/growth/events.js";
-import { payApi, readParcheCode } from "../lib/pay.js";
+import { longDate, payApi, readParcheCode } from "../lib/pay.js";
 import { inPlay, playAnswers, playStore } from "../lib/playStore.js";
 import { DEFAULT_DAILY_QUESTIONS, PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import { FREE_REVIEWS, PLUS_EXAMS } from "../lib/freeLimits.js";
@@ -32,7 +32,36 @@ const TOOLS = [
   ["repeat", "Repaso de errores", `${FREE_REVIEWS} al día`, "Todos, cuando quieras"],
 ];
 const LABEL = { plus: "Mes a mes" };
-export default function Plans({ email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES, google: shop }) {
+
+// Which plan the account has now, in words: its name and how it goes on.
+export function myPlan(me) {
+  const { sub, last, until } = me, live = sub && sub.status !== "canceled";
+  const day = until ? longDate(until) : null;
+  if (me.seat) return { name: "Cóndor Plus", how: `En el parche de ${me.seat.owner}`, day, ends: !me.seat.live };
+  if (live) return { name: planById(sub.plan ?? "plus").name, how: sub.status === "trial" ? "Días gratis" : sub.status === "past_due" ? "El último cobro no pasó" : "Se renueva cada mes", day, ends: false };
+  if (me.plan?.id === "ruta") return { name: `Ruta ${me.plan.meta?.target ?? "300+"}`, how: "Un solo pago, no se renueva", day, ends: true };
+  if (me.plan?.id === "examen") return { name: planById("examen").name, how: "Un solo pago, no se renueva", day, ends: true };
+  if (sub) return { name: planById(sub.plan ?? "plus").name, how: "Suscripción cancelada", day, ends: true };
+  return { name: "Cóndor Plus", how: last?.status === "approved" && last.plan === "plus" ? "Un solo mes, no se renueva" : "No se renueva", day, ends: true };
+}
+const HAVE = [[n(PLUS_DAILY_QUESTIONS), "preguntas cada día"], [String(PLUS_EXAMS), "simulacros completos al mes"]];
+
+function MyPlan({ me }) {
+  const { name, how, day, ends } = myPlan(me);
+  const left = me.until ? Math.max(1, Math.ceil((new Date(me.until) - Date.now()) / 864e5)) : null;
+  return (
+    <section className="card pl-mine" aria-labelledby="pl-mine-h">
+      <div className="pl-mine-top">
+        <div><small>Tu plan ahora</small><h2 id="pl-mine-h">{name}</h2><p>{how}{day && <>. {ends ? "Hasta el" : me.sub?.status === "trial" ? "Gratis hasta el" : "Pagado hasta el"} <b>{day}</b></>}</p></div>
+        {left && <span className="pl-left"><b>{left}</b><small>{left === 1 ? "día queda" : "días quedan"}</small></span>}
+      </div>
+      <div className="pl-have">{HAVE.map(([v, t]) => <span key={t}><b>{v}</b>{t}</span>)}</div>
+      <ul>{TOOLS.map(([icon, tool, , plus]) => <li key={tool}><Icon name={icon} size={20} strokeWidth={2.6} /><span><b>{tool}</b>{plus}</span></li>)}</ul>
+    </section>
+  );
+}
+
+export default function Plans({ plus = null,  email: initial = "", signedIn = false, onBack, onInvite = null, onLogin = null, onPlus = null, save = call, pay = payApi, prices = PRICES, google: shop }) {
   const [google, setGoogle] = useState(() => (shop !== undefined ? shop : inPlay() ? playStore : null));
   useEffect(() => { let on = true; if (shop === undefined && !google) playAnswers().then((yes) => yes && on && setGoogle(playStore)); return () => { on = false; }; }, [shop, google]);
   const [me, setMe] = useState(null);
@@ -53,6 +82,13 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
   const live = Boolean(me?.sub && me.sub.status !== "canceled");
   const waiting = me?.sub?.status === "pending" || (me?.waiting && !live);
   const choosing = !paying || Boolean(me.on && !live && !waiting);
+  // Plus started while looking at this screen: the rest of the app reads its limits again.
+  const had = useRef(undefined);
+  useEffect(() => { if (!me) return; if (had.current === null && me.until) onPlus?.(); had.current = me.until ?? null; }, [me, onPlus]);
+  // Whoever has Plus sees their plan, not the shop: the choices open only when asked for.
+  const mine = member || (live && !waiting);
+  const [more, setMore] = useState(false);
+  const selling = !mine || (more && choosing);
   const [plan, setPlan] = useState("plus");
   const [code] = useState(readParcheCode);
   const from = me?.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date();
@@ -88,9 +124,14 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
 
   return (
     <section className="plans">
-      <ScreenHead title="Planes" tone="lima" mark="+" happy onBack={onBack} backLabel="Volver" sub="Practicar es gratis todos los días. Con Plus practicas mucho más." />
+      <ScreenHead title="Planes" tone="lima" mark="+" happy onBack={onBack} backLabel="Volver" sub={mine ? "Tu plan, tus pagos y cómo cambiarlo." : "Practicar es gratis todos los días. Con Plus practicas mucho más."} />
 
-      {deal && (
+      {mine && <div className="pl-now"><MyPlan me={me} /><PlusPay part="mine" me={me} email={initial} onReload={reload} api={pay} prices={prices} store={google} /></div>}
+      {!mine && plus && !asked && <div className="card pl-wait" role="status">Buscando tu plan…</div>}
+      {mine && choosing && <button type="button" className="card su-custom pl-more-btn" aria-expanded={more} onClick={() => setMore(!more)}><Icon name="bolt" />
+        <span><strong>Alargar o cambiar de plan</strong><span className="caption">Lo nuevo empieza cuando termine lo que ya pagaste: no pierdes días</span></span><Icon name="right" /></button>}
+
+      {deal && selling && !(plus && !asked) && (
         <section className="card pl-deal" aria-label="Oferta relámpago">
           <strong>Relámpago <b>-{deal.off} %</b></strong>
           <span>En {deal.plans.map((id) => planById(id).name).join(" y ")}, de un solo pago. Hasta el {new Date(deal.until - 1).toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Bogota" })} a medianoche; después vuelve el precio normal.</span>
@@ -98,12 +139,12 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
         </section>
       )}
 
-      <div className="pl-diff">
+      {!mine && !(plus && !asked) && <div className="pl-diff">
         {DIFF.map(([a, b, t, label]) => (
           <div key={t} className="card pl-big">
-            <span className="pl-from"><small>{label ?? "Gratis"}{!label && signedIn && !member && <i>, tu plan</i>}</small><b>{a}</b></span>
+            <span className="pl-from"><small>{label ?? "Gratis"}{!label && signedIn && <i>, tu plan</i>}</small><b>{a}</b></span>
             <Icon name="right" size={26} strokeWidth={3.4} />
-            <span className="pl-to"><small>Plus{member && <i>, tu plan</i>}</small><b>{b}</b></span>
+            <span className="pl-to"><small>Plus</small><b>{b}</b></span>
             <strong>{t}</strong>
           </div>
         ))}
@@ -114,15 +155,15 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
           ))}
         </div>
         <p className="card pl-same"><b>Igual en los dos</b><span>Corrección al instante, un grupo nuevo de preguntas cada mes, tareas de tus docentes, amigos y álbum.</span></p>
-      </div>
+      </div>}
 
       {code && !signedIn && <p className="notice" role="status">Te guardaron un puesto en un parche de Plus. <button type="button" className="link" onClick={() => onLogin?.()}>Entra con tu cuenta</button> para usarlo.</p>}
       {me?.missing && <p className="notice" role="status">Solo lo ve el equipo: para cobrar falta configurar {me.missing.join(", ")} ({google ? "docs/app-android.md" : "docs/pagos-wompi.md"}).</p>}
 
-      <div className={choosing ? "pl-buy two" : "pl-buy"}>
-        {choosing && (
+      <div className={choosing && selling ? "pl-buy two" : "pl-buy"}>
+        {choosing && selling && !(plus && !asked) && (
           <section className="pl-pick">
-            <h2 id="pl-how" className="u-title">Elige cómo tener Plus</h2>
+            <h2 id="pl-how" className="u-title">{mine ? "Elige cómo seguir" : "Elige cómo tener Plus"}</h2>
             <div className="pl-opts" role="radiogroup" aria-labelledby="pl-how">
               {shown.map((p) => {
                 const price = priceOf(p, open ? { ...prices, published: true } : prices, new Date(), Boolean(deal));
@@ -136,7 +177,7 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
                     </button>
                     {on && (
                       <div className="pl-more">
-                        <ul>{(p.how ?? p.items).map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3} /> <span>{t}</span></li>)}</ul>
+                        <ul>{(me && !me.trial && p.id === "plus" ? ["Pagas mes a mes: lo dejas cuando quieras"] : p.how ?? p.items).map((t) => <li key={t}><Icon name="check" size={16} strokeWidth={3} /> <span>{t}</span></li>)}</ul>
                         {p.terms && <p>{p.note} <a href={`../${p.terms}`} target="_blank" rel="noopener">Condiciones</a></p>}
                       </div>
                     )}
@@ -146,8 +187,8 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
             </div>
           </section>
         )}
-        <div className="pl-side">
-          {paying ? <PlusPay me={me} email={initial} onReload={reload} onPlus={onPlus} api={pay} plan={chosen.id} prices={prices} store={google} />
+        {selling && <div className="pl-side">
+          {paying ? <PlusPay part={mine ? "buy" : null} me={me} email={initial} onReload={reload} api={pay} plan={chosen.id} prices={prices} store={google} />
             : !asked ? <div className="card pl-wait" aria-hidden="true" />
               : prices.published ? (
                 <div className="card pl-reserve"><h2>Entra para suscribirte</h2><p>Plus queda en tu cuenta de Cóndor.</p>
@@ -171,9 +212,9 @@ export default function Plans({ email: initial = "", signedIn = false, onBack, o
                   <button type="submit" className="primary big" disabled={state === "busy"}>{state === "busy" ? "Guardando…" : "Reservar"}</button>
                 </form>
               )}
-        </div>
+        </div>}
       <div className="pl-else">
-        {onInvite && (
+        {onInvite && !mine && (
           <button type="button" className="card su-custom" onClick={onInvite}>
             <Icon name="users" />
             <span><strong>Más preguntas sin pagar</strong><span className="caption">Invita amigos y suma preguntas a tu día</span></span><Icon name="right" />

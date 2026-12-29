@@ -52,7 +52,7 @@ describe("paying for Plus", () => {
     expect(await screen.findByText("Estás en tus días gratis")).toBeTruthy();
     expect(pay.subscribe).toHaveBeenCalledWith(expect.objectContaining({ token: "tok_1", type: "CARD", trial: true, amount: 1990000, email: "ana@correo.com", accept: expect.objectContaining({ terms: "T", data: "D", adult: true }) }));
     expect(onPlus).toHaveBeenCalled();
-    expect(screen.getByText("3 de enero de 2027")).toBeTruthy();
+    expect(screen.getByText("3 de enero de 2027", { selector: "dd" })).toBeTruthy();
   });
   it("a card that already had the free days can pay the first month", async () => {
     const { pay } = show(NEW, { subscribe: vi.fn(async () => { throw new Error("trial_used"); }) });
@@ -74,13 +74,35 @@ describe("paying for Plus", () => {
   });
   it("shows the next charge and cancels in two taps", async () => {
     const { pay } = show([{ ...NEW, until: SUB.next, sub: SUB }, { ...NEW, trial: 0, until: SUB.next, sub: { ...SUB, status: "canceled" } }]);
-    expect(await screen.findByText("Tienes Cóndor Plus")).toBeTruthy();
-    expect(screen.getByText("27 de enero de 2027")).toBeTruthy();
+    expect(await screen.findByText("Tu suscripción")).toBeTruthy();
+    expect(screen.getByText("27 de enero de 2027", { selector: "dd" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar la suscripción" }));
     expect(screen.getByText(/Sigues con Plus hasta el 27 de enero de 2027/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sí, cancelar" }));
     expect(await screen.findByText(/No hay más cobros programados/)).toBeTruthy();
     expect(pay.cancel).toHaveBeenCalledTimes(1);
+  });
+  it("one month paid once: shows the plan, not the shop, and says there is nothing to cancel", async () => {
+    show({ ...NEW, trial: 0, until: SUB.next, last: { status: "approved", kind: "once", plan: "plus", amount: 1990000, at: "2026-12-27T15:00:00Z" } });
+    expect(await screen.findByText("Tu plan ahora")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Cóndor Plus" })).toBeTruthy();
+    expect(screen.getByText(/Un solo mes, no se renueva/).textContent).toMatch(/27 de enero de 2027/);
+    expect(screen.getByRole("heading", { name: "No hay nada que cancelar" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cancelar la suscripción" })).toBeNull();
+    // Nothing for sale until it is asked for
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Suscribirme/ })).toBeNull();
+    expect(screen.queryByText("preguntas cada día", { selector: "strong" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Alargar o cambiar de plan/ }));
+    expect(screen.getByRole("radio", { name: "Mes a mes" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Suscribirme/ })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/días gratis/); // this account has none left
+  });
+  it("with a subscription the shop does not open at all", async () => {
+    show({ ...NEW, until: SUB.next, sub: SUB });
+    expect((await screen.findByText(/Se renueva cada mes/)).textContent).toMatch(/27 de enero de 2027/);
+    expect(screen.queryByRole("button", { name: /Alargar o cambiar/ })).toBeNull();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
   it("whoever pays can still cancel when payments are closed", async () => {
     show({ on: false, until: SUB.next, sub: SUB, amount: 1990000 });
