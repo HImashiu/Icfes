@@ -68,7 +68,7 @@ Para vender a todos falta lo mismo que en la página: permiso escrito del ICFES,
 
 ## Ficha de la tienda
 
-Imágenes en `android/store/`. No muestran preguntas del ICFES.
+Imágenes en `android/store/`, la portada con el logo de `Wordmark.jsx`. No muestran preguntas del ICFES.
 
 **Título** (30): `Cóndor: ICFES Saber 11`
 **Descripción corta** (80): `Practica para el Saber 11 todos los días y descubre qué te falta estudiar.`
@@ -80,23 +80,26 @@ Imágenes en `android/store/`. No muestran preguntas del ICFES.
 > • Practica por materia y ve la corrección al instante.
 > • Repasa tus errores.
 > • Mira tu avance en las cinco pruebas y qué practicar hoy.
-> • Presenta medio simulacro gratis, con tiempo.
+> • Haz simulacros con tiempo.
+> • Gana láminas mientras estudias.
 > • Estudia con tus amigos: aquí no hay rankings.
 >
+> Los puntajes son estimados y Cóndor no promete un resultado.
+>
+> Cóndor es un proyecto independiente. No representa al ICFES ni al Ministerio de Educación, y no tiene relación con ellos. Información oficial del examen: https://www.icfes.gov.co
+
+Cuando Plus esté a la venta (no antes: la ficha no puede ofrecer lo que nadie puede comprar), se agrega antes de «Los puntajes»:
+
 > Gratis tienes 15 preguntas al día. Con Cóndor Plus son 100 al día, 5 simulacros completos al mes y todos tus errores para
 > repasar. La suscripción se renueva cada mes hasta que la canceles en Google Play.
->
-> Los puntajes son estimados y ningún plan promete un resultado.
->
-> Cóndor es un proyecto independiente. No representa al ICFES ni al Ministerio de Educación, y no tiene relación con ellos.
-> Información oficial del examen: https://www.icfes.gov.co
 
 **Formularios de Play Console**
 
 - Público: 13 a 15, 16 a 17 y 18 o más. No marcar menores de 13: cambia las reglas.
 - Anuncios: no. App del gobierno: no.
 - Acceso: hace falta una cuenta de Google; sirve cualquiera.
-- Privacidad: https://condoricfes.com/privacidad · Eliminar cuenta: https://condoricfes.com/eliminar-cuenta
+- Privacidad: https://condoricfes.com/privacidad · Eliminar cuenta: https://condoricfes.com/eliminar-cuenta (tiene que abrir
+  antes de enviar los formularios: Google la revisa)
 - Seguridad de los datos: recoge nombre, correo, identificador de usuario, historial de compras, actividad en la app y errores
   de la app. Se cifra al enviarse y se puede pedir que se elimine. Revisar contra `app/site/privacidad.html` antes de enviar.
 
