@@ -15,8 +15,9 @@
 // The ICFES forbids profiting «directa o indirectamente» from its booklets, so charging for more of its questions needs
 // its written permission first. The bank is only ICFES booklets.
 //
-// PRICES.published stays false until the prices are decided and the use of the ICFES material in a paid product is
-// cleared with the ICFES or a lawyer. While it is false every page says «precio por definir» and nobody is charged.
+// The prices are decided (Juan, 2026-12-28: "Keep these prices"), the same on the site and in Google Play.
+// PRICES.published stays false until the use of the ICFES material in a paid product is cleared with the ICFES or a
+// lawyer. While it is false every page says «precio por definir» and nobody is charged.
 import { EXAM_DATES, TARGETS } from "./goal.js";
 import { FREE_REVIEWS, PLUS_EXAMS } from "./freeLimits.js";
 import { PROMISE } from "./guarantee.js";
@@ -24,7 +25,7 @@ import { DEFAULT_DAILY_QUESTIONS, FIRST_DAY_QUESTIONS, PLUS_DAILY_QUESTIONS } fr
 
 export const PRICES = {
   published: false,
-  // COP a month (working hypothesis, 2026-12-26). That day: saber911.com 19.900, mentevo.app 29.900, RedSaber 30.000,
+  // COP a month. On 2026-12-26: saber911.com 19.900, mentevo.app 29.900, RedSaber 30.000,
   // pilas11.com 59.000 a month; Duolingo Super 14.900 in Colombia (geopriced.com).
   plus: 19900,
   // Free days before the first charge, once per account and per card (migration 0059). 0 turns the trial off.
@@ -36,8 +37,8 @@ export const PRICES = {
   ruta: { price: 49900, days: 84 },
   // A month for `people`, charged to one of them.
   parche: { price: 59900, people: 4 },
-  // COP per student per year, by how many students the school enrols: [from, price]. Working hypothesis, 2026-12-26.
-  // Reference that day: sabero.co/es/colegios charges 112.000 (10-29 students) down to 48.000 (100 or more).
+  // COP per student per year, by how many students the school enrols: [from, price].
+  // Reference on 2026-12-26: sabero.co/es/colegios charges 112.000 (10-29 students) down to 48.000 (100 or more).
   school: [[1, 90000], [50, 70000], [150, 55000]],
   // The flash deal (Juan, 2026-12-27: "regular flash deals"): from Friday 6 p.m. to Sunday midnight, on the last weekend
   // of each month that ends in it. It is a real one: the server charges this price only then, and the price crossed out
