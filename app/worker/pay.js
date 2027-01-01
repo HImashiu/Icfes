@@ -8,7 +8,7 @@
 //                                days first (PRICES.trialDays) when this account and this card have not had them
 //                                plan: "plus", or "parche" (four people, no free days)
 //   POST /app/api/pay/month      { email, amount, accept, plan, cal, target } → address of Wompi's checkout (PSE and the
-//                                rest) for one payment: a month (plus), until the exam (examen) or twelve weeks (ruta)
+//                                rest) for one payment: until the exam (examen) or twelve weeks (ruta)
 //   POST /app/api/pay/join       { code } → a place in someone's parche
 //   POST /app/api/pay/leave      { who } → leaves the parche; with `who`, its payer takes that person out
 //   POST /app/api/pay/guarantee  {} → how the guarantee of a Ruta 300+ is going (src/lib/guarantee.js, migration 0061)
@@ -305,7 +305,7 @@ export async function payRoute(request, env, url, { userOf, underLimit, grade, p
     if (!b || !EMAIL.test(email)) return json(400, { error: "bad_email" });
     if (!b.accept?.terms || !b.accept?.data || b.accept.adult !== true) return json(400, { error: "not_accepted" });
     const plan = b.plan ?? "plus";
-    if (!(what === "month" ? ["plus", "examen", "ruta"] : ["plus", "parche"]).includes(plan)) return json(400, { error: "bad_payment" });
+    if (!(what === "month" ? ["examen", "ruta"] : ["plus", "parche"]).includes(plan)) return json(400, { error: "bad_payment" });
     if (plan === "ruta" && !RUTA_TARGETS.includes(b.target)) return json(400, { error: "bad_payment" });
     // Whoever already has Plus pays the exam plan only from the day that ends.
     const has = plan === "examen" ? (await rpc(env, "pay_state", { p_user: user.id, p_env: cfg.mode })).until : null;

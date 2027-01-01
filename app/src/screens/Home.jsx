@@ -9,9 +9,9 @@ import { fmtInt } from "../lib/brand.js";
 import { formatClock } from "../lib/exam.js";
 import { loadHistory } from "../lib/local.js";
 import { ALBUM_AREAS, albumOf, loadStuck } from "../lib/album.js";
-import { SESSION_HINT } from "../lib/booklets.js";
 import { nextSession, scoreSummary } from "../lib/simulacro.js";
 import { firstSession } from "../components/ScoreCard.jsx";
+import ScoreSlots from "../components/ScoreSlots.jsx";
 import { activeAnnouncements } from "../lib/announcements.js";
 import { PLUS_DAILY_QUESTIONS } from "../lib/practiceQuota.js";
 import { daysUntil, loadGoal, xpToday } from "../lib/goal.js";
@@ -147,16 +147,7 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
               <p className="hm-num"><b>{latest}</b> de 500</p>
               <p>{latest >= goal.target ? `Pasaste tu meta de ${goal.target}.` : `Te faltan ${goal.target - latest} puntos para tu meta de ${goal.target}.`}</p>
             </> : <p>Haz las dos sesiones de un simulacro y sale tu puntaje de 0 a 500.</p>}
-            {session && (
-              <div className="hm-slots">
-                {[1, 2].map((n) => {
-                  const done = score.open?.[`s${n}`], mine = session.n === n, shut = mine && examAccess(sims, session.slug) === "locked";
-                  const body = <><b>Sesión {n}</b><small>{SESSION_HINT[n]}</small><em className="hm-mini" aria-hidden="true">{ALBUM_AREAS.filter((a) => a !== (n === 1 ? "Inglés" : "Lectura crítica")).map((a) => <i key={a} style={{ "--c": contextColor(a) }}><AreaGlyph area={a} /></i>)}</em><span>{done ? <><Icon name="check" size={15} strokeWidth={3.5} /> Hecha</> : shut ? <><Icon name="lock" size={14} strokeWidth={3} /> Con Plus</> : mine ? <>Empezar <Icon name="right" size={15} strokeWidth={3.5} /></> : "Después"}</span></>;
-                  return mine ? <button key={n} type="button" className="now" aria-label={shut ? `Abrir la Sesión ${n} con Plus` : `Hacer la Sesión ${n} de ${session.code}`} onClick={() => (shut ? onGo?.("plans") : onStartSession(session.slug))}>{body}</button>
-                    : <div key={n} className={done ? "done" : undefined}>{body}</div>;
-                })}
-              </div>
-            )}
+            {session && <ScoreSlots open={score.open} next={session} sims={sims} onStart={onStartSession} onPlus={() => onGo?.("plans")} />}
             {!session && <button type="button" className="hm-report" onClick={() => onGo?.("progress")}>Ver mi reporte</button>}
           </div>
           {(taught || scales) && (
@@ -179,7 +170,7 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
             </div>
             <p><b>{streak === 0 ? "Tu racha empieza hoy" : streak === 1 ? "1 día seguido" : `${streak} días seguidos`}</b><span>{today >= goal.dailyXp ? "Meta de hoy cumplida" : `Hoy ${fmtInt(today)} de ${goal.dailyXp} XP`}</span></p>
           </div>
-          <button type="button" className="hm-days" data-tour="s-count" onClick={() => onGo?.("profile")}>
+          <button type="button" className="hm-days" data-tour="s-count" onClick={() => onGo?.("goal")}>
             {left == null ? "Pon la fecha de tu examen" : left < 0 ? "Ya presentaste el examen" : left === 0 ? "Hoy es tu Saber 11" : <span><b>{fmtInt(left)}</b> {left === 1 ? "día" : "días"} para tu Saber&nbsp;11</span>}
             <Icon name="right" size={18} strokeWidth={3} />
           </button>

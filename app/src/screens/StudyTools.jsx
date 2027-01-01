@@ -6,6 +6,7 @@ import Mascot from "../components/Mascot.jsx";
 import PlusSlab from "../components/PlusSlab.jsx";
 import QuestionView from "../components/QuestionView.jsx";
 import { areaColor } from "../lib/brand.js";
+import { areaShort } from "../lib/teaching.js";
 import { CAUSES, causeLabel, causeSummary, filterNotebook, loadNotes, notebook, practiceGroups, saveNote, EMPTY_FILTER } from "../lib/errors.js";
 import { explanationOf } from "../lib/lesson.js";
 import { plainText } from "../lib/render.js";
@@ -25,28 +26,61 @@ const ago = (t) => {
 };
 const OTHER = "Otras preguntas";
 const AREA_ORDER = ["Lectura crítica", "Matemáticas", "Sociales y ciudadanas", "Ciencias naturales", "Inglés"];
-// The notebook by subject, in the order of the exam; inside each, the order the filters gave.
-const byArea = (list) => {
-  const m = new Map();
-  for (const e of list) { const k = e.area ?? OTHER; if (!m.has(k)) m.set(k, []); m.get(k).push(e); }
-  const rank = (k) => (AREA_ORDER.includes(k) ? AREA_ORDER.indexOf(k) : 99);
-  return [...m.entries()].sort((x, y) => rank(x[0]) - rank(y[0]));
-};
 // Past exams (ICFES-2014, ICFES-2020-2A…) have no session in their slug: no «Sesión null».
 const bookName = (slug) => { const n = sessionOf(slug); return `Cuadernillo ${bookletCode(slug)}${n ? ` · Sesión ${n}` : ""}`; };
 
-// Cuaderno de errores: cada pregunta fallada, con por qué crees que la fallaste, una nota tuya, la pregunta a la
-// vista con tu respuesta y la explicación, y rondas para practicar las pendientes. Solo lo ves tú.
+// A question whose booklet cannot be read has no text: its number, taken from its key.
+const numberOf = (e) => e.number ?? (String(e.key).match(/\d+/)?.[0] || "");
+const stemOf = (q) => (q ? plainText(q.stem_md || q.stimulus_md || "").replace(/\[\[[^\]]*\]\]/g, " ").replace(/\*\*|__/g, "").replace(/\s+/g, " ").replace(/([¿¡]) /g, "$1").trim() : "");
+const PAGE = 8;
+
+// One missed question: what was marked, the question as in the exam, and why it was missed. The answer stays hidden
+// until it is asked for, so trying again is worth something.
+function OneError({ e, q, bundle, onTag, onRetry, onNext }) {
+  const [seen, setSeen] = useState(false);
+  const [noting, setNoting] = useState(false);
+  const right = bundle?.key?.get(e.key) ?? null;
+  const why = q && explanationOf(bundle?.enrich?.[String(q.number)]);
+  const actions = (
+    <div className="er-side">
+      {seen && why && <div className="card er-why"><strong>Por qué</strong><p>{why.text}</p></div>}
+      <div className="er-go">
+        <button type="button" className="primary big" onClick={onRetry}>Intentarla otra vez</button>
+        {!seen && (right || why) && <button type="button" className="secondary" onClick={() => setSeen(true)}>Ver la respuesta</button>}
+      </div>
+      <fieldset className="er-cause">
+        <legend>¿Por qué la fallaste?</legend>
+        <div className="chips-row">
+          {CAUSES.map((c) => <button key={c.id} type="button" aria-pressed={e.cause === c.id} className={e.cause === c.id ? "chip on" : "chip"} onClick={() => onTag({ cause: e.cause === c.id ? "" : c.id })}>{c.label}</button>)}
+        </div>
+        {noting || e.note ? (
+          <label className="field"><span className="label">Tu nota</span>
+            <textarea rows={2} maxLength={400} defaultValue={e.note} placeholder="Ej.: confundí porcentaje con proporción" onBlur={(ev) => onTag({ note: ev.target.value.trim() })} /></label>
+        ) : <button type="button" className="link" onClick={() => setNoting(true)}>Escribir una nota</button>}
+      </fieldset>
+      {onNext && <button type="button" className="secondary er-next" onClick={onNext}>Siguiente error <Icon name="right" size={16} strokeWidth={3} /></button>}
+    </div>
+  );
+  return (
+    <article className="er-one" aria-label={`Pregunta ${numberOf(e)}`}>
+      <p className="er-say">{e.recovered ? <><b>Ya la recuperaste.</b> La acertaste {ago(e.recoveredAt)}.</> : e.chosen ? <><b>Marcaste la {e.chosen}</b> y no era.</> : <b>La dejaste en blanco.</b>}{e.times > 1 && ` La has fallado ${e.times} veces.`}</p>
+      <div className="er-q"><QuestionView question={q} answer={e.chosen} graded={seen && Boolean(right)} review={seen ? { correctLetter: right } : undefined} figures={bundle.figures} examLabel={bundle.exam.title} report={false} footer={actions} /></div>
+    </article>
+  );
+}
+
+// Cuaderno de errores: cada pregunta fallada, con por qué crees que la fallaste, una nota tuya y la explicación, y
+// rondas para practicar las pendientes. Solo lo ves tú.
+// On a phone it is three screens: the numbers and the rounds, the questions (`list`, onList) and one of them (`open`,
+// its id; onOpen). A computer has the first two together.
 // `reviewLeft`: how many the free plan can still review today; null with Plus.
-export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, onPlus = null }) {
+export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, onPlus = null, list = false, onList = null, open = null, onOpen = null }) {
   const round = (n) => Math.min(20, n, reviewLeft || 20);
   const [notes, setNotes] = useState(() => loadNotes());
   const entries = useMemo(() => notebook(loadHistory(), notes), [notes]);
   const [f, setF] = useState(EMPTY_FILTER);
-  const [open, setOpen] = useState(null);
-  const [show, setShow] = useState(null);
   const [bundles, setBundles] = useState({});
-  const [all, setAll] = useState([]); // areas with every error shown; the rest show three
+  const [many, setMany] = useState(PAGE);
   const slugs = useMemo(() => [...new Set(entries.map((e) => e.slug))], [entries]);
   // The booklets are read once, to name each question's area and to show it with the student's answer.
   useEffect(() => {
@@ -55,11 +89,17 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, on
   }, [slugs]); // eslint-disable-line react-hooks/exhaustive-deps
   const qOf = (e) => bundles[e.slug]?.exam.questions.find((q) => q.key === e.key) ?? null;
   const full = useMemo(() => entries.map((e) => ({ ...e, area: e.area ?? qOf(e)?.section ?? null, number: qOf(e)?.number ?? e.number })), [entries, bundles]); // eslint-disable-line react-hooks/exhaustive-deps
-  const shown = filterNotebook(full, f);
   const sum = causeSummary(full);
   const groups = practiceGroups(filterNotebook(full, { ...f, state: "pending" }));
-  const areas = [...new Set(full.map((e) => e.area).filter(Boolean))];
-  const tag = (id, patch) => setNotes(saveNote(id, patch));
+  const filter = (patch) => { setF((x) => ({ ...x, ...patch })); setMany(PAGE); };
+  // Booklets that are closed this month cannot be read: those questions are one line at the end, not rows with no text.
+  const reading = slugs.some((s) => !(s in bundles)) && Boolean(fetchExam);
+  const shown = filterNotebook(full, f);
+  const rows = shown.filter(qOf);
+  const closed = reading ? 0 : shown.length - rows.length;
+  const areas = AREA_ORDER.map((a) => [a, filterNotebook(full, { ...f, area: a }).filter(qOf).length]).filter(([, n]) => n > 0);
+  const one = open ? full.find((e) => e.id === open && qOf(e)) : null;
+  const next = rows[rows.findIndex((e) => e.id === open) + 1] ?? null;
 
   if (entries.length === 0) {
     return (
@@ -69,8 +109,10 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, on
       </div>
     );
   }
+  if (one) return <OneError key={one.id} e={one} q={qOf(one)} bundle={bundles[one.slug]} onTag={(patch) => setNotes(saveNote(one.id, patch))} onNext={next && (() => onOpen?.(next.id))}
+    onRetry={() => onPracticeKeys?.(one.slug, [one.key], { label: "Errores por recuperar", review: true })} />;
   return (
-    <div className="sy-wrap sy-book">
+    <div className={list || open ? "sy-wrap sy-book in-list" : "sy-wrap sy-book"}>
       <aside className="sy-side">
       <div className="card sy-summary">
         <div className="sy-kpis">
@@ -81,7 +123,7 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, on
         {sum.counts.length > 0 && (
           <div className="sy-causes" aria-label="Por qué fallas">
             {sum.counts.map((c) => (
-              <button key={c.id} type="button" className={f.cause === c.id ? "sy-cause on" : "sy-cause"} onClick={() => setF((x) => ({ ...x, cause: x.cause === c.id ? "" : c.id }))}>
+              <button key={c.id} type="button" className={f.cause === c.id ? "sy-cause on" : "sy-cause"} onClick={() => { filter({ cause: f.cause === c.id ? "" : c.id }); onList?.(); }}>
                 <span>{c.label}</span><span className="td-track"><span style={{ width: `${(c.n / Math.max(1, sum.pending)) * 100}%` }} /></span><b>{c.n}</b>
               </button>
             ))}
@@ -103,77 +145,48 @@ export function ErrorNotebook({ fetchExam, onPracticeKeys, reviewLeft = null, on
         </div>
       )}
       {reviewLeft != null && groups.length > 0 && <PlusSlab title="Con Plus los repasas todos" text={reviewLeft ? `Gratis son ${FREE_REVIEWS} al día: hoy te quedan ${reviewLeft}` : <>Hoy ya hiciste tus {FREE_REVIEWS}. Se abren otros en <Countdown to={nextDay()} /></>} onClick={onPlus} />}
+      {onList && <button type="button" className="secondary sy-tolist" onClick={onList}>Ver los errores uno por uno</button>}
       </aside>
       <div className="sy-mainlist">
-      <div className="sy-filters">
-        <div className="segmented small" role="radiogroup" aria-label="Estado">
-          {[["pending", "Por recuperar"], ["recovered", "Recuperadas"], ["all", "Todas"]].map(([id, l]) => (
-            <button key={id} type="button" role="radio" aria-checked={f.state === id} className={f.state === id ? "seg active" : "seg"} onClick={() => setF((x) => ({ ...x, state: id }))}>{l} <span className="seg-n">{filterNotebook(full, { ...f, state: id }).length}</span></button>
-          ))}
-        </div>
-        {areas.length > 1 && (
-          <div className="chips-row">
-            {areas.map((a) => <button key={a} type="button" aria-pressed={f.area === a} className={f.area === a ? "chip on" : "chip"} onClick={() => setF((x) => ({ ...x, area: x.area === a ? "" : a }))}><span className="dot" style={{ background: areaColor(a) }} />{a}</button>)}
-          </div>
-        )}
-        {f.cause && <button type="button" className="chip on" onClick={() => setF((x) => ({ ...x, cause: "" }))}>{causeLabel(f.cause)} ✕</button>}
-      </div>
-
-      <div className="eb-list">
-        {shown.length === 0 && <Empty small pose="happy" title="Nada con estos filtros" action="Quitar filtros" onAction={() => setF(EMPTY_FILTER)} />}
-        {byArea(shown).map(([area, list]) => (
-          <section key={area} className="card eb-area" style={{ "--c": area === OTHER ? "#CFC8B4" : areaColor(area) }}>
-            <div className="eb-area-head">
-              <span className="eb-dot" aria-hidden="true" />
-              <strong>{area}</strong>
-              <span className="caption">{list.filter((e) => !e.recovered).length} por recuperar{list.some((e) => e.recovered) ? ` · ${list.filter((e) => e.recovered).length} recuperadas` : ""}</span>
-            </div>
-            {(all.includes(area) || list.length < 5 ? list : list.slice(0, 3)).map((e) => {
-              const q = qOf(e);
-              const b = bundles[e.slug];
-              const right = b?.key?.get(e.key) ?? null;
-              const why = q && explanationOf(b?.enrich?.[String(q.number)]);
-              const stem = q ? plainText(q.stem_md || q.stimulus_md || "").replace(/\[\[[^\]]*\]\]/g, " ").replace(/\*\*|__/g, "").replace(/\s+/g, " ").trim() : "";
-              return (
-                <div key={e.id} className={`eb-item${e.recovered ? " done" : ""}${open === e.id ? " open" : ""}`}>
-                  <button type="button" className="eb-row" aria-expanded={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
-                    <span className={e.recovered ? "eb-state ok" : e.chosen ? "eb-state bad" : "eb-state blank"}>
-                      {e.recovered ? "Recuperada" : e.chosen ? <>Elegiste <b>{e.chosen}</b>{right ? <> · era <b>{right}</b></> : null}</> : <>En blanco{right ? <> · era <b>{right}</b></> : null}</>}
-                    </span>
-                    <span className="eb-text">
-                      <span className="eb-stem">{stem ? (stem.length > 140 ? `${stem.slice(0, 140)}…` : stem) : `Pregunta ${e.number ?? e.key}`}</span>
-                      <span className="caption">Pregunta {e.number ?? e.key} · {bookName(e.slug)} · {e.recovered ? `recuperada ${ago(e.recoveredAt)}` : ago(e.lastAt)}{e.times > 1 ? ` · fallada ${e.times} veces` : ""}</span>
-                    </span>
-                    <span className={e.cause ? "eb-cause" : "eb-cause none"}>{e.cause ? causeLabel(e.cause) : "¿Por qué?"}</span>
-                    <span className="eb-chev" aria-hidden="true"><Icon name="right" size={16} strokeWidth={3} /></span>
-                  </button>
-                  {open === e.id && (
-                    <div className="eb-body">
-                      <span className="label">¿Por qué crees que la fallaste?</span>
-                      <div className="chips-row">
-                        {CAUSES.map((c) => <button key={c.id} type="button" aria-pressed={e.cause === c.id} className={e.cause === c.id ? "chip on" : "chip"} onClick={() => tag(e.id, { cause: e.cause === c.id ? "" : c.id })}>{c.label}</button>)}
-                      </div>
-                      <label className="field"><span className="label">Tu nota</span>
-                        <textarea rows={2} maxLength={400} defaultValue={e.note} placeholder="Ej.: confundí porcentaje con proporción" onBlur={(ev) => tag(e.id, { note: ev.target.value.trim() })} /></label>
-                      <div className="report-actions">
-                        {q && <button type="button" className="secondary" onClick={() => setShow(show === e.id ? null : e.id)}>{show === e.id ? "Ocultar la pregunta" : "Ver la pregunta completa"}</button>}
-                        <button type="button" className="primary" onClick={() => onPracticeKeys?.(e.slug, [e.key], { label: "Errores por recuperar", review: true })}>Intentarla otra vez</button>
-                      </div>
-                      {show === e.id && q && (
-                        <>
-                          <QuestionView question={q} answer={e.chosen} graded review={{ correctLetter: right }} figures={b.figures} examLabel={b.exam.title} report={false} />
-                          {why && <div className="card t-card"><strong>Por qué</strong><p>{why.text}</p></div>}
-                        </>
-                      )}
-                    </div>
-                  )}
+        <div className="er-list">
+          {(sum.recovered > 0 || areas.length > 1 || f.cause) && (
+            <div className="sy-filters">
+              {sum.recovered > 0 && (
+                <div className="segmented small" role="radiogroup" aria-label="Estado">
+                  {[["pending", "Por recuperar", sum.pending], ["recovered", "Recuperadas", sum.recovered]].map(([id, l, n]) => (
+                    <button key={id} type="button" role="radio" aria-checked={f.state === id} className={f.state === id ? "seg active" : "seg"} onClick={() => filter({ state: id })}>{l} <span className="seg-n">{n}</span></button>
+                  ))}
                 </div>
-              );
-            })}
-            {!all.includes(area) && list.length >= 5 && <button type="button" className="link eb-more" onClick={() => setAll((x) => [...x, area])}>Ver {list.length - 3} más</button>}
-          </section>
-        ))}
-      </div>
+              )}
+              {areas.length > 1 && (
+                <div className="chips-row" role="group" aria-label="Prueba">
+                  {areas.map(([a]) => <button key={a} type="button" aria-pressed={f.area === a} className={f.area === a ? "chip on" : "chip"} onClick={() => filter({ area: f.area === a ? "" : a })}>{areaShort(a)}</button>)}
+                </div>
+              )}
+              {f.cause && <button type="button" className="chip on" onClick={() => filter({ cause: "" })}>{causeLabel(f.cause)} ✕</button>}
+            </div>
+          )}
+          {reading && rows.length === 0 && <p className="caption" role="status">Buscando tus preguntas…</p>}
+          {!reading && shown.length === 0 && <Empty small pose="happy" title="Nada con estos filtros" action="Quitar filtros" onAction={() => filter(EMPTY_FILTER)} />}
+          {rows.length > 0 && (
+            <ul className="card er-rows">
+              {rows.slice(0, many).map((e) => {
+                const facts = [areaShort(e.area ?? OTHER), e.cause && causeLabel(e.cause), e.times > 1 && `fallada ${e.times} veces`].filter(Boolean);
+                return (
+                  <li key={e.id} style={{ "--c": e.area ? areaColor(e.area) : "#DCE5D6" }}>
+                    <button type="button" onClick={() => onOpen?.(e.id)}>
+                      <span className="er-letter"><span aria-hidden="true">{e.recovered ? "✓" : e.chosen ?? "–"}</span><span className="sr-only">{e.recovered ? "Recuperada." : e.chosen ? `Marcaste la ${e.chosen}.` : "En blanco."}</span></span>
+                      <span className="er-text"><strong>{stemOf(qOf(e)) || `Pregunta ${numberOf(e)}`}</strong><span>{facts.join(" · ")}</span></span>
+                      <Icon name="right" size={18} strokeWidth={3} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {rows.length > many && <button type="button" className="secondary er-more" onClick={() => setMany(many + 20)}>Ver más <span className="caption">quedan {rows.length - many}</span></button>}
+          {closed > 0 && <p className="er-closed">{rows.length ? `Otras ${closed}` : `Tus ${closed}`} no se pueden ver ahora: su cuadernillo no está abierto este mes o no hay internet.</p>}
+        </div>
       </div>
     </div>
   );

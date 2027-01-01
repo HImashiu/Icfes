@@ -359,8 +359,8 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     ]) },
     materias: { label: "Guía · Materias", steps: [
       { id: "m", target: "snav-subjects", title: "Materias", bullets: [
-        "Mis materias: una página por materia con su docente, tus resultados, sus tareas y su historial.",
-        "Tareas: todas tus tareas pendientes y entregadas, con su fecha de cierre; abre una entregada para ver tu resultado.",
+        "Materias: una página por materia con su docente, tus resultados, sus tareas y su historial.",
+        "Tareas: todas tus tareas pendientes y entregadas, con su fecha de cierre; el calendario aparece cuando un docente te deja algo. Abre una entregada para ver tu resultado.",
         "Practicar el área: una práctica libre de esa materia.",
       ] },
     ] },
@@ -389,11 +389,12 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     ]) },
     resultados: { label: "Guía · Resultados", steps: [
       { id: "r", title: "Tus resultados", owl: "happy", bullets: [
-        "Correctas, respondidas, XP ganado, la nota de tu docente y tu puntaje estimado.",
-        "Por área y tiempo por pregunta: las que más tiempo te tomaron.",
-        "Tus respuestas en cuadrícula: toca una para revisarla.",
-        "Segunda oportunidad y Repechaje para volver a las que fallaste.",
-        "Revisar respuestas: cada pregunta con la correcta y su explicación.",
+        "Arriba está cómo te fue: tus aciertos por prueba, el XP y la nota de tu docente.",
+        "Revisar errores: cada pregunta con la correcta y su explicación.",
+        "Puntaje ICFES: tu estimado por prueba. El de 0 a 500 sale con las dos sesiones.",
+        "Tus respuestas: toca una para revisarla.",
+        "Repechaje: vuelve a intentar las que fallaste.",
+        "Tu tiempo: las preguntas en las que más te demoraste.",
       ], final: true },
     ] },
     revision: { label: "Guía · Revisión", steps: [
@@ -401,20 +402,19 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
     ] },
     progreso: { label: "Guía · Progreso", steps: [
       { id: "pg", target: "snav-progress", title: "Progreso", bullets: [
-        "Resumen: tu resultado y tendencia por área, y qué reforzar primero. «Ver el reporte como el del ICFES».",
+        "Resumen: tu puntaje estimado y tu resultado por prueba, empezando por la que más te conviene practicar.",
         "Plan: lo que te toca practicar cada día hasta el examen.",
         "Errores: las preguntas que fallaste, para practicarlas otra vez.",
-        "Álbum: las láminas que ganas practicando; pégalas y toca una para ver cómo la lograste.",
+        "Álbum: las láminas que ganas practicando, una página por prueba. Toca una pegada para ver cómo la lograste.",
         "Historial: cada simulacro y práctica con su puntaje por área; ábrelo para revisarlo.",
       ], final: true },
     ] },
     perfil: { label: "Guía · Perfil", steps: [
       { id: "pf", target: "snav-profile", title: "Perfil", bullets: [
         "Mi meta: la fecha de tu Saber 11, tu XP diaria y el puntaje al que quieres llegar.",
-        "Mi progreso y análisis por área, y Mi álbum.",
-        "Tema claro u oscuro y sonidos.",
-        "Mis reportes de errores: el estado de lo que reportaste.",
-        "Cerrar sesión. Si eres docente, aquí escribes tu código para abrir el panel docente.",
+        "Tu plan, tus invitados, los recordatorios, tu certificado y el enlace para tu familia.",
+        "Ajustes: tema, sonidos, tu colegio, tus reportes de errores y cerrar sesión.",
+        "Si eres docente, en Ajustes escribes tu código para abrir el panel docente.",
       ], final: true },
     ] },
     vivo: { label: "Guía · Juego en vivo", steps: [
@@ -433,7 +433,7 @@ const STUDENT_INDEX = [
   ["progreso", "Progreso", "chart", "progress"], ["perfil", "Perfil", "user", "profile"], ["vivo", "Juego en vivo", "bolt", "liveJoin"],
 ];
 // A function inside a screen that has its own tab: the list opens that tab (Progreso › Errores, Materias › Tareas…).
-const STUDENT_TABS = { "Mis materias": "subjects", Tareas: "tasks", Resumen: "progress", Plan: "plan", Errores: "errors", "Álbum": "achievements", Historial: "history" };
+const STUDENT_TABS = { Materias: "subjects", Tareas: "tasks", Resumen: "progress", Plan: "plan", Errores: "errors", "Álbum": "achievements", Historial: "history" };
 export const studentTourView = (id) => STUDENT_INDEX.find(([k]) => k === id)?.[3] ?? null;
 export function studentFeatureIndex(ctx) {
   return STUDENT_INDEX.map(([id, title, icon]) => {

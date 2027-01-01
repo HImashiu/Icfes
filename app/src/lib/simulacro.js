@@ -8,10 +8,14 @@ import { bookletCode, sessionOf } from "./booklets.js";
 
 // A history row that counts as a whole session: the whole booklet (not one area), and nearly all of it answered when
 // it was practice (a timed session counts as delivered, blanks are wrong like the real exam).
+const MIN_SESSION = 60; // a real one has over 100
 export function isFullSession(h) {
   const slug = h?.snapshot?.slug;
   if (!slug || !sessionOf(slug) || h.keyed === false) return false;
-  if ((h.snapshot.scope ?? "all") !== "all" || h.snapshot.keys) return false;
+  if ((h.snapshot.scope ?? "all") !== "all") return false;
+  // Its own list of questions: a practice, or a whole session without the questions nobody can answer (questionUse.js).
+  const { keys, custom, repechaje } = h.snapshot;
+  if (keys) return h.mode === "timed" && !custom && !repechaje && keys.length >= MIN_SESSION;
   if (h.mode === "timed") return true;
   return h.total > 0 && h.answered / h.total >= 0.9;
 }

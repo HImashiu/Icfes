@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import Results from "../src/screens/Results.jsx";
 import { recordAttempt } from "../src/lib/local.js";
 
@@ -26,11 +26,30 @@ describe("ending a practice opens Resultados without crashing", () => {
   it("practice stopped early (few answered)", () => {
     const qs = s1.slice(0, 20);
     show(qs, base(qs, { answers: { [qs[0].key]: "A" } }));
-    expect(screen.getByText(/Respondidas/)).toBeTruthy();
+    expect(screen.getByText("1 bien · 0 mal · 19 en blanco")).toBeTruthy();
+  });
+  it("a short mixed practice is not half a simulacro", () => {
+    const qs = s1.filter((_, i) => i % 13 === 0);
+    show(qs, base(qs, { keys: qs.map((q) => q.key) }));
+    expect(screen.queryByText(/Falta la Sesión/)).toBeNull();
+  });
+  it("opens one thing at a time and says which", () => {
+    const onStep = vi.fn();
+    show(s1, base(s1, { mode: "timed" }), { onStep });
+    fireEvent.click(screen.getByRole("button", { name: /^Tus respuestas/ }));
+    expect(onStep).toHaveBeenCalledWith("respuestas");
+    cleanup();
+    show(s1, base(s1, { mode: "timed" }), { step: "respuestas" });
+    expect(screen.getAllByRole("button", { name: /^Pregunta/ }).length).toBe(s1.length);
+    expect(screen.queryByRole("link", { name: /WhatsApp/ })).toBeNull();
+    cleanup();
+    show(s1, base(s1, { mode: "timed" }), { step: "compartir" });
+    expect(screen.getByRole("link", { name: /WhatsApp/ })).toBeTruthy();
+    expect(screen.queryAllByRole("button", { name: /^Pregunta/ })).toEqual([]);
   });
   it("one timed session: waits for the other", () => {
     show(s1, base(s1, { mode: "timed" }));
-    expect(screen.getByText(/Falta la Sesión 2/)).toBeTruthy();
+    expect(screen.getAllByText(/Falta la Sesión 2/).length).toBeGreaterThan(0);
   });
   it("the second session completes a simulacro and shows the Saber 11 score", () => {
     const first = base(s1, { mode: "timed", startedAt: Date.now() - 86400e3, submittedAt: Date.now() - 80000e3 });
@@ -48,7 +67,7 @@ describe("ending a practice opens Resultados without crashing", () => {
     show(qs, base(qs, { repechaje: true }));
     cleanup();
     show(qs, base(qs, { custom: true }), { grading: { kind: "irt" } });
-    expect(screen.getByText(/Respondidas/)).toBeTruthy();
+    expect(screen.getByText(/Tus respuestas/, { selector: "h2" })).toBeTruthy();
   });
   it("an attempt with nothing answered", () => {
     const qs = s1.slice(0, 6);

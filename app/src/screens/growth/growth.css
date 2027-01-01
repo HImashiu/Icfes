@@ -1,10 +1,7 @@
 /* Growth cards (docs/growth/LEDGER.md): Inicio, Perfil, Parche, control room. */
-.gr-profile { display: grid; gap: 12px; margin: 12px 0; }
 .gr-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .gr-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 6px 0 10px; }
 .gr-grid2 label { display: grid; gap: 4px; }
-.gr-install { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-.gr-install > div { display: grid; gap: 2px; flex: 1 1 220px; }
 .gr-tick { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
 .gr-meter { display: block; height: 8px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
 .gr-meter i { display: block; height: 100%; background: var(--accent); }
@@ -18,8 +15,6 @@
 .gr-scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; margin: 8px 0; }
 .gr-scale button { padding: 8px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 .gr-scale button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
-.gr-members { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
-.gr-members li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
 .gr-admin .au-card { overflow-x: auto; }
 .gr-admin table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .gr-admin td, .gr-admin th { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
@@ -40,5 +35,4 @@
 .gr-rw-state { font-size: 14px; font-weight: 700; color: var(--text-2); }
 .gr-rw-state.ok { color: var(--ok); }
 .gr-rw-state.bad { color: var(--bad); }
-.gr-rw-rules { margin-top: 8px; }
 .gr-nudge { display: inline-flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }

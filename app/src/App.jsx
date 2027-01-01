@@ -75,7 +75,6 @@ const Presentation = lazyScreen(() => import("./screens/Presentation.jsx"));
 const FamilyReport = lazyScreen(() => import("./screens/FamilyReport.jsx"));
 const Founder = lazyScreen(() => import("./screens/Founder.jsx"));
 const AdminGrowth = lazyScreen(() => import("./screens/AdminGrowth.jsx"));
-const GrowthProfile = lazyScreen(() => import("./screens/growth/GrowthProfile.jsx"));
 const LivePlay = lazyScreen(() => import("./screens/LivePlay.jsx"));
 const Plans = lazyScreen(() => import("./screens/Plans.jsx"));
 const LiveJoin = lazyScreen(() => import("./screens/LivePlay.jsx"), "LiveJoin");
@@ -232,6 +231,8 @@ export default function App() {
   const [quickQuestion] = useState(() => readQuickQuestion());
   const quickAreaTried = useRef(false);
   // The founder's dashboard (#admin, #admin/personas…): only accounts in app_admins get data (migrations 0037, 0040).
+  const [resultStep, setResultStep] = useState(null); // Resultados: screens/Results.jsx
+  const [profileStep, setProfileStep] = useState(null); // Perfil: screens/Profile.jsx
   const [planStep, setPlanStep] = useState(null); // Planes: screens/Plans.jsx
   const [adminPage, setAdminPage] = useState(() => typeof window !== "undefined" && window.location.hash.startsWith("#admin"));
   // Growth pages by address (docs/growth/LEDGER.md): #admin/crecimiento (control room). Amigos (migration 0052):
@@ -891,10 +892,11 @@ export default function App() {
     setLive(null);
   };
 
-  useEffect(() => { if (view !== "plans") setPlanStep(null); }, [view]); // Planes always opens on its first step
+  useEffect(() => { if (view !== "plans") setPlanStep(null); if (view !== "profile") setProfileStep(null); }, [view]); // these always open on their first screen
+  useEffect(() => setResultStep(null), [attempt?.startedAt]); // kept while reviewing a question, new with each attempt
   // The phone's Back button goes to the screen before (lib/backButton.js). Leaving an exam that way keeps it to be
   // finished later, like its own X; a screen whose exam is no longer open becomes Inicio.
-  useBackButton({ view, ...(view === "subjects" ? { subjectTab, subjectId } : view === "progress" ? { progressTab } : view === "friends" ? { friendsTab } : view === "plans" ? { planStep } : {}) }, (to) => {
+  useBackButton({ view, ...(view === "subjects" ? { subjectTab, subjectId } : view === "progress" ? { progressTab } : view === "friends" ? { friendsTab } : view === "plans" ? { planStep } : view === "profile" ? { profileStep } : view === "results" ? { resultStep } : {}) }, (to) => {
     const done = to.view === "results" || to.view === "review";
     const lost = done ? !attempt?.submittedAt : to.view === "test" ? !attempt || attempt.submittedAt : to.view === "livePlay" ? !live : false;
     if (view === "test" || lost) setAttempt(null);
@@ -903,6 +905,8 @@ export default function App() {
     if ("progressTab" in to) setProgressTab(to.progressTab);
     if ("friendsTab" in to) setFriendsTab(to.friendsTab);
     if ("planStep" in to) setPlanStep(to.planStep);
+    if ("profileStep" in to) setProfileStep(to.profileStep);
+    if ("resultStep" in to) setResultStep(to.resultStep);
     setView(lost ? "home" : to.view);
   }, view === "teacher" || adminPage);
   // Off its screen the address is gone, so opening the same link again (#planes…) works.
@@ -997,6 +1001,7 @@ export default function App() {
     if (to === "achievements") { setProgressTab("logros"); return setView("progress"); }
     if (to === "errors" || to === "plan") { setProgressTab(to === "errors" ? "errores" : "plan"); return setView("progress"); }
     if (to === "progress" || to === "history") { setProgressTab(to === "history" ? "historial" : "resumen"); return setView("progress"); }
+    if (to === "goal") { setProfileStep("meta"); return setView("profile"); }
     if (to === "setup") { setPreset(null); return freshSetup(); }
     if (to === "friends" || to === "parches") { setFriendsTab(to === "parches" ? "parches" : "amigos"); return setView("friends"); }
     // Leaving Amigos forgets its address, so a friend's link opened again later still lands there.
@@ -1134,6 +1139,8 @@ export default function App() {
       )}
       {view === "results" && attempt && !attempt.ungraded && selected && !(selected.serverGraded && !attempt.readOnly && !attempt.graded) && (
         <Results
+          step={resultStep}
+          onStep={setResultStep}
           onAlbum={() => go("achievements")}
           title={examTitle}
           questions={questions}
@@ -1186,15 +1193,13 @@ export default function App() {
       {view === "livePlay" && live && <LivePlay api={auth.api} initial={live.row} nickname={live.nickname} fetchExam={fetchExam} onExit={() => { setLive(null); setView("home"); }}
         onPracticeMissed={(slug, keys) => { setLive(null); startKeys(slug, keys, { label: "Las que fallé en vivo" }); }} />}
 
-      {view === "profile" && <Profile plus={signedIn ? quota?.plus ?? null : null} teacherCodeError={teacherCodeError} theme={theme} onTheme={setTheme} onTeacher={() => setView("teacher")} onReports={() => setView("reports")} onLogin={() => setView("login")}
-        assigned={signedIn ? assigned : null} classes={myClasses} course={course} onGo={go}
-        extra={signedIn && !demoEnabled ? <GrowthProfile profile={auth.profile} /> : null} />}
-      {view === "subjects" && <Subjects onGo={go} condor={condor} liveGames={liveGames} onGoal={() => go("profile")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
+      {view === "profile" && <Profile step={profileStep} onStep={setProfileStep} plus={signedIn ? quota?.plus ?? null : null} teacherCodeError={teacherCodeError} theme={theme} onTheme={setTheme} onTeacher={() => setView("teacher")} onReports={() => setView("reports")} onLogin={() => setView("login")} course={course} onGo={go} />}
+      {view === "subjects" && <Subjects onGo={go} condor={condor} liveGames={liveGames} onGoal={() => go("goal")} independent={signedIn && !auth.profile?.school_id} onOpenAssigned={openAssignedResult} announcements={signedIn ? announcements : []} assigned={signedIn ? assigned : null} classes={myClasses} course={course} tab={subjectTab} subjectId={subjectId}
         onTab={(t) => { setSubjectTab(t); setSubjectId(null); }} onOpenSubject={setSubjectId} onBack={() => setSubjectId(null)}
         onStartAssigned={startAssigned} onPracticeArea={practiceArea} onLogin={() => setView("login")} />}
       {view === "progress" && <Progress tab={progressTab} plan={month?.plan ?? null} onTab={setProgressTab} assigned={signedIn ? assigned : null} classes={myClasses}
         onPracticeArea={practiceArea} onNew={() => go("setup")} onOpen={openFromHistory} exams={studentExams} onStartSession={startSession} sims={sims}
-        fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("profile")} freePlan={freePlan} reviewLeft={reviewLeft} onPlus={() => go("plans")}
+        fetchExam={fetchExam} onPracticeKeys={startKeys} onGoal={() => go("goal")} freePlan={freePlan} reviewLeft={reviewLeft} onPlus={() => go("plans")}
         onSimulacro={() => { setPreset({ scope: "all", mode: "timed" }); setView("setup"); }}
         onMix={() => selected && startKeys(selected.slug, mixedKeys(selected.exam), { label: "Mezcla de áreas", mode: "timed", perQuestionSec: 120 })} />}
       {view === "friends" && (signedIn || demoEnabled
@@ -1203,7 +1208,7 @@ export default function App() {
             pickKeys={pickGroupKeys} onPracticeKeys={(slug, keys, label) => startKeys(slug, keys, { label, mode: "practice" })} />
         : <FriendsSignIn onLogin={() => setView("login")} />)}
       {view === "invite" && (signedIn
-        ? <InvitePanel profile={auth.profile} onBack={() => { if (window.location.hash === "#invitar") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("home"); }} />
+        ? <InvitePanel profile={auth.profile} onBack={() => { if (window.location.hash === "#invitar") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />
         : <FriendsSignIn onLogin={() => setView("login")} />)}
       {view === "login" && <Login onBack={() => setView("home")} />}
       {view === "plans" && <Plans step={planStep} onStep={setPlanStep} plus={signedIn && Boolean(quota?.plus)} email={signedIn ? auth.profile?.email ?? "" : ""} signedIn={signedIn} onLogin={() => go("login")} onPlus={() => setPlusAt(Date.now())} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}

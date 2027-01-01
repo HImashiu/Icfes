@@ -4,21 +4,23 @@ import { gradeAttempt, isAdjusted, itemFromAttempt } from "../lib/grading.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import CountUp from "../components/CountUp.jsx";
 import Saber11Report from "../components/Saber11Report.jsx";
-import { MIN_ACTIVITY_ITEMS, activityEstimate } from "../lib/saber11.js";
+import { scoreSource } from "../components/ScoreCard.jsx";
+import { activityEstimate } from "../lib/saber11.js";
 import { REPEAT_SHARE, seenBefore } from "../lib/firstTry.js";
 import { confetti, play } from "../lib/motion.js";
-import Mascot from "../components/Mascot.jsx";
+import HomeRow from "../components/HomeRow.jsx";
+import ScreenHead from "../components/ScreenHead.jsx";
 import { loadHistory, recordAttempt } from "../lib/local.js";
 import { scoreAttempt } from "../lib/exam.js";
 import { attemptXp } from "../lib/xp.js";
 import { WEAKEST_AREA } from "../data/mock.js";
+import { areaShort } from "../lib/teaching.js";
 import { areaColor, fmtInt, fmtPct } from "../lib/brand.js";
 import { fmtSec, timeSummary } from "../lib/timing.js";
 import { missedKeys, rightKeys } from "../lib/repechaje.js";
 import { shareResultCard } from "../lib/shareCard.js";
 import { myReferralCode } from "../lib/growth/app.js";
 import { newLaminas } from "../lib/album.js";
-import { NewLaminas } from "./Album.jsx";
 import { track } from "../lib/growth/events.js";
 
 // Students bring their classmates: a WhatsApp message with the site (and their own simulacro score, if any).
@@ -30,8 +32,8 @@ const shareLink = (global, code) => {
   return `https://wa.me/?text=${encodeURIComponent(`${lead} Tiene puntaje de 0 a 500 y corrección al instante: ${url}`)}`;
 };
 
-// Resultados: celebrating mascot, three stats, per-area bars, the preliminary-key notice and the next steps.
-// Phone: each area folds to one line; the areas with errors start open. Desktop shows every area.
+// Resultados: how it went and what to do now. The rest (the ICFES score, the answers, the time, sharing) is a list;
+// each line opens its own screen on a phone, and beside the list on a computer.
 // The title follows the score, so 1 of 25 is not "¡Buen trabajo!".
 // Under FEW answers a percentage says little ("1 de 1" is not "¡Excelente trabajo!").
 const FEW = 5;
@@ -46,9 +48,9 @@ function headline(pct, answered, total) {
 const WhatsAppMark = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.6-6.1c-.3-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.4-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.2.3-.9.9-.9 2.2s.9 2.5 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.7 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.7-.4Z" /></svg>
 );
-const isPhone = typeof window !== "undefined" && !window.matchMedia?.("(min-width: 768px)").matches;
+const NAME = { puntaje: "Puntaje ICFES", respuestas: "Tus respuestas", tiempo: "Tu tiempo", compartir: "Compartir" };
 
-export default function Results({ sims = null, onPlus = null, title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, onAlbum = null, grading = null, exams = [], onStartSession, retryLabel = null }) {
+export default function Results({ step = null, onStep = () => {}, sims = null, onPlus = null, title, questions, attempt, answerKey, keyStatus, onReview, onReviewAt, onHome, onRetry, locked = false, lockedNote = null, onReviewTimes, onRepechaje, onAlbum = null, grading = null, exams = [], onStartSession, retryLabel = null }) {
   const score = scoreAttempt(questions, attempt.answers, answerKey);
   const preliminary = keyStatus !== "official";
   // A simulacro is graded like the real exam: blanks count as wrong, so the score is out of every question.
@@ -59,7 +61,7 @@ export default function Results({ sims = null, onPlus = null, title, questions, 
   // This attempt as a history row, so a whole session pairs with the other session of its cuadernillo.
   const sim = useMemo(() => {
     if (!delivered || !score.keyed || attempt.assignmentId || attempt.repechaje || attempt.custom) return null;
-    const row = { id: String(attempt.startedAt), at: attempt.submittedAt, mode: attempt.mode, keyed: true, total: score.total, answered: score.answered, perArea: score.perArea, right: rightKeys(questions, attempt.answers, answerKey), missed: missedKeys(questions, attempt.answers, answerKey, attempt.mode), snapshot: { slug: attempt.slug, scope: attempt.scope } };
+    const row = { id: String(attempt.startedAt), at: attempt.submittedAt, mode: attempt.mode, keyed: true, total: score.total, answered: score.answered, perArea: score.perArea, right: rightKeys(questions, attempt.answers, answerKey), missed: missedKeys(questions, attempt.answers, answerKey, attempt.mode), snapshot: { slug: attempt.slug, scope: attempt.scope, keys: attempt.keys } };
     if (!isFullSession(row)) return null;
     const all = simulacros([...loadHistory().filter((h) => h.id !== row.id), row]);
     return all.filter((x) => x.s1?.id === row.id || x.s2?.id === row.id).pop() ?? null;
@@ -67,7 +69,7 @@ export default function Results({ sims = null, onPlus = null, title, questions, 
   const nextUp = sim && !sim.complete ? nextSession(sim, exams) : null;
   // This activity alone in the ICFES format (0-100 per test, level, percentile); a whole session also gets the global.
   // A repeat (questions answered in an earlier attempt) still shows its result but counts nowhere else.
-  const fullSession = isFullSession({ mode: attempt.mode, keyed: score.keyed, total: score.total, answered: score.answered, snapshot: { slug: attempt.slug, scope: attempt.scope, keys: attempt.keys } });
+  const fullSession = isFullSession({ mode: attempt.mode, keyed: score.keyed, total: score.total, answered: score.answered, snapshot: { slug: attempt.slug, scope: attempt.scope, keys: attempt.keys, custom: attempt.custom, repechaje: attempt.repechaje } });
   const est = useMemo(() => (delivered && score.keyed && !locked ? activityEstimate(questions, attempt.answers, answerKey, { mode: attempt.mode, withGlobal: fullSession }) : null), [delivered, attempt.startedAt, locked]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = useMemo(() => (delivered && score.keyed ? seenBefore(loadHistory(), attempt.slug, [...rightKeys(questions, attempt.answers, answerKey), ...missedKeys(questions, attempt.answers, answerKey, attempt.mode)], attempt.startedAt) : 0), [delivered, attempt.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const repeat = seen > REPEAT_SHARE;
@@ -82,6 +84,7 @@ export default function Results({ sims = null, onPlus = null, title, questions, 
   }, [delivered, attempt.startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const wrong = score.keyed ? score.answered - score.correct : 0;
   const flagged = Object.keys(attempt.flags).length;
+  const blank = score.total - score.answered;
   const xpEarned = attemptXp(questions, attempt, answerKey);
   // The teacher's grading model, only when it says something the percent does not.
   const grade = grading && delivered && score.keyed && isAdjusted(grading) ? gradeAttempt(itemFromAttempt(attempt, attempt.attemptNo ?? 1), grading, { questions, key: answerKey }) : null;
@@ -136,7 +139,6 @@ export default function Results({ sims = null, onPlus = null, title, questions, 
   // A picture of this result for WhatsApp estados and stories: the student's own score only, never a ranking.
   const shareImage = () => {
     const origin = typeof window !== "undefined" ? window.location.origin : "https://condoricfes.com";
-    const full = sim?.complete && sim.global != null;
     shareResultCard({
       kicker: full ? "Mi simulacro ICFES" : "Hoy practiqué",
       big: full ? String(Math.round(sim.global)) : `${score.correct}/${outOf}`,
@@ -174,208 +176,112 @@ export default function Results({ sims = null, onPlus = null, title, questions, 
     if (!correct) return "answered";
     return correct === given ? "ok" : "bad";
   };
-  // The page takes the colour of the test it was about; several tests together are Cóndor green.
-  const practised = score.perArea.filter((a) => a.answered > 0);
-  const tone = practised.length === 1 ? areaColor(practised[0].name) : "#C8F04A";
   const GRADE_LABEL = { ok: "correcta", bad: "incorrecta", answered: "respondida", blank: "sin responder" };
 
+  const practised = score.perArea.filter((a) => a.answered > 0);
+  const full = sim?.complete && sim.global != null;
+  const canShare = delivered && !attempt.readOnly;
+  // What the line of the ICFES score says; without enough questions of a test there is no such line.
+  const icfes = sim && !sim.complete ? `Falta la Sesión ${sim.s1 ? 2 : 1}` : full ? "Por prueba, con nivel y percentil"
+    : est?.global != null ? `${Math.round(est.global)} de 500 con esta sesión` : est?.areas?.length ? est.areas.length === 1 ? `${est.areas[0].scale} de 100 en ${areaShort(est.areas[0].name)}` : `De 0 a 100 en ${est.areas.length} pruebas` : null;
+  const open = NAME[step] && !(step === "puntaje" && !icfes) && !(step === "tiempo" && !time.has) && !(step === "compartir" && !canShare) ? step : icfes && (full || sim) ? "puntaje" : "respuestas";
+  const inStep = step === open;
+  const door = (id, icon, color, sub, hot) => <HomeRow icon={icon} color={color} title={NAME[id]} sub={sub} hot={hot} on={open === id} onClick={() => onStep(id)} />;
+  const title1 = !delivered ? "Intento sin entregar" : headline(pct, score.answered, score.total);
+  const counts = [score.keyed && !locked ? `${fmtInt(score.correct)} bien · ${fmtInt(wrong)} mal` : `${fmtInt(score.answered)} respondidas`, blank > 0 && `${fmtInt(blank)} en blanco`].filter(Boolean).join(" · ");
+
   return (
-    <section className="results" style={{ "--tone": tone }}>
-      <span className="ph-wash" aria-hidden="true" />
-      <div className="results-hero card" ref={heroRef}>
-        <div className="hero-row">
-          <Mascot pose={pct === null ? "normal" : pct >= 50 ? "celebrating" : "thinking"} size={84} idle={pct === null} />
-          <div className="hero-text">
-            <h1>{!delivered ? "Intento sin entregar" : headline(pct, score.answered, score.total)}</h1>
-            <span className="caption">{title}</span>
-            {attempt.auto && <span className="caption">El tiempo se acabó y el examen se entregó automáticamente.</span>}
+    <section className={inStep ? "rs in" : "rs"}>
+      <ScreenHead plain title={title1} onBack={inStep ? null : onHome} backLabel="Volver al inicio" inner={inStep ? { title: NAME[open], onBack: () => onStep(null), backLabel: "Volver al resultado" } : null} />
+
+      <div className="rs-side">
+        <div className="hm-me rs-card" ref={heroRef}>
+          <div className="hm-score">
+            <p>{title}</p>
+            {full ? <p className="hm-num"><b><CountUp value={sim.global} format={(n) => String(Math.round(n))} delay={250} /></b> de 500</p>
+              : <p className="hm-num"><b>{pct !== null ? <CountUp value={pct} format={fmtPct} delay={250} /> : fmtInt(score.answered)}</b> {pct !== null ? `${fmtInt(score.correct)} de ${fmtInt(outOf)} bien` : `de ${fmtInt(score.total)} respondidas`}</p>}
+            {full && <p>Puntaje Saber 11 estimado, entre {sim.low} y {sim.high}. En esta sesión: {fmtInt(score.correct)} de {fmtInt(outOf)} bien.</p>}
+            {attempt.auto && <p>El tiempo se acabó y el examen se entregó solo.</p>}
+            {repeat && <p>Ya habías respondido el {Math.round(seen * 100)} % de estas preguntas: este intento no cuenta para tus simulacros ni para tu análisis.</p>}
+            {attempt.repechaje && delivered && score.keyed && <p>Repechaje: recuperaste {fmtInt(won)} de {fmtInt(score.total)}. {won === score.total ? "Ya no están pendientes." : "Las que aún fallas siguen en tu lista."}</p>}
+            {locked && <p>{lockedNote ?? "Tu docente mostrará las respuestas más adelante."}</p>}
           </div>
-          <div className="res-score">
-            <strong className="res-stk">{pct !== null ? <CountUp value={pct} format={fmtPct} delay={250} /> : "—"}</strong>
-            <span className="caption">{score.keyed ? (outOf > 0 ? `${fmtInt(score.correct)} de ${fmtInt(outOf)} correctas` : "Sin respuestas") : "Clave pendiente"}</span>
-          </div>
+          {practised.length > 1 && score.keyed && (
+            <ul className="hm-bars pg-bars" aria-label="Aciertos por prueba">
+              {score.perArea.filter((a) => a.answered > 0 || attempt.mode === "timed").map((a) => {
+                const of = attempt.mode === "timed" ? a.total : a.answered;
+                return <li key={a.name} style={{ "--c": areaColor(a.name) }}><span>{areaShort(a.name)}</span><b>{a.correct}/{of}</b><i><em style={{ width: `${of ? (a.correct / of) * 100 : 0}%` }} /></i></li>;
+              })}
+            </ul>
+          )}
+          {grade?.ok && <p className="rs-fact"><span>Nota de tu docente{grade.provisional ? " (provisional)" : ""}{grade.passed === false && <small>Todavía no alcanza para aprobar</small>}</span><b>{grade.display}</b></p>}
+          <p className="rs-fact"><span>XP ganado</span><b>+{fmtInt(xpEarned)}</b></p>
         </div>
-        <div className="stat-grid">
-          {grade?.ok && (
-            <div className="stat">
-              <span className="label">Nota de tu docente</span>
-              <strong className="display">{grade.display}</strong>
-              <span className="caption">{grade.passed === false ? "Todavía no alcanza la nota para aprobar · " : ""}{grade.provisional ? "provisional · " : ""}clave preliminar</span>
-            </div>
-          )}
-          {sim && !sim.complete && (
-            <div className="stat stat-score">
-              <span className="label">Puntaje Saber 11</span>
-              <strong className="display">Falta la Sesión {sim.s1 ? 2 : 1}</strong>
-              <span className="caption">El puntaje sale con el examen completo: Sesión 1 y Sesión 2 de {sim.code}.</span>
-              {nextUp && examAccess(sims, nextUp.slug) === "locked"
-                ? <button type="button" className="primary small" onClick={onPlus}><Icon name="lock" size={16} strokeWidth={3} /> Abrir la Sesión {nextUp.n} con Plus</button>
-                : nextUp && onStartSession && <button type="button" className="primary small" onClick={() => onStartSession(nextUp.slug)}>Hacer Sesión {nextUp.n}</button>}
-            </div>
-          )}
-          {sim?.complete && (
-            <div className="stat stat-score">
-              <span className="label">Puntaje Saber 11 estimado</span>
-              <strong className="display"><CountUp value={sim.global} format={(n) => String(Math.round(n))} delay={300} /><small className="muted"> /500</small></strong>
-              <span className="caption">Sesión 1 + Sesión 2 de {sim.code} · rango {sim.low}–{sim.high}{sim.percentile != null ? ` · percentil ${sim.percentile} del país` : ""} · estimado, clave preliminar</span>
-              <Saber11Report sim={sim} showGlobal={false} />
-            </div>
-          )}
-          {!sim?.complete && est?.areas?.length > 0 && (
-            <div className="stat stat-score">
-              <span className="label">{est.global != null ? `Puntaje global con esta sesión${sim ? ` (Sesión ${sim.s1 ? 1 : 2} de ${sim.code})` : ""}` : "Estimado ICFES de esta actividad"}</span>
-              {est.global != null && <strong className="display"><CountUp value={est.global} format={(n) => String(Math.round(n))} delay={300} /><small className="muted"> /500</small></strong>}
-              <span className="caption">
-                {est.global != null ? `Rango ${est.low}–${est.high}${est.percentile != null ? ` · percentil ${est.percentile} del país` : ""} · solo las pruebas de esta sesión; el puntaje completo sale con las dos sesiones. ` : ""}
-                Basado solo en esta actividad: {est.areas.map((a) => `${a.total} de ${a.name}`).join(", ")}{attempt.mode === "practice" ? " (las que respondiste)" : ""}. Estimado, clave preliminar.
-              </span>
-              <Saber11Report sim={est} showGlobal={false} />
-            </div>
-          )}
-          {!sim?.complete && est && !est.areas?.length && (
-            <div className="stat stat-score">
-              <span className="label">Estimado ICFES de esta actividad</span>
-              <span className="caption">Con menos de {MIN_ACTIVITY_ITEMS} preguntas por prueba no hay un puntaje ICFES confiable: mira tus aciertos y repasa los errores.</span>
-            </div>
-          )}
-          {repeat && (
-            <div className="stat stat-score">
-              <span className="label">Intento repetido</span>
-              <span className="caption">Ya habías respondido el {Math.round(seen * 100)} % de estas preguntas. Tu resultado se muestra, pero no cuenta para tus simulacros ni para tu análisis por área.</span>
-            </div>
-          )}
-          <div className="stat">
-            <span className="label">XP ganado</span>
-            <strong className="display accent">+<CountUp value={xpEarned} format={(n) => fmtInt(Math.round(n))} delay={350} /></strong>
-            <span className="caption">para tu nivel</span>
-          </div>
-          <div className="stat">
-            <span className="label">Respondidas</span>
-            <strong className="display">{fmtInt(score.answered)}</strong>
-            <span className="caption">de {fmtInt(score.total)} preguntas{attempt.mode === "timed" && score.answered < score.total ? " · en blanco cuentan como error" : ""}</span>
-          </div>
+
+        <div className={onRetry ? "rs-go" : "rs-go one"}>
+          {!locked && <button type="button" className="primary big" onClick={onReview}>{score.keyed && wrong > 0 ? `Revisar ${fmtInt(wrong)} ${wrong === 1 ? "error" : "errores"}` : "Revisar respuestas"}</button>}
+          {onRetry && <button type="button" className={retryLabel ? "primary big" : "secondary big"} onClick={onRetry}>{retryLabel ?? (attempt.assignmentId ? "Otro intento" : "Practicar de nuevo")}</button>}
         </div>
-        {delivered && !attempt.readOnly && (
-          <div className="share-row res-share">
-            <span><strong>¿Tu curso también presenta el ICFES?</strong><span className="caption">{refCode ? "Si entran con tu enlace, tú y ellos ganan preguntas extra." : "Compárteles Cóndor: practicar es gratis."}</span></span>
-            <span className="share-btns">
-              <a className="res-wa" href={shareLink(sim?.complete ? sim.global : null, refCode)} target="_blank" rel="noreferrer" onClick={() => track("share:result", { via: "whatsapp" })}><WhatsAppMark /> Compartir por WhatsApp</a>
-              {pct !== null && <button type="button" className="secondary small" onClick={() => { track("share:result", { via: "image" }); shareImage(); }}>Compartir imagen</button>}
-            </span>
-          </div>
-        )}
+
+        <ul className="card rs-list">
+          {laminas.length > 0 && <HomeRow icon="trophy" color="#C8F04A" title={laminas.length === 1 ? "¡Lámina nueva!" : `¡${laminas.length} láminas nuevas!`} sub={`${laminas[0].title}${laminas.length > 1 ? ` y ${laminas.length - 1} más` : ""}: pégala en tu álbum`} onClick={onAlbum} />}
+          {icfes && door("puntaje", "chart", "#FFD84D", icfes, Boolean(sim && !sim.complete))}
+          {door("respuestas", "check", "#5ED3B4", counts)}
+          {!attempt.repechaje && delivered && !locked && again.length > 0 && onRepechaje && <HomeRow icon="repeat" color="#FF8FBF" title="Repechaje" sub={`Intenta otra vez ${again.length === 1 ? "la que fallaste" : `las ${fmtInt(again.length)} que fallaste`}`} onClick={() => onRepechaje(again)} />}
+          {time.has && door("tiempo", "clock", "#FFB547", `${fmtSec(time.avg)} por pregunta`)}
+          {canShare && door("compartir", "users", "#8AB4FF", "Por WhatsApp o en una imagen")}
+        </ul>
       </div>
 
-      <NewLaminas items={laminas} onAlbum={onAlbum} />
-
-      <div className="results-actions">
-        {locked && <p className="notice">{lockedNote ?? "Tu docente mostrará las respuestas más adelante."}</p>}
-        {!locked && (score.keyed && wrong > 0 ? (
-          <button type="button" className="primary big" onClick={onReview}>Revisar {fmtInt(wrong)} {wrong === 1 ? "error" : "errores"}</button>
-        ) : (
-          <button type="button" className="primary big" onClick={onReview}>Revisar respuestas</button>
-        ))}
-        {onRetry && <button type="button" className={retryLabel ? "primary big" : "secondary big"} onClick={onRetry}>{retryLabel ?? (attempt.assignmentId ? "Otro intento" : "Practicar de nuevo")}</button>}
-        <button type="button" className="text-btn" onClick={onHome}>Volver al inicio</button>
-      </div>
-
-      <div className="res-cols">
-      <div className="res-col">
-      <div className="card area-card">
-        <span className="label">Por área</span>
-        {score.perArea.map((a) => {
-          const areaOutOf = attempt.mode === "timed" ? a.total : a.answered;
-          const share = score.keyed && areaOutOf > 0 ? (a.correct / areaOutOf) * 100 : 0;
-          return (
-            <div key={a.name} className="area-row">
-              <div className="area-row-head">
-                <span><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}</span>
-                <span className="muted">{!score.keyed ? `${a.answered} de ${a.total}` : areaOutOf > 0 ? `${a.correct} de ${areaOutOf} correctas` : "sin responder"}</span>
-              </div>
-              <div className="progress thin">
-                <span style={{ width: `${share}%`, background: areaColor(a.name) }} />
+      <section className="card rs-open" aria-labelledby="rs-open">
+        <h2 id="rs-open">{NAME[open]}</h2>
+        {open === "puntaje" && (full ? <>
+          <p>{scoreSource(sim)}{sim.percentile != null ? ` Percentil ${sim.percentile} del país.` : ""}</p>
+          <Saber11Report sim={sim} showGlobal={false} />
+        </> : <>
+          {sim && <div className="rs-wait">
+            <p><b>Falta la Sesión {sim.s1 ? 2 : 1}.</b> El puntaje Saber 11 sale con las dos sesiones de {sim.code}.</p>
+            {nextUp && examAccess(sims, nextUp.slug) === "locked"
+              ? <button type="button" className="primary" onClick={onPlus}><Icon name="lock" size={16} strokeWidth={3} /> Abrir la Sesión {nextUp.n} con Plus</button>
+              : nextUp && onStartSession && <button type="button" className="primary" onClick={() => onStartSession(nextUp.slug)}>Hacer Sesión {nextUp.n}</button>}
+          </div>}
+          {est?.areas?.length > 0 && <>
+            <p>{est.global != null ? `Con esta sesión sola irías en ${Math.round(est.global)} de 500, entre ${est.low} y ${est.high}.` : `Con ${est.areas.map((a) => `${a.total} de ${areaShort(a.name)}`).join(", ")}.`} Es un estimado.</p>
+            <Saber11Report sim={est} showGlobal={false} />
+          </>}
+        </>)}
+        {open === "respuestas" && <>
+          {!locked && <p>Toca una para revisarla.{flagged > 0 ? ` Marcaste ${fmtInt(flagged)}.` : ""}</p>}
+          {score.perArea.map((a) => (
+            <div key={a.name} className="rs-area" role="group" aria-label={a.name}>
+              <h3><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}<span>{!score.keyed || locked ? `${a.answered} de ${a.total}` : a.answered ? `${a.correct} bien de ${attempt.mode === "timed" ? a.total : a.answered}` : "sin responder"}</span></h3>
+              <div className="answers-grid">
+                {questions.map((q, n) => (q.section === a.name ? (
+                  <button key={q.key} type="button" className={`answer-cell ${cellGrade(q)}`} disabled={locked} onClick={() => (onReviewAt ? onReviewAt(n) : onReview())} aria-label={`Pregunta ${q.number}, ${GRADE_LABEL[cellGrade(q)]}`}>{q.number}</button>
+                ) : null))}
               </div>
             </div>
-          );
-        })}
-        <p className="footnote">+10 XP por acierto{score.perArea.some((a) => a.name === WEAKEST_AREA) ? ` · +20 en ${WEAKEST_AREA}` : ""}.{preliminary ? " Clave preliminar, no oficial: el puntaje es orientativo." : ""}</p>
-      </div>
-
-      {attempt.repechaje && delivered && score.keyed && (
-        <div className="card repechaje-card">
-          <Mascot pose={won > 0 ? "celebrating" : "normal"} size={48} />
-          <div><strong>Repechaje: recuperaste {fmtInt(won)} de {fmtInt(score.total)}</strong><span className="caption">{won === score.total ? "¡Todas! Esas preguntas ya no están pendientes." : "Las que aún fallas siguen en tu lista de repechaje."}</span></div>
-        </div>
-      )}
-      {!attempt.repechaje && delivered && !locked && again.length > 0 && onRepechaje && (
-        <div className="card repechaje-card">
-          <Mascot size={48} />
-          <div><strong>Segunda oportunidad</strong><span className="caption">Fallaste {fmtInt(again.length)} {again.length === 1 ? "pregunta" : "preguntas"}. Inténtalas otra vez ahora.</span></div>
-          <button type="button" className="primary" onClick={() => onRepechaje(again)}>Repechaje</button>
-        </div>
-      )}
-
-      {time.has && (
-        <div className="card time-card">
-          <span className="label">Tiempo por pregunta</span>
-          <div className="time-stats">
-            <span><strong className="display">{fmtSec(time.total)}</strong> <span className="caption">en total</span></span>
-            <span><strong className="display">{fmtSec(time.avg)}</strong> <span className="caption">por pregunta</span></span>
-          </div>
-          {time.perArea.length > 1 && time.perArea.map((a) => (
-            <div key={a.name} className="area-row-head"><span><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}</span><span className="muted">{fmtSec(a.avg)} por pregunta</span></div>
           ))}
-          <span className="caption">Las que más tiempo te tomaron</span>
+          <p className="caption">+10 XP por acierto{score.perArea.some((a) => a.name === WEAKEST_AREA) ? ` y +20 en ${WEAKEST_AREA}` : ""}.{attempt.mode === "timed" && blank > 0 ? " En blanco cuenta como error." : ""}{preliminary ? " Clave preliminar, no oficial." : ""}</p>
+        </>}
+        {open === "tiempo" && <>
+          <div className="rs-time"><span><b>{fmtSec(time.total)}</b> en total</span><span><b>{fmtSec(time.avg)}</b> por pregunta</span></div>
+          {time.perArea.length > 1 && <ul className="rs-lines">{time.perArea.map((a) => <li key={a.name}><span><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}</span><b>{fmtSec(a.avg)}</b></li>)}</ul>}
+          <h3>Las más demoradas</h3>
           <div className="time-slow">
             {time.slowest.map((r) => (
-              <button key={r.key} type="button" className="time-chip" disabled={locked} onClick={() => onReviewTimes?.(questions.findIndex((q) => q.key === r.key))}>
-                Pregunta {r.number} · {fmtSec(r.sec)}
-              </button>
+              <button key={r.key} type="button" className="time-chip" disabled={locked} onClick={() => onReviewTimes?.(questions.findIndex((q) => q.key === r.key))}>Pregunta {r.number} · {fmtSec(r.sec)}</button>
             ))}
           </div>
-        </div>
-      )}
-
-      {flagged > 0 && <p className="caption">Marcaste {fmtInt(flagged)} {flagged === 1 ? "pregunta" : "preguntas"} para revisar.</p>}
-      </div>
-
-      <div className="card answers-card">
-        <div className="section-head">
-          <span className="label">Tus {fmtInt(questions.length)} respuestas</span>
-          <span className="caption">Toca una para revisarla</span>
-        </div>
-        <div className="answers-legend">
-          <span><i className="sw sw-ok" /> Correcta</span>
-          <span><i className="sw sw-bad" /> Incorrecta</span>
-          <span><i className="sw" /> Sin responder</span>
-        </div>
-        {score.perArea.map((a) => {
-          const hasErrors = questions.some((q) => q.section === a.name && cellGrade(q) === "bad");
-          return (
-          <details key={a.name} className="answers-area" open={hasErrors || !isPhone}>
-            <summary>
-              <span className="caption"><span className="dot" style={{ background: areaColor(a.name) }} /> {a.name}</span>
-              <span className="caption">{a.answered} de {a.total}</span>
-            </summary>
-            <div className="answers-grid">
-              {questions.map((q, n) => (q.section === a.name ? (
-                <button
-                  key={q.key}
-                  type="button"
-                  className={`answer-cell ${cellGrade(q)}`}
-                  disabled={locked}
-                  onClick={() => (onReviewAt ? onReviewAt(n) : onReview())}
-                  aria-label={`Pregunta ${q.number}, ${GRADE_LABEL[cellGrade(q)]}`}
-                >
-                  {q.number}
-                </button>
-              ) : null))}
-            </div>
-          </details>
-          );
-        })}
-      </div>
-      </div>
+        </>}
+        {open === "compartir" && <>
+          <p>{refCode ? "¿Tu curso también presenta el ICFES? Si entran con tu enlace, tú y ellos ganan preguntas extra." : "¿Tu curso también presenta el ICFES? Pásales Cóndor."}</p>
+          <div className="rs-share">
+            <a className="res-wa" href={shareLink(full ? sim.global : null, refCode)} target="_blank" rel="noreferrer" onClick={() => track("share:result", { via: "whatsapp" })}><WhatsAppMark /> Compartir por WhatsApp</a>
+            {pct !== null && <button type="button" className="secondary" onClick={() => { track("share:result", { via: "image" }); shareImage(); }}>Compartir imagen</button>}
+          </div>
+        </>}
+      </section>
     </section>
   );
 }

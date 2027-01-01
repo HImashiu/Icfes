@@ -8,6 +8,7 @@ vi.mock("../src/lib/usage.js", () => ({ visitorId: () => "11111111-1111-4111-811
 
 const { default: GrowthHome } = await import("../src/screens/growth/GrowthHome.jsx");
 const { default: GrowthProfile } = await import("../src/screens/growth/GrowthProfile.jsx");
+const { default: InvitePanel } = await import("../src/screens/growth/Rewards.jsx");
 const { default: GrowthSurvey } = await import("../src/screens/growth/GrowthSurvey.jsx");
 const { default: Friends } = await import("../src/screens/Friends.jsx");
 const { default: AdminGrowth } = await import("../src/screens/AdminGrowth.jsx");
@@ -36,7 +37,7 @@ describe("invitations", () => {
     expect(localStorage.getItem("condor:ref")).toBeNull();
     expect(localStorage.getItem("condor:signed")).toBe("1");
   });
-  it("shows the student's link, WhatsApp invite, level and each friend's state on Perfil (migration 0053)", async () => {
+  it("shows the student's link, WhatsApp invite, level and each friend's state on its page (migration 0053)", async () => {
     answers({
       my_referral_code: "valentina-k7d",
       my_referrals: {
@@ -49,7 +50,7 @@ describe("invitations", () => {
       },
       certificate_progress: { answered: 40, areas: 2, days: 2, need: { answered: 150, areas: 3, days: 5 } }, partner_stats: [],
     });
-    render(<GrowthProfile profile={student} />);
+    render(<InvitePanel profile={student} />);
     expect(await screen.findByText(/r\/valentina-k7d/)).toBeTruthy();
     expect(screen.getByText("Invitar por WhatsApp").getAttribute("href")).toContain("wa.me");
     expect(await screen.findByText("Ya cuenta")).toBeTruthy();
@@ -57,7 +58,9 @@ describe("invitations", () => {
     expect(screen.getByText("No cuenta: usó tu mismo celular")).toBeTruthy();
     expect(screen.getByText("80")).toBeTruthy();
     expect(screen.getByText(/faltan/).textContent).toContain("2 amigos");
-    expect(screen.getByText("40 de 150 preguntas")).toBeTruthy();
+    cleanup();
+    render(<GrowthProfile profile={student} section="certificado" />);
+    expect(await screen.findByText("40 de 150 preguntas")).toBeTruthy();
     expect(screen.getByText("Crear mi certificado").disabled).toBe(true);
   });
 });

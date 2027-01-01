@@ -33,7 +33,7 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 .cx-lead { font-size: clamp(16px, 1.6vw, 20px); line-height: 1.5; color: var(--text-2); max-width: 44ch; margin: 0; }
 .cx-pills { display: flex; flex-direction: column; gap: 8px; }
 .cx-pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; background: var(--surface); border: 1.5px solid var(--line); font-weight: 700; font-size: 14px; }
-#root .screen-head h1, #root .td-hello h1, #root .results-hero h1, #root .home-head .greet strong {
+#root .screen-head h1, #root .td-hello h1, #root .home-head .greet strong {
   font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; letter-spacing: -0.015em; line-height: 0.96; }
 #root .screen-head h1 { font-size: clamp(26px, 3.4vw, 44px); }
 #root .home-head .greet strong { font-size: clamp(26px, 3.6vw, 46px); }
@@ -129,44 +129,13 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 @media (prefers-reduced-motion: reduce) { #root .verdict-owl { animation: none; } }
 
 /* 10 · Results: a celebration card on cream paper with the score on a sticker. */
-#root .results-hero { background: var(--cx-cream); color: var(--cx-ink); border: 0; border-radius: 28px;
-  background-image: linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.08) 1px, transparent 1px); background-size: 28px 28px; }
-#root .results-hero .caption, #root .results-hero .label { color: #4C5650; }
-#root .results-hero .stat { background: #fff; border: 0; color: var(--cx-ink); box-shadow: 0 4px 0 #E2DCCB; }
-#root .results-hero .stat .display { color: var(--cx-ink); }
-#root .results-hero .mascot { animation: cx-hop 0.7s var(--cx-spring); }
 /* The card is cream paper in both themes, so everything inside it (the Saber 11 report too) reads the light tokens. */
-#root .results-hero { --bg: #F3F5EF; --surface: #fff; --surface-2: #EFF1EA; --line: #DCE0D6; --text: #0D110F; --text-2: #4C5650; --accent-ink: #4A6600; --accent-soft: #EDF7CF; --ok: #1B7F45; --bad: #C2372B; --flame: #C25A00; }
-#root .results-hero { gap: 20px; padding: clamp(18px, 2.4vw, 30px); }
-#root .results-hero h1 { font-size: clamp(28px, 4vw, 52px); text-wrap: balance; }
-#root .results-hero .hero-text { flex: 1; }
 /* The score: one big sticker, the caption under it clear of the tilt. */
-#root .res-score { display: grid; justify-items: center; gap: 14px; flex: none; padding: 6px 8px 0; }
-#root .res-stk { display: inline-block; white-space: nowrap; font: 800 clamp(44px, 6vw, 80px)/1 var(--cx-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; background: var(--accent); color: var(--cx-ink); padding: 4px 16px 10px; border-radius: 16px; transform: rotate(-3deg);
-  box-shadow: 0 0 0 3px var(--cx-ink), 0 6px 0 3px rgba(0, 0, 0, 0.2); }
-#root .res-score .caption { font-weight: 700; font-size: 14px; }
 /* Rows always fill: whatever numbers there are share the width. */
-#root .results-hero .stat-grid { display: flex; flex-wrap: wrap; gap: 12px; }
-#root .results-hero .stat { flex: 1 1 150px; align-content: start; }
-#root .results-hero .stat-score { flex-basis: 100%; }
-#root .results-hero .stat-score .secondary, #root .results-hero .muted { color: #4C5650; }
 /* Sharing sits on the cream card, so its buttons carry their own ink in both themes. */
-#root .res-share { border-top: 2.5px dashed #CFC8B4; padding-top: 16px; }
-#root .res-share > span:first-child { display: grid; gap: 2px; }
 #root .res-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 14px; background: var(--cx-ink); color: var(--accent); font-weight: 800; text-decoration: none; box-shadow: 0 4px 0 rgba(13, 17, 15, 0.3); transition: transform 0.12s var(--cx-ease), box-shadow 0.12s var(--cx-ease); }
 #root .res-wa:hover { transform: translateY(-1px); box-shadow: 0 5px 0 rgba(13, 17, 15, 0.3); }
 #root .res-wa:active { transform: translateY(4px); box-shadow: none; }
-#root .res-share .secondary { min-height: 46px; background: #fff; color: var(--cx-ink); border-color: #CFC8B4; box-shadow: 0 3px 0 #CFC8B4; }
-#root .results > .results-hero, #root .results > .res-cols, #root .results > .results-actions { grid-column: 1 / -1; }
-#root .res-cols { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }
-#root .res-col { display: grid; gap: 16px; min-width: 0; }
-@media (min-width: 900px) { #root .res-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-@media (max-width: 640px) {
-  #root .results-hero .hero-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
-  #root .res-score { grid-column: 1 / -1; grid-auto-flow: column; justify-self: start; align-items: center; gap: 20px; }
-  #root .res-share .share-btns, #root .res-share .share-btns > * { width: 100%; justify-content: center; }
-  #root .results-hero .stat:not(.stat-score) { flex-basis: 120px; }
-}
 
 /* 11 · Teacher «Hoy»: an owl-green hero and the four numbers on one cream ticket with dashed seams. */
 #root .td-hero { background: #306B33; border: 0; color: #F2F5EF; border-radius: 28px; }
@@ -194,7 +163,7 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 /* 15 · Motion: screens arrive softly (no popping springs). */
 #root .home, #root .t-main > *, #root .results, #root .profile { animation: cx-rise 0.45s var(--cx-ease) backwards; /* backwards, not both: a filled transform would trap every position:fixed overlay (question editor, dialogs) inside the page */ }
 @keyframes cx-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { #root .home, #root .t-main > *, #root .results, #root .profile, #root .results-hero .mascot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #root .home, #root .t-main > *, #root .results, #root .profile { animation: none; } }
 
 /* Fixes after the first look in the demo. */
 #root .cx-help.open > .t-nav:not(.cx-help-btn) { padding-left: 12px; }
@@ -215,7 +184,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 /* The score card before the first complete simulacro: owl and a headline, not «— /500». */
 #root .cx-score-empty { display: flex; align-items: center; gap: 12px; }
 #root .cx-score-empty .cx-mega { font-size: clamp(24px, 2.6vw, 34px); }
-#root .score-card.cx-empty .score-note { display: none; }
 /* Student header on a phone: the name on its own line, the pills after it. */
 @media (max-width: 600px) {
   #root .home-head { flex-wrap: wrap; row-gap: 4px; }
@@ -485,8 +453,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 /* Notes live on the question's white paper in both themes. */
 #root .add-note { color: var(--cx-g1); }
 /* An area without enough answers yet: how far it is, not a sentence. */
-#root .sp-wait .td-track > span { background: var(--text-2); opacity: 0.55; }
-#root .sp-wait .caption { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Practice or timed: side by side on a phone too, so the first choice and the areas fit on one screen. */
 #root .setup .mode-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -509,7 +475,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 /* The whole-course tile among the subject cards: paper, like the score ticket. */
 #root .sj-course-card { --c: #F6F3EA; background-color: #F6F3EA; }
 #root .sj-course-card .icon { color: var(--cx-ink); }
-#root .score-area b { color: var(--text); }
 @media (max-width: 720px) {
   #root .ap { grid-template-columns: minmax(0, 1fr); min-width: 0; }
   #root .ap > *, #root .ap > * > *, #root .ap .ar2-grading > *, #root .ap .card { min-width: 0; max-width: 100%; }

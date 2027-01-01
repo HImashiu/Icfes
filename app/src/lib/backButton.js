@@ -40,6 +40,8 @@ export function useBackButton(place, restore, off = false) {
     if (off) return;
     const state = window.history.state?.condor ?? null;
     const what = step(state, place, acted.current);
+    // A new screen starts at its top (going back, the browser returns to where the person was).
+    if (acted.current && (what === "push" || what === "replace")) try { window.scrollTo({ top: 0 }); } catch { /* jsdom */ }
     const { pathname, search, hash } = window.location;
     // An address stays with its own screen, and through the sign-in that a friend's link may ask for first.
     const url = pathname + search + (!ANY_HASH.test(hash) || OWN_HASH[place.view]?.test(hash) || place.view === "login" ? hash : "");

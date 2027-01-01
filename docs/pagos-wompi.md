@@ -1,6 +1,6 @@
 # Pagos de Cóndor Plus con Wompi
 
-Cobro mensual automático (tarjeta o Nequi), con días gratis la primera vez, o un solo pago por PSE y los demás medios.
+Cobro mensual automático (tarjeta o Nequi), con días gratis la primera vez, y un solo pago (PSE y los demás medios) en Hasta el examen y Ruta 300+.
 
 | Plan | Precio | Qué da | Cobro |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Tarjeta 4242 4242 4242 4242 (aprobada), 4111 1111 1111 1111 (rechazada); Nequi 3
 - Empezar los días gratis: Planes dice la fecha del primer cobro y no hay ninguna transacción en Wompi.
 - Adelantar el cobro para verlo: `update plus_subscriptions set next_charge_at = now() where env = 'test';` y esperar la
   tarea de cada hora (minuto 5).
-- Cancelar, pagar un solo mes, y repetir los días gratis con la misma tarjeta en otra cuenta (no debe dejar).
+- Cancelar, pagar un plan de un solo pago, y repetir los días gratis con la misma tarjeta en otra cuenta (no debe dejar).
 
 Después: las mismas cuatro llaves con las de producción, la URL de eventos de producción, un pago real propio y
 `published: true`.

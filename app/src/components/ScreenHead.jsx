@@ -1,6 +1,3 @@
-import { daysUntil, loadGoal, xpToday } from "../lib/goal.js";
-import { loadHistory } from "../lib/local.js";
-import { streakDays } from "../lib/student.js";
 import { useEffect, useRef } from "react";
 import Icon from "./Icon.jsx";
 import { OwlPeek } from "./Mascot.jsx";
@@ -30,20 +27,7 @@ export function PosterTabs({ tabs, value, onChange, label }) {
   );
 }
 
-// What a student carries from screen to screen: the days left, the streak and today's points. Used as `facts`.
-export function studentFacts(...which) {
-  const history = loadHistory(); const goal = loadGoal();
-  const left = daysUntil(goal.examDate); const streak = streakDays(history);
-  const all = {
-    days: left != null && left >= 0 ? { value: left, label: left === 1 ? "día para tu Saber 11" : "días para tu Saber 11" } : null,
-    streak: streak > 0 ? { value: streak, label: streak === 1 ? "día de racha" : "días de racha", color: "#FFD48A" } : null,
-    today: { value: `${xpToday(history)}/${goal.dailyXp}`, label: "XP de hoy", color: "#E4F7A8" },
-    target: { value: goal.target, label: "es tu meta", color: "#E4F7A8" },
-  };
-  return which.map((k) => (typeof k === "string" ? all[k] : k)).filter(Boolean);
-}
-
-export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, mark = null, facts = null, plain = false, children }) {
+export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, mark = null, facts = null, plain = false, inner = null, children }) {
   const color = TONES[tone] ?? tone;
   // On a phone the strip of tabs scrolls: the open one is always in sight.
   const head = useRef(null);
@@ -52,6 +36,9 @@ export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, bac
     if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
   });
   // The main tabs: the name of the screen and its tabs, straight on the page, like Inicio.
+  // `inner` { title, onBack, backLabel }: on a phone this is a screen inside the tab, with its own name and the arrow back.
+  if (plain && inner) return <header className="ph-plain ph-inner" ref={head} style={{ "--tone": color }}>
+    <div className="ph-step"><button type="button" className="ph-back" onClick={inner.onBack} aria-label={inner.backLabel ?? backLabel}><Icon name="left" strokeWidth={3} /></button><h1><span className="ph-wide">{title}</span><span className="ph-narrow">{inner.title}</span></h1></div>{children}</header>;
   if (plain) return <header className="ph-plain" ref={head} style={{ "--tone": color }}>
     {onBack ? <div className="ph-step"><button type="button" className="ph-back" onClick={onBack} aria-label={backLabel}><Icon name="left" strokeWidth={3} /></button><h1>{title}</h1></div> : <h1>{title}</h1>}{children}</header>;
   return (

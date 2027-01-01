@@ -15,6 +15,14 @@ describe("whole simulacro score", () => {
     expect(isFullSession(row("S11-A_1ra", 1, 12, { snapshot: { slug: "S11-A_1ra", scope: "Matemáticas" } }))).toBe(false);
     expect(isFullSession(row("S11-A_1ra", 1, 12, { mode: "practice", answered: 10 }))).toBe(false);
     expect(isFullSession(row("otro", 1))).toBe(false);
+    // A booklet with a hidden question: the exam lists the ones it has, and it still counts. A practice never does.
+    const keys = Array.from({ length: 120 }, (_, i) => String(i + 1));
+    const listed = (over, mode = "timed") => isFullSession(row("S11-A_1ra", 1, 120, { mode, answered: 120, snapshot: { slug: "S11-A_1ra", scope: "all", keys, ...over } }));
+    expect(listed({})).toBe(true);
+    expect(listed({}, "practice")).toBe(false);
+    expect(listed({ custom: { label: "Mi práctica" } })).toBe(false);
+    expect(listed({ repechaje: true })).toBe(false);
+    expect(listed({ keys: keys.slice(0, 10) })).toBe(false);
   });
 
   it("gives no global score with one session, and one with both", () => {

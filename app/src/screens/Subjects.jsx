@@ -1,5 +1,5 @@
 import Empty from "../components/Empty.jsx";
-import ScreenHead, { AreaGlyph, PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
+import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
 import MonthCalendar from "../components/MonthCalendar.jsx";
 import Icon from "../components/Icon.jsx";
@@ -37,7 +37,7 @@ export default function Subjects({ onGo, condor = null, onGoal, announcements = 
   if (!assigned) {
     return (
       <section className="subjects">
-        <ScreenHead title="Materias" pre="mis" tone="cielo" />
+        <ScreenHead plain title="Materias" />
         <div className="card sh-allclear">
           <Mascot size={64} />
           <div><strong>Tus materias aparecen al iniciar sesión</strong><span className="caption">Con tu cuenta ves cada materia, tu práctica por área y, si un docente te agrega a su clase, sus tareas y tus notas.</span></div>
@@ -55,11 +55,10 @@ export default function Subjects({ onGo, condor = null, onGoal, announcements = 
 
   return (
     <section className="subjects">
-      <ScreenHead title={hasClass && tab === "tareas" ? "Tareas" : "Materias"} pre="mis" mark={hasClass && tab === "tareas" ? "✓" : "Aa"} facts={studentFacts("days", "streak", "today")} tone={hasClass && tab === "tareas" ? "rosa" : "cielo"} happy={hasClass && !tasks.some((t) => t.status === "pending")}
-        sub={course ? `Curso ${course}` : null}>
+      <ScreenHead plain title={hasClass && tab === "tareas" ? "Tareas" : "Materias"}>
         {hasClass && <PosterTabs label="Materias o tareas" value={tab === "tareas" ? "tareas" : "materias"} onChange={onTab} tabs={[
-          { id: "materias", label: "Mis materias", note: subjects.length },
-          { id: "tareas", label: "Tareas", note: `${tasks.filter((t) => t.status === "pending").length} pendientes` },
+          { id: "materias", label: "Materias" },
+          { id: "tareas", label: "Tareas", note: tasks.filter((t) => t.status === "pending").length || null },
         ]} />}
       </ScreenHead>
       {hasClass && tab === "tareas"
@@ -142,19 +141,25 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
   const inFilter = (t, id) => id === "all" || t.status === id || (id === "pending" && (t.status === "scheduled" || t.status === "paper"));
   const count = (id) => tasks.filter((t) => inFilter(t, id) && (!subject || t.subject?.id === subject)).length;
   const [all, setAll] = useState(false); // the finished ones are many: six first
+  const [month, setMonth] = useState(false); // on a phone the calendar waits for its button
+  // Filters only when there is something to filter: finished tasks, or many of several subjects.
+  const chips = FILTERS.filter((f) => f.id === "all" || tasks.some((t) => inFilter(t, f.id)));
+  const named = subjects.filter((x) => tasks.some((t) => t.subject?.id === x.id));
   return (
     <>
-      {condor && <CondorCard condor={condor} now={now} onGoal={onGoal} />}
-      <div className="sj-filters">
-        <div className="chips" role="radiogroup" aria-label="Filtrar tareas">
-          {FILTERS.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label} <span className="seg-n">{count(f.id)}</span></button>)}
+      {condor?.rest && <p className="tk-rest">Hoy descansas: Profesor Cóndor no dejó tareas nuevas.</p>}
+      {(chips.length > 2 || (named.length > 1 && tasks.length > 5)) && (
+        <div className="sj-filters">
+          {chips.length > 2 && <div className="chips" role="radiogroup" aria-label="Filtrar tareas">
+            {chips.map((f) => <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={filter === f.id ? "chip on" : "chip"} onClick={() => setFilter(f.id)}>{f.label} <span className="seg-n">{count(f.id)}</span></button>)}
+          </div>}
+          {named.length > 1 && tasks.length > 5 && <Select value={subject} onChange={setSubject} aria-label="Materia">
+            <option value="">Todas las materias</option>
+            {named.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </Select>}
         </div>
-        <Select value={subject} onChange={setSubject} aria-label="Materia">
-          <option value="">Todas las materias</option>
-          {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </Select>
-      </div>
-      <div className="tk-grid"><div className="tk-list">
+      )}
+      <div className={calendar.length ? "tk-grid" : "tk-grid solo"}><div className="tk-list">
       {groups.length === 0 && (tasks.length === 0
         ? <Empty title="Ninguna tarea por ahora" pose="happy">Cuando un docente te asigne algo, aparece aquí con su fecha.</Empty>
         : <Empty title="Nada con ese filtro" action="Ver todas" onAction={() => { setFilter("all"); setSubject(""); }}>Tus otras tareas siguen ahí.</Empty>)}
@@ -165,29 +170,26 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
           {!all && ["delivered", "missed"].includes(g) && list.length >= 8 && <button type="button" className="secondary tk-more" onClick={() => setAll(true)}>Ver las {list.length}</button>}
         </div>
       ))}
+      {condor && <CondorNote condor={condor} now={now} onGoal={onGoal} />}
       </div>
-      <div className="card sh-card"><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></div></div>
+      {calendar.length > 0 && <div className={month ? "tk-month open" : "tk-month"}>
+        <button type="button" className="secondary" aria-expanded={month} onClick={() => setMonth((v) => !v)}>{month ? "Cerrar el calendario" : "Ver el calendario"}</button>
+        <div className="card sh-card"><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></div>
+      </div>}</div>
     </>
   );
 }
 
-// Who Profesor Cóndor is and how it decides, in one card above the list: the goal it plans for, the phase, and the
-// rules in plain words (no model behind it, the same answers always give the same tasks).
-function CondorCard({ condor, now, onGoal }) {
+// Who leaves these tasks and how it decides, in one line under the list: the goal it plans for and, for whoever asks,
+// the rules in plain words (no model behind it, the same answers always give the same tasks).
+function CondorNote({ condor, now, onGoal }) {
   const [open, setOpen] = useState(false);
   const left = daysUntil(condor.goal.examDate, now);
   const weak = condor.needs.filter((n) => n.gap != null && n.gap > 0).sort((a, b) => b.gap - a.gap)[0];
   const diag = condor.needs.filter((n) => n.diagnostic);
   return (
-    <div className="card condor-card">
-      <Mascot size={64} pose="happy" idle />
-      <div className="condor-main">
-        <span className="label">Profesor Cóndor</span>
-        <strong>{condor.rest ? "Hoy descansas: no hay tareas nuevas." : `Hoy te dejo ${condor.tasks.length} ${condor.tasks.length === 1 ? "tarea" : "tareas"}.`}</strong>
-        <span className="caption">
-          {`Meta: ${condor.goal.target} puntos · ${condor.perDay} preguntas al día`}
-          {left == null ? " · sin fecha de examen" : left >= 0 ? ` · faltan ${left} ${left === 1 ? "día" : "días"} (${condor.label.toLowerCase()})` : ""}
-        </span>
+    <div className="tk-note">
+      <p>Las deja Profesor Cóndor para tu meta de {condor.goal.target}: {condor.perDay} preguntas al día{left != null && left >= 0 ? `, a ${left} ${left === 1 ? "día" : "días"} del examen` : ""}.</p>
         {open && (
           <ul className="condor-rules caption">
             <li>{diag.length ? `Primero mido ${diag.map((n) => areaShort(n.name)).join(", ")}: necesito al menos 10 respuestas tuyas en cada área.` : weak ? `Tu área con más distancia a la meta es ${areaShort(weak.name)} (${weak.pct} %, la meta pide ${weak.goalPct} %): aparece más días.` : "Vas cerca de tu meta en todas las áreas: subo el nivel de las preguntas."}</li>
@@ -201,7 +203,6 @@ function CondorCard({ condor, now, onGoal }) {
           <button type="button" className="link" onClick={() => setOpen((v) => !v)}>{open ? "Ocultar" : "Cómo decido tus tareas"}</button>
           {onGoal && <button type="button" className="link" onClick={onGoal}>Cambiar mi meta</button>}
         </span>
-      </div>
     </div>
   );
 }

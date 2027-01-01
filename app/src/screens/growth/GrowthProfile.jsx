@@ -7,38 +7,23 @@ import { loadHistory } from "../../lib/local.js";
 import { icsCalendar, practiceReminders } from "../../lib/growth/tools-core.js";
 import {
   canInstall, certificateLink, certificateProgress, createMyFamilyReport, disablePush, enablePush,
-  isInstalled, isIos, issueCertificate, myReferralCode, partnerStats, mySchoolName, onInstallChange, promptInstall, pushStatus,
-  pushSupported, setMySchoolName, teacherMessage, whatsapp,
+  isInstalled, isIos, issueCertificate, mySchoolName, onInstallChange, promptInstall, pushStatus,
+  pushSupported, setMySchoolName, whatsapp,
 } from "../../lib/growth/app.js";
 import { track } from "../../lib/growth/events.js";
-import InvitePanel from "./Rewards.jsx";
 import "./growth.css";
 
-// Growth cards on the student's Perfil (docs/growth/LEDGER.md):
-//   F8  Invita y estudia más (Rewards.jsx, migration 0053): link, levels, each friend's state
-//   F9  Recomiéndale Cóndor a tu profe: a ready WhatsApp message with the teacher trial link
-//   F11 Parche de estudio: link to the study groups
-//   F14 Cartel con tu QR: printable poster with the personal link
-//   F48 Mi colegio: the student's school (anonymous demand signal for school sales)
-//   F33 Recordatorios en tu calendario (.ics, any phone) and F34 notifications (Web Push)
-//   F39 Certificado de práctica, verifiable at /verificar/
-//   F40 Enlace para tu familia, for students without a school account
-//   F32 Instala Cóndor
+// The pieces of Perfil that come from docs/growth/LEDGER.md, one per screen (`section`):
+//   recordatorios  F33 in the calendar (.ics, any phone) and F34 notifications (Web Push)
+//   certificado    F39 Certificado de práctica, verifiable at /verificar/
+//   familia        F40 Enlace para tu familia, for students without a school account
+//   colegio        F48 the student's school (anonymous demand signal for school sales)
+// F8 (invitations), F9 (tell your teacher), F14 (poster) and the partner panel are in Rewards.jsx; F32 is InstallRow.
 const DAYS = [["0,2,4", "Lunes, miércoles y viernes"], ["0,1,2,3,4", "De lunes a viernes"], ["1,3,5", "Martes, jueves y sábado"], ["0,1,2,3,4,5,6", "Todos los días"]];
 const HOURS = [["6", "6:00 a. m."], ["12", "12:00 m."], ["16", "4:00 p. m."], ["18", "6:00 p. m."], ["19", "7:00 p. m."], ["20", "8:00 p. m."], ["21", "9:00 p. m."]];
 
-// One line of the list; what it is about opens under it.
-const Fold = ({ icon, title, sub, children }) => (
-  <details className="u-fold">
-    <summary><span className="u-ico" aria-hidden="true"><Icon name={icon} size={19} /></span><span className="u-row-text"><strong>{title}</strong>{sub && <span>{sub}</span>}</span></summary>
-    <div className="gr-fold">{children}</div>
-  </details>
-);
-
-export default function GrowthProfile({ profile }) {
-  const student = profile?.role === "student";
+export default function GrowthProfile({ profile, section }) {
   const firstName = String(profile?.full_name ?? "").split(" ")[0];
-  const [code, setCode] = useState(null);
   const [school, setSchool] = useState({ name: "", city: "" });
   const [schoolMsg, setSchoolMsg] = useState("");
   const [days, setDays] = useState("0,2,4");
@@ -49,23 +34,16 @@ export default function GrowthProfile({ profile }) {
   const [certMsg, setCertMsg] = useState("");
   const [family, setFamily] = useState(null);
   const [familyMsg, setFamilyMsg] = useState("");
-  const [installable, setInstallable] = useState(canInstall());
-  const [partner, setPartner] = useState([]);
 
   useEffect(() => {
     if (!profile) return;
-    myReferralCode().then(setCode).catch(() => null);
-    mySchoolName().then((s) => s && setSchool({ name: s.name ?? "", city: s.city ?? "" }));
-    if (student) certificateProgress().then(setCert).catch(() => null);
-    if (pushSupported()) pushStatus().then(setPush).catch(() => null);
-    partnerStats().then((r) => setPartner(r ?? []), () => null);
-  }, [profile, student]);
-  useEffect(() => onInstallChange(setInstallable), []);
+    if (section === "colegio") mySchoolName().then((x) => x && setSchool({ name: x.name ?? "", city: x.city ?? "" }));
+    if (section === "certificado") certificateProgress().then(setCert).catch(() => setCertMsg("No pudimos cargar tu avance ahora."));
+    if (section === "recordatorios" && pushSupported()) pushStatus().then(setPush).catch(() => null);
+  }, [profile, section]);
 
   const history = useMemo(() => loadHistory(), []);
   if (!profile) return null;
-
-  const share = (via) => { try { localStorage.setItem("condor:invited", "1"); } catch { /* blocked */ } track(`share:${via}`, {}); };
 
   const saveSchool = async () => {
     try {
@@ -123,101 +101,74 @@ export default function GrowthProfile({ profile }) {
   const need = cert?.need ?? { answered: 150, areas: 3, days: 5 };
   const certReady = cert && cert.answered >= need.answered && cert.areas >= need.areas && cert.days >= need.days;
 
-  return (
-    <div className="gr-profile">
-      {partner.map((p) => (
-        <div key={p.code} className="card sp-card">
-          <div className="section-head"><span className="label">Panel de aliado · {p.label ?? p.code}</span><span className="caption">Tu enlace: condoricfes.com/r/{p.code}</span></div>
-          <div className="gr-kpis">
-            <span><b>{p.signups}</b><span className="caption">cuentas con tu código</span></span>
-            <span><b>{p.activated}</b><span className="caption">ya practican</span></span>
-            <span><b>{p.answers_30d}</b><span className="caption">preguntas en 30 días</span></span>
-          </div>
-          <div className="gr-row" style={{ marginTop: 10 }}><a className="secondary" href={`../cartel/?ref=${p.code}`} target="_blank" rel="noreferrer">Cartel con tu QR</a><a className="link" href="../diagnostico-icfes/curso/" target="_blank" rel="noreferrer">Diagnóstico para tu grupo</a></div>
-        </div>
-      ))}
-      <section className="u-block">
-      <h2 className="u-title">Más para ti</h2>
-      <div className="u-list">
-      {code && <Fold icon="users" title="Invita amigos y suma preguntas" sub="Tu enlace, tus niveles y cómo van"><InvitePanel profile={profile} /></Fold>}
-
-      {code && student && (
-        <Fold icon="chat" title="Recomiéndale Cóndor a tu profe" sub="Con el mensaje listo para WhatsApp">
-          <p className="caption">Con Cóndor tu profe puede hacer un diagnóstico del curso, mandar práctica por prueba y ver quién necesita ayuda. Mándale el mensaje listo:</p>
-          <div className="gr-row">
-            <a className="secondary" href={whatsapp(teacherMessage(code))} target="_blank" rel="noreferrer" onClick={() => share("profe")}><Icon name="chat" /> Enviar a mi profe</a>
-            <a className="link" href="#parche">Arma un parche de estudio</a>
-          </div>
-        </Fold>
-      )}
-
-      {student && (
-        <Fold icon="clock" title="Recordatorios para practicar" sub="En tu calendario o con un aviso">
-          <div className="gr-grid2">
-            <label><span className="caption">Días</span><Select value={days} onChange={setDays} options={DAYS.map(([value, label]) => ({ value, label }))} /></label>
-            <label><span className="caption">Hora</span><Select value={hour} onChange={setHour} options={HOURS.map(([value, label]) => ({ value, label }))} /></label>
-          </div>
-          <div className="gr-row">
-            <button type="button" className="secondary" onClick={calendar}><Icon name="clock" /> Agregar a mi calendario</button>
-            {pushSupported() && push !== "unsupported" && <button type="button" className={push === "on" ? "secondary" : "primary"} onClick={togglePush}><Icon name="bell" /> {push === "on" ? "Quitar notificaciones" : "Avisarme en el celular"}</button>}
-          </div>
-          {pushMsg && <span className="caption" role="status">{pushMsg}</span>}
-        </Fold>
-      )}
-
-      {!isInstalled() && (installable || isIos()) && (
-        <div className="u-row flat gr-install">
-          <div><b>Instala Cóndor en tu celular</b><span className="caption">{installable ? "Ábrelo como una app, sin buscar la página." : "En el iPhone: toca Compartir y luego «Agregar a inicio»."}</span></div>
-          {installable && <button type="button" className="primary" onClick={promptInstall}>Instalar</button>}
-        </div>
-      )}
-
-      {student && (
-        <Fold icon="school" title="Mi colegio" sub="Opcional">
-          <div className="gr-grid2">
-            <label><span className="caption">Colegio</span><input value={school.name} maxLength={100} onChange={(e) => setSchool({ ...school, name: e.target.value })} placeholder="IE San José" /></label>
-            <label><span className="caption">Ciudad o municipio</span><input value={school.city} maxLength={60} onChange={(e) => setSchool({ ...school, city: e.target.value })} /></label>
-          </div>
-          <div className="gr-row"><button type="button" className="secondary" disabled={school.name.trim().length < 3} onClick={saveSchool}>Guardar</button>{schoolMsg && <span className="caption">{schoolMsg}</span>}</div>
-        </Fold>
-      )}
-
-      {student && cert && (
-        <Fold icon="trophy" title="Certificado de práctica" sub="Para tu hoja de vida o tu colegio">
-          {cert.code ? (
-            <>
-              <p className="caption">Tu certificado dice cuánto has practicado. Cualquiera puede verificarlo con su código.</p>
-              <div className="gr-code"><code>{cert.code.toUpperCase()}</code><a className="secondary small" href={certificateLink(cert.code)} target="_blank" rel="noreferrer">Ver</a></div>
-              <a className="link" href={whatsapp(`Mi certificado de práctica para el ICFES en Cóndor: ${certificateLink(cert.code)}`)} target="_blank" rel="noreferrer">Compartir</a>
-            </>
-          ) : (
-            <>
-              <ul className="gr-checks">
-                <li className={cert.answered >= need.answered ? "done" : ""}>{Math.min(cert.answered, need.answered)} de {need.answered} preguntas</li>
-                <li className={cert.areas >= need.areas ? "done" : ""}>{Math.min(cert.areas, need.areas)} de {need.areas} pruebas distintas</li>
-                <li className={cert.days >= need.days ? "done" : ""}>{Math.min(cert.days, need.days)} de {need.days} días de práctica</li>
-              </ul>
-              <button type="button" className={certReady ? "primary" : "secondary"} disabled={!certReady} onClick={makeCert}>Crear mi certificado</button>
-              {certMsg && <span className="caption">{certMsg}</span>}
-            </>
-          )}
-        </Fold>
-      )}
-
-      {student && !profile.school_id && (
-        <Fold icon="user" title="Enlace para tu familia" sub="Un resumen de tu avance, sin crear cuenta">
-          <p className="caption">Un resumen de tu avance (sin tu correo) para que tu familia lo vea sin crear cuenta.</p>
-          {family ? (
-            <div className="gr-row">
-              <a className="primary" href={whatsappLink(reportUrl(family), firstName)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
-              <a className="secondary" href={reportUrl(family)} target="_blank" rel="noreferrer">Ver el informe</a>
-            </div>
-          ) : <button type="button" className="secondary" onClick={makeFamily}>Crear el enlace</button>}
-          {familyMsg && <span className="caption">{familyMsg}</span>}
-        </Fold>
-      )}
+  if (section === "recordatorios") return (
+    <div className="gr-fold">
+      <div className="gr-grid2">
+        <label><span className="caption">Días</span><Select value={days} onChange={setDays} options={DAYS.map(([value, label]) => ({ value, label }))} /></label>
+        <label><span className="caption">Hora</span><Select value={hour} onChange={setHour} options={HOURS.map(([value, label]) => ({ value, label }))} /></label>
       </div>
-      </section>
+      <div className="gr-row">
+        <button type="button" className="secondary" onClick={calendar}><Icon name="clock" /> Agregar a mi calendario</button>
+        {pushSupported() && push !== "unsupported" && <button type="button" className={push === "on" ? "secondary" : "primary"} onClick={togglePush}><Icon name="bell" /> {push === "on" ? "Quitar notificaciones" : "Avisarme en el celular"}</button>}
+      </div>
+      {pushMsg && <span className="caption" role="status">{pushMsg}</span>}
+    </div>
+  );
+  if (section === "colegio") return (
+    <div className="gr-fold">
+      <div className="gr-grid2">
+        <label><span className="caption">Nombre</span><input value={school.name} maxLength={100} onChange={(e) => setSchool({ ...school, name: e.target.value })} placeholder="IE San José" /></label>
+        <label><span className="caption">Ciudad o municipio</span><input value={school.city} maxLength={60} onChange={(e) => setSchool({ ...school, city: e.target.value })} /></label>
+      </div>
+      <div className="gr-row"><button type="button" className="secondary" disabled={school.name.trim().length < 3} onClick={saveSchool}>Guardar</button>{schoolMsg && <span className="caption">{schoolMsg}</span>}</div>
+    </div>
+  );
+  if (section === "certificado") return !cert ? <p className="caption" role="status">{certMsg || "Un momento…"}</p> : (
+    <div className="gr-fold">
+      {cert.code ? (
+        <>
+          <p className="caption">Tu certificado dice cuánto has practicado. Cualquiera puede verificarlo con su código.</p>
+          <div className="gr-code"><code>{cert.code.toUpperCase()}</code><a className="secondary small" href={certificateLink(cert.code)} target="_blank" rel="noreferrer">Ver</a></div>
+          <a className="link" href={whatsapp(`Mi certificado de práctica para el ICFES en Cóndor: ${certificateLink(cert.code)}`)} target="_blank" rel="noreferrer">Compartir</a>
+        </>
+      ) : (
+        <>
+          <p className="caption">Para tu hoja de vida o tu colegio. Cualquiera lo puede verificar con su código. Te falta completar esto:</p>
+          <ul className="gr-checks">
+            <li className={cert.answered >= need.answered ? "done" : ""}>{Math.min(cert.answered, need.answered)} de {need.answered} preguntas</li>
+            <li className={cert.areas >= need.areas ? "done" : ""}>{Math.min(cert.areas, need.areas)} de {need.areas} pruebas distintas</li>
+            <li className={cert.days >= need.days ? "done" : ""}>{Math.min(cert.days, need.days)} de {need.days} días de práctica</li>
+          </ul>
+          <button type="button" className={certReady ? "primary" : "secondary"} disabled={!certReady} onClick={makeCert}>Crear mi certificado</button>
+          {certMsg && <span className="caption">{certMsg}</span>}
+        </>
+      )}
+    </div>
+  );
+  if (section === "familia") return (
+    <div className="gr-fold">
+      <p className="caption">Un resumen de tu avance (sin tu correo) para que tu familia lo vea sin crear cuenta.</p>
+      {family ? (
+        <div className="gr-row">
+          <a className="primary" href={whatsappLink(reportUrl(family), firstName)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
+          <a className="secondary" href={reportUrl(family)} target="_blank" rel="noreferrer">Ver el informe</a>
+        </div>
+      ) : <button type="button" className="secondary" onClick={makeFamily}>Crear el enlace</button>}
+      {familyMsg && <span className="caption">{familyMsg}</span>}
+    </div>
+  );
+  return null;
+}
+
+// Cóndor as an app, where the phone allows it.
+export function InstallRow() {
+  const [installable, setInstallable] = useState(canInstall());
+  useEffect(() => onInstallChange(setInstallable), []);
+  if (isInstalled() || !(installable || isIos())) return null;
+  return (
+    <div className="sp-set">
+      <span className="label">Instala Cóndor<small>{installable ? "Ábrelo como una app, sin buscar la página." : "En el iPhone: toca Compartir y luego «Agregar a inicio»."}</small></span>
+      {installable && <button type="button" className="secondary small" onClick={promptInstall}>Instalar</button>}
     </div>
   );
 }

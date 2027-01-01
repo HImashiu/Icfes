@@ -68,7 +68,7 @@ function Row({ r, onOpen }) {
             <span className="chip-mode">{MODE[r.mode] ?? r.mode}</span>
           </div>
           <span className="caption">
-            {new Date(r.at).toLocaleDateString("es-CO", { day: "numeric", month: "short", year: "numeric" })}
+            {new Date(r.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" }).replace(" de ", " ")}
             {r.xp ? ` · +${fmtInt(r.xp)} XP` : ""}
           </span>
           {r.perArea?.length > 0 && (

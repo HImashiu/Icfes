@@ -1,30 +1,27 @@
-import ScreenHead, { AreaGlyph, PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
+import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useMemo } from "react";
-import Icon from "../components/Icon.jsx";
-import Mascot from "../components/Mascot.jsx";
+import Empty from "../components/Empty.jsx";
+import HomeRow from "../components/HomeRow.jsx";
+import Saber11Report from "../components/Saber11Report.jsx";
+import ScoreCard, { scoreSource } from "../components/ScoreCard.jsx";
 import History from "./History.jsx";
 import { ErrorNotebook, StudyPlan } from "./StudyTools.jsx";
-import { fmtInt } from "../lib/brand.js";
-import { loadHistory } from "../lib/local.js";
 import Album from "./Album.jsx";
+import { fmtInt } from "../lib/brand.js";
+import { causeSummary, loadNotes, notebook } from "../lib/errors.js";
+import { loadHistory } from "../lib/local.js";
 import { scoreSummary } from "../lib/simulacro.js";
 import { examAccess } from "../lib/freeLimits.js";
 import { loadGoal } from "../lib/goal.js";
-import ScoreCard from "../components/ScoreCard.jsx";
 import { MIN_AREA_ANSWERS, practiceInsights, studentSubjects, studentTasks } from "../lib/student.js";
-import { areaShort, contextColor } from "../lib/teaching.js";
+import { areaShort } from "../lib/teaching.js";
 
-const ago = (t) => {
-  const d = Math.floor((Date.now() - t) / 864e5);
-  return d <= 0 ? "hoy" : d === 1 ? "ayer" : `hace ${d} días`;
-};
 const TABS = [{ id: "resumen", label: "Resumen" }, { id: "plan", label: "Plan" }, { id: "errores", label: "Errores" }, { id: "logros", label: "Álbum" }, { id: "historial", label: "Historial" }];
+const NAME = { pruebas: "Por prueba", plan: "Tu semana", errores: "Errores", "errores/lista": "Uno por uno", logros: "Álbum", historial: "Historial" };
 
-const TONE_OF = { resumen: "menta", plan: "cielo", errores: "fucsia", logros: "sol", historial: "lila" };
-const MARK_OF = { resumen: "%", plan: "7", errores: "¿?", logros: "33", historial: "123" };
-const SUB_OF = { resumen: "Te comparas contigo, nunca con tus compañeros.", plan: "Qué practicar cada día, según tu fecha.", errores: "Los que fallaste, para que no vuelvan.", logros: "Láminas que te ganas practicando.", historial: "Todo lo que has hecho aquí." };
-
-// Progreso: the student's own analysis (by area, over time, pace), their album of láminas and every finished attempt.
+// Progreso: the score first, and each other thing on its own screen (`tab`). On a phone the first screen is the score
+// and the list of the rest; each opens with its arrow back. On a computer the tabs are at the top, with the score and
+// the tests side by side. "pruebas" and "errores/lista" are screens of a phone only: a computer has room for both halves.
 // Always against the student's own past, never against classmates.
 export default function Progress({ tab = "resumen", sims = null, onTab, assigned, classes, onPracticeArea, onNew, onOpen, exams = [], onStartSession, fetchExam, onPracticeKeys, onSimulacro, onMix, onGoal, plan = null, freePlan = false, reviewLeft = null, onPlus = null }) {
   const history = useMemo(() => loadHistory(), []);
@@ -35,136 +32,102 @@ export default function Progress({ tab = "resumen", sims = null, onTab, assigned
     return studentTasks({ subjects, assignments: assigned.assignments, attempts: assigned.attempts });
   }, [assigned, classes]);
   const score = useMemo(() => scoreSummary(history), [history]);
+  const errors = useMemo(() => causeSummary(notebook(history, loadNotes())).pending, [history]);
   const goal = useMemo(() => loadGoal(), []);
+  const home = tab === "resumen" || tab === "pruebas";
+  const section = home ? "resumen" : tab.split("/")[0];
+  // One error has its question's id in the address: "errores/ver/S11-A_1ra|32".
+  const error = tab.startsWith("errores/ver/") ? tab.slice(12) : null;
+  const [back, backLabel] = tab === "errores/lista" ? ["errores", "Volver a Errores"] : ["resumen", "Volver a Progreso"];
 
-  return (
+  if (tab === "reporte" && score.latest) return (
     <section className="progress-screen">
-      <ScreenHead title="Progreso" pre="mi" tone={TONE_OF[tab] ?? "menta"} happy={tab === "logros"} sub={SUB_OF[tab]} mark={MARK_OF[tab]} facts={studentFacts("days", "streak", "today")}>
-        <PosterTabs label="Secciones de progreso" value={tab} onChange={onTab} tabs={TABS} />
+      <ScreenHead plain title="Tu reporte" onBack={() => onTab("resumen")} backLabel="Volver a Progreso" />
+      <div className="card pg-report">
+        <p className="caption">{scoreSource(score.latest)}</p>
+        <Saber11Report sim={score.latest} />
+        <p className="caption">Los pesos, niveles y percentiles son los oficiales; la dificultad de las preguntas y la clave son estimadas. Orienta, no es el puntaje oficial.</p>
+      </div>
+    </section>
+  );
+  return (
+    <section className={`progress-screen pg-at-${tab.replace("/", "-")}`}>
+      <ScreenHead plain title={error ? "Tu error" : "Progreso"} {...(error && { onBack: () => onTab("errores/lista"), backLabel: "Volver a la lista" })} inner={NAME[tab] ? { title: NAME[tab], onBack: () => onTab(back), backLabel } : null}>
+        {!error && <PosterTabs label="Secciones de progreso" value={section} onChange={onTab} tabs={TABS} />}
       </ScreenHead>
-      {tab === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
-      {tab === "historial" && <History embedded onNew={onNew} onOpen={onOpen} />}
-      {tab === "errores" && <ErrorNotebook fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} reviewLeft={reviewLeft} onPlus={onPlus} />}
-      {tab === "plan" && <StudyPlan plan={plan} todayOnly={freePlan} canExam={examAccess(sims) !== "locked"} onPlus={onPlus} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
-      {tab === "resumen" && (
-        <>
-          <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} sims={sims} onPlus={onPlus} />
-          {score.trend.length > 1 && <ScoreTrend summary={score} target={goal.target} />}
-          <Summary ins={ins} history={history} onPracticeArea={onPracticeArea} onNew={onNew} />
-        </>
+      {section === "logros" && <Album history={history} tasks={tasks} onPracticeArea={onPracticeArea} onNew={onNew} />}
+      {section === "historial" && <><Evolution score={score} history={history} target={goal.target} /><History embedded onNew={onNew} onOpen={onOpen} /></>}
+      {section === "errores" && <ErrorNotebook list={tab === "errores/lista"} onList={() => onTab("errores/lista")} open={error} onOpen={(id) => onTab(`errores/ver/${id}`)} fetchExam={fetchExam} onPracticeKeys={onPracticeKeys} reviewLeft={reviewLeft} onPlus={onPlus} />}
+      {section === "plan" && <StudyPlan plan={plan} todayOnly={freePlan} canExam={examAccess(sims) !== "locked"} onPlus={onPlus} onPracticeArea={onPracticeArea} onSimulacro={onSimulacro} onMix={onMix} onErrors={() => onTab("errores")} onGoal={onGoal} />}
+      {home && (
+        <div className="pg-home">
+          <ScoreCard summary={score} target={goal.target} exams={exams} onStartSession={onStartSession} sims={sims} onPlus={onPlus} onReport={() => onTab("reporte")} />
+          <Tests ins={ins} onPracticeArea={onPracticeArea} onNew={onNew} />
+          <ul className="card pg-doors">
+            <HomeRow icon="chart" color="#8AB4FF" title="Por prueba" sub={ins.weakest ? `Te conviene ${areaShort(ins.weakest.name)}: ${ins.weakest.pct} % bien` : "Tus aciertos en cada una"} onClick={() => onTab("pruebas")} />
+            <HomeRow icon="repeat" color="#FF8FBF" title="Errores" sub={errors ? `${fmtInt(errors)} por recuperar` : "Las que falles quedan aquí"} onClick={() => onTab("errores")} />
+            <HomeRow icon="pencil" color="#FFB547" title="Tu semana" sub="Qué practicar cada día" onClick={() => onTab("plan")} />
+            <HomeRow icon="trophy" color="#FFD84D" title="Álbum" sub="Láminas que ganas practicando" onClick={() => onTab("logros")} />
+            <HomeRow icon="clock" color="#C79BFF" title="Historial" sub={ins.sessions === 1 ? "1 intento" : `${fmtInt(ins.sessions)} intentos`} onClick={() => onTab("historial")} />
+          </ul>
+        </div>
       )}
     </section>
   );
 }
 
-function Summary({ ins, history, onPracticeArea, onNew }) {
-  if (ins.sessions === 0) {
-    return (
-      <div className="card sh-allclear">
-        <Mascot size={72} pose="thinking" />
-        <div><strong>Tu análisis aparece con tu primer simulacro</strong><span className="caption">Verás tus aciertos por área, cómo vas cambiando y en qué te demoras más.</span></div>
-        <button type="button" className="primary" onClick={onNew}>Practicar</button>
-      </div>
-    );
-  }
-  // Every attempt, oldest to newest, as a dot at its percent; the line joins them.
-  const rows = [...history].filter((h) => h.keyed !== false).sort((a, b) => a.at - b.at).slice(-20);
-  const w = 600, h = 160, pad = 8;
-  const x = (i) => pad + (rows.length > 1 ? (i * (w - 2 * pad)) / (rows.length - 1) : (w - 2 * pad) / 2);
-  const y = (p) => pad + (1 - p / 100) * (h - 2 * pad);
-  const main = (r) => [...(r.perArea ?? [])].sort((a, b) => b.answered - a.answered)[0]?.name;
+// Right answers in each test, the one that needs work first. The whole line starts a practice of it.
+function Tests({ ins, onPracticeArea, onNew }) {
+  if (ins.sessions === 0) return <div className="card pg-tests none"><Empty title="Tus aciertos por prueba" action="Practicar" onAction={onNew}>Salen con tu primera práctica.</Empty></div>;
+  const waiting = ins.areas.some((a) => !a.enough);
   return (
-    <>
-        <div className="pg-kpis">
-          <span className="card"><b>{fmtInt(ins.answered)}</b><span className="caption">preguntas</span></span>
-          <span className="card" title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct == null ? "—" : `${ins.pct} %`}</b><span className="caption">{ins.pct == null ? "aciertos: faltan datos" : "aciertos en primer intento"}</span></span>
-          <span className="card"><b className="flame-text">{ins.streak}</b><span className="caption">días de racha</span></span>
-          <span className="card" title="El día del examen hay unos 2 min por pregunta"><b>{ins.secPerQuestion ? `${ins.secPerQuestion} s` : "—"}</b><span className="caption">por pregunta</span></span>
-        </div>
-    <div className="sh-grid pg-two">
-      <div className="sh-col">
-        <div className="card sp-card">
-          <div className="section-head"><span className="label">Análisis por área</span><span className="caption">Solo primer intento{ins.areas.some((a) => !a.enough) ? ` · con ${MIN_AREA_ANSWERS} preguntas nuevas aparece tu porcentaje` : " · toca un área para practicarla"}</span></div>
-          <div className="sp-table" role="table" aria-label="Análisis por área">
-            <div className="sp-row head" role="row"><span role="columnheader">Área</span><span role="columnheader">Aciertos</span><span role="columnheader">Cambio</span><span role="columnheader">Últimos</span><span role="columnheader">Practicaste</span></div>
-            {[...ins.areas].reverse().map((a) => (
-              <button key={a.name} type="button" className={a.enough ? "sp-row" : "sp-row wait"} style={{ "--c": a.color, "--p": `${a.enough ? a.pct : (100 * a.answered) / MIN_AREA_ANSWERS}%` }} role="row" onClick={() => onPracticeArea(a.name)}>
-                <span role="cell" className="sp-name"><AreaGlyph area={a.name} />{areaShort(a.name)}</span>
-                {a.enough
-                  ? <span role="cell" className="sp-pct"><span className="td-track"><span style={{ width: `${a.pct}%`, background: a.color }} /></span><b>{a.pct} %</b></span>
-                  : <span role="cell" className="sp-pct sp-wait" title={`Faltan datos: ${a.answered} de ${MIN_AREA_ANSWERS} preguntas nuevas`}><span className="td-track"><span style={{ width: `${(100 * a.answered) / MIN_AREA_ANSWERS}%` }} /></span><span className="caption">{a.answered}/{MIN_AREA_ANSWERS}</span></span>}
-                <span role="cell" className={a.trend > 0 ? "sp-up" : a.trend < 0 ? "sp-down" : "caption"}>{a.trend == null || !a.enough ? "—" : `${a.trend > 0 ? "▲ +" : a.trend < 0 ? "▼ " : ""}${a.trend}`}</span>
-                <span role="cell" className="td-spark sp-spark" aria-hidden="true">{a.series.map((v, i) => <span key={i} style={{ height: `${Math.max(8, v)}%`, background: a.color, opacity: i === a.series.length - 1 ? 1 : 0.45 }} />)}</span>
-                <span role="cell" className="caption">{a.sessions} {a.sessions === 1 ? "vez" : "veces"} · {ago(a.last)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        {ins.weakest && (
-          <button type="button" className="card sp-insight" style={{ "--c": ins.weakest.color }} onClick={() => onPracticeArea(ins.weakest.name)}>
-            <span className="label">Para reforzar</span>
-            <strong>{areaShort(ins.weakest.name)} · {ins.weakest.pct} %</strong>
-            <span className="caption">{ins.weakest.answered} preguntas respondidas. Practícala hoy <Icon name="right" size={12} strokeWidth={3} /></span>
-          </button>
-        )}
-        {ins.strongest && (
-          <div className="card sp-insight" style={{ "--c": ins.strongest.color }}>
-            <span className="label">Tu punto fuerte</span>
-            <strong>{areaShort(ins.strongest.name)} · {ins.strongest.pct} %</strong>
-            <span className="caption">{ins.strongest.trend > 0 ? `Subiste ${ins.strongest.trend} puntos` : "Mantén el ritmo"}</span>
-          </div>
-        )}
-      </div>
-      <div className="sh-col">
-        <div className="card sh-card">
-          <div className="section-head"><span className="label">Tu evolución</span><span className="caption">últimos {rows.length} intentos</span></div>
-          {/* The SVG stretches to the card's width (preserveAspectRatio none), so the points are drawn
-              as HTML dots on top of it: they stay round at every width. */}
-          <div className="pg-line" role="img" aria-label="Porcentaje de aciertos en cada intento">
-            <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-              {[25, 50, 75].map((p) => <line key={p} x1="0" x2={w} y1={y(p)} y2={y(p)} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
-              <polyline points={rows.map((r, i) => `${x(i)},${y(r.percent)}`).join(" ")} fill="none" stroke="var(--text-2)" strokeWidth="2" strokeLinejoin="round" opacity="0.6" vectorEffect="non-scaling-stroke" />
-            </svg>
-            {rows.map((r, i) => <span key={r.id} className="pg-dot" style={{ left: `${(100 * x(i)) / w}%`, top: `${(100 * y(r.percent)) / h}%`, background: contextColor(main(r)) }} title={`${r.title}: ${Math.round(r.percent)} %`} />)}
-          </div>
-          <div className="pg-legend">{ins.areas.map((a) => <span key={a.name}><span className="dot" style={{ background: a.color }} /> {areaShort(a.name)}</span>)}</div>
-        </div>
-        <div className="card sh-card">
-          <div className="section-head"><span className="label">XP por semana</span><span className="caption">esta semana</span></div>
-          <div className="pg-week">{ins.week.map((v, i) => <span key={i} title={`${v} XP`}><i style={{ height: `${Math.min(100, (v / Math.max(100, ...ins.week)) * 100)}%` }} /><em>{"LMXJVSD"[i]}</em></span>)}</div>
-        </div>
-      </div>
-    </div>
-    </>
+    <section className="card pg-tests" aria-labelledby="pg-tests">
+      <h2 id="pg-tests">Por prueba</h2>
+      <p>Toca una para practicarla.{waiting ? ` El porcentaje sale con ${MIN_AREA_ANSWERS} preguntas nuevas.` : ""}</p>
+      <ul>
+        {[...ins.areas].sort((a, b) => b.enough - a.enough).map((a) => (
+          <li key={a.name}>
+            <button type="button" className={a.enough ? undefined : "wait"} style={{ "--c": a.color, "--p": `${a.enough ? a.pct : Math.min(100, (100 * a.answered) / MIN_AREA_ANSWERS)}%` }} onClick={() => onPracticeArea(a.name)}>
+              <AreaGlyph area={a.name} />
+              <span><strong>{areaShort(a.name)}</strong>{a.name === ins.weakest?.name ? <small>Te conviene esta</small> : a.enough && a.trend ? <small>{a.trend > 0 ? `▲ Subes ${a.trend}` : `▼ Bajas ${-a.trend}`}</small> : null}</span>
+              <b>{a.enough ? `${a.pct} %` : `${a.answered} de ${MIN_AREA_ANSWERS}`}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="pg-facts"><span><b>{fmtInt(ins.answered)}</b> {ins.answered === 1 ? "pregunta" : "preguntas"}</span>{ins.pct != null && <span title="Solo preguntas nuevas para ti: repetir no lo sube"><b>{ins.pct} %</b> bien a la primera</span>}{ins.secPerQuestion ? <span title="El día del examen hay unos 2 min por pregunta"><b>{ins.secPerQuestion} s</b> por pregunta</span> : null}</p>
+    </section>
   );
 }
 
-// Every complete simulacro (Sesión 1 + Sesión 2) as a point on the 0-500 scale, with the student's goal as a line.
-function ScoreTrend({ summary, target }) {
-  const rows = summary.trend.slice(-12);
-  // Zoomed to the scores and the goal (never past 0-500), so a few points of change are visible.
-  const vals = [...rows.map((r) => r.global), ...(target ? [target] : [])];
-  const lo = Math.max(0, Math.floor((Math.min(...vals) - 40) / 50) * 50);
-  const hi = Math.min(500, Math.ceil((Math.max(...vals) + 40) / 50) * 50);
-  const w = 600, h = 130, pad = 14;
-  const x = (i) => pad + (rows.length > 1 ? (i * (w - 2 * pad)) / (rows.length - 1) : (w - 2 * pad) / 2);
-  const y = (v) => pad + (1 - (v - lo) / (hi - lo)) * (h - 2 * pad);
+// How it is going, above the attempts: complete simulacros from 0 to 500 once there are two; before that, the share of
+// right answers of each attempt once there are three.
+function Evolution({ score, history, target }) {
+  const full = score.trend.slice(-12);
+  const rows = full.length > 1 ? full.map((r) => ({ v: r.global, name: r.code }))
+    : [...history].filter((h) => h.keyed !== false).sort((a, b) => a.at - b.at).slice(-20).map((r) => ({ v: Math.round(r.percent), name: r.title }));
+  if (rows.length < (full.length > 1 ? 2 : 3)) return null;
+  const points = full.length > 1;
+  const goal = points ? target : null;
+  // Simulacros are zoomed to the scores and the goal (never past 0-500), so a few points of change are visible.
+  const vals = [...rows.map((r) => r.v), ...(goal ? [goal] : [])];
+  const lo = points ? Math.max(0, Math.floor((Math.min(...vals) - 20) / 50) * 50) : 0;
+  const hi = points ? Math.min(500, Math.ceil((Math.max(...vals) + 20) / 50) * 50) : 100;
+  const y = (v) => 100 * (1 - (v - lo) / (hi - lo));
+  const x = (i) => (100 * i) / (rows.length - 1);
+  const last = rows[rows.length - 1].v, move = last - rows[0].v, unit = points ? "" : " %";
   return (
-    <div className="card sh-card">
-      <div className="section-head"><span className="label">Tus simulacros completos</span><span className="caption">{rows.length} · de 0 a 500{target ? ` · meta ${target}` : ""}</span></div>
-      <div className="pg-line" role="img" aria-label="Puntaje estimado de cada simulacro completo">
-        <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: (hi - lo) / 50 - 1 }, (_, k) => lo + 50 * (k + 1)).map((v) => <line key={v} x1="0" x2={w} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />)}
-          {target ? <line x1="0" x2={w} y1={y(target)} y2={y(target)} stroke="var(--flame)" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" /> : null}
-          <polyline points={rows.map((r, i) => `${x(i)},${y(r.global)}`).join(" ")} fill="none" stroke="var(--accent-ink)" strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-        </svg>
-        {rows.map((r, i) => <span key={`${r.at}-${i}`} className="pg-dot" style={{ left: `${(100 * x(i)) / w}%`, top: `${(100 * y(r.global)) / h}%`, background: "var(--accent)" }} title={`${r.code}: ${r.global}`} />)}
+    <section className="card pg-evo" aria-labelledby="pg-evo">
+      <h2 id="pg-evo">{move > 0 ? `Subiste ${move} puntos` : move < 0 ? `Bajaste ${-move} puntos` : "Vas igual"}</h2>
+      <p>{points ? "Tus simulacros completos, de 0 a 500" : `Aciertos en tus últimos ${rows.length} intentos`}</p>
+      <div className="pg-plot" role="img" aria-label={`${points ? "Puntaje estimado de cada simulacro completo" : "Porcentaje de aciertos de cada intento"}: ${rows.map((r) => `${r.v}${unit}`).join(", ")}${goal ? `. Meta: ${goal}` : ""}`}>
+        <div aria-hidden="true">
+          <span className="ax" style={{ top: 0 }}>{hi}{unit}</span><span className="ax" style={{ top: "100%" }}>{lo}{unit}</span>
+          {goal && <span className="goal" style={{ top: `${y(goal)}%` }}><em>Meta {goal}</em></span>}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={rows.map((r, i) => `${x(i)},${y(r.v)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>
+          {rows.map((r, i) => <i key={i} style={{ left: `${x(i)}%`, top: `${y(r.v)}%` }} title={`${r.name}: ${r.v}${unit}`}>{i === rows.length - 1 && <b>{r.v}{unit}</b>}</i>)}
+        </div>
       </div>
-      <div className="pg-sims">
-        {[...rows].reverse().slice(0, 4).map((r, i) => (
-          <span key={`${r.at}-${i}`}><b>{r.global}</b><span className="caption">{r.code} · {new Date(r.at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })}</span></span>
-        ))}
-      </div>
-    </div>
+    </section>
   );
 }

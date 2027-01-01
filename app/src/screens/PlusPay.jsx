@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GuaranteeOffer } from "../components/Guarantee.jsx";
-import PlanTicket, { CalRadios, Radios, TargetRadios, useChoices } from "../components/PlanTicket.jsx";
+import PlanTicket, { CalRadios, TargetRadios, useChoices } from "../components/PlanTicket.jsx";
 import { track } from "../lib/growth/events.js";
 import { forgetParcheCode, longDate, parcheLink, payError, plusDays, plusMonth, readParcheCode } from "../lib/pay.js";
 import { PRICES, cop, planById, quoteOf } from "../lib/plans.js";
@@ -179,7 +179,6 @@ export function Join({ api, onReload }) {
 export function Checkout({ me, email: initial = "", api, onReload, plan: id, prices = PRICES, wide = true, data = false, onData }) {
   const start = useMemo(() => (me.until && new Date(me.until) > new Date() ? new Date(me.until) : new Date()), [me.until]);
   const { cals, cal, setCal, target, setTarget } = useChoices(start);
-  const [kind, setKind] = useState("monthly");
   const [email, setEmail] = useState(initial);
   const [ok, setOk] = useState({ terms: false, data: false, adult: false });
   const [noTrial, setNoTrial] = useState(false);
@@ -193,8 +192,8 @@ export function Checkout({ me, email: initial = "", api, onReload, plan: id, pri
     return () => clearInterval(t);
   }, []);
   const price = cop(quote.cents / 100);
-  const renews = id === "parche" || (id === "plus" && kind === "monthly");
-  const trial = id === "plus" && renews && !noTrial ? me.trial : 0;
+  const renews = id === "parche" || id === "plus";
+  const trial = id === "plus" && !noTrial ? me.trial : 0;
   const first = trial ? plusDays(trial, start) : null;
   const until = quote.until ?? (quote.days ? plusDays(quote.days, start) : plusMonth(start));
 
@@ -227,12 +226,12 @@ export function Checkout({ me, email: initial = "", api, onReload, plan: id, pri
   const link = (href, text) => <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>;
   const check = (k, text) => <label className="pl-check"><input type="checkbox" checked={ok[k]} onChange={(e) => { setOk({ ...ok, [k]: e.target.checked }); setError(""); }} /> <span>{text}</span></label>;
   const pick = (set) => (v) => { set(v); setError(""); };
-  const button = trial ? `Empezar ${trial} días gratis` : id === "parche" ? `Pagar el parche · ${price} al mes` : id === "plus" ? (renews ? `Suscribirme · ${price} al mes` : `Pagar un mes · ${price}`) : `Pagar · ${price}`;
+  const button = trial ? `Empezar ${trial} días gratis` : id === "parche" ? `Pagar el parche · ${price} al mes` : id === "plus" ? `Suscribirme · ${price} al mes` : `Pagar · ${price}`;
   const today = <>{quote.was && <><s>{cop(quote.was / 100)}</s> </>}{trial ? cop(0) : price}</>;
   const facts = [
     trial ? ["Primer cobro", `${price} el ${longDate(first)}`] : renews ? ["Siguiente cobro", `${price} el ${longDate(plusMonth(start))}`] : ["Plus hasta el", longDate(until)],
     renews && ["Después", `${price} cada mes, hasta que canceles`],
-    !renews && id !== "plus" && ["Sale a", `${cop(Math.round(quote.cents / 1e4 / ((until - start) / (30.44 * 864e5))) * 100)} por mes`],
+    !renews && ["Sale a", `${cop(Math.round(quote.cents / 1e4 / ((until - start) / (30.44 * 864e5))) * 100)} por mes`],
     id === "parche" && ["A cada uno le toca", cop(quote.cents / 100 / prices.parche.people)],
   ];
 
@@ -241,8 +240,8 @@ export function Checkout({ me, email: initial = "", api, onReload, plan: id, pri
       {(wide || !data) && (
         <div className="pl-col">
           <PlanTicket plan={id} name={id === "ruta" ? `Ruta ${target}` : planById(id).name} today={today} facts={facts}
-            options={id === "plus" ? <Radios legend="¿Cómo quieres pagar?" name="pp-kind" value={kind} onChange={pick(setKind)} options={[["monthly", "Cada mes", "Con tarjeta o Nequi. Lo cancelas cuando quieras."], ["once", "Solo un mes", "Con PSE, Nequi, Bancolombia o tarjeta. No se renueva."]]} />
-              : id === "examen" ? <CalRadios cals={cals} cal={cal} onChange={pick(setCal)} /> : id === "ruta" ? <TargetRadios target={target} onChange={pick(setTarget)} /> : null}>
+            options={id === "examen" ? <CalRadios cals={cals} cal={cal} onChange={pick(setCal)} /> : id === "ruta" ? <TargetRadios target={target} onChange={pick(setTarget)} /> : null}>
+            {id === "plus" && <p>Con tarjeta o Nequi. Lo cancelas cuando quieras.</p>}
             {trial > 0 && <p>Si cancelas antes del {longDate(first)}, no pagas nada. No enviamos aviso antes del cobro: guarda la fecha. En los días gratis tienes 3 exámenes abiertos; con el primer pago, los 5 del mes.</p>}
             {(id === "examen" || id === "ruta") && <p>Un solo pago, con PSE, Nequi, Bancolombia o tarjeta. No se renueva.</p>}
             {id === "parche" && <p>Paga una persona, con tarjeta o Nequi. Al aprobarse el pago sale aquí el código para los otros tres.</p>}

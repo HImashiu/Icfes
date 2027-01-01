@@ -68,15 +68,12 @@ describe("paying for Plus", () => {
     fireEvent.click(paid);
     await waitFor(() => expect(pay.subscribe).toHaveBeenLastCalledWith(expect.objectContaining({ trial: false })));
   });
-  it("one month goes to Wompi's page and does not renew", async () => {
-    const { pay } = show(NEW);
+  it("Plus is only month to month: no single month to choose", async () => {
+    show(NEW);
     await next();
-    fireEvent.click(screen.getByRole("radio", { name: /Solo un mes/ }));
-    expect(screen.queryByText("Después")).toBeNull();
-    accept();
-    fireEvent.click(screen.getByRole("button", { name: /^Pagar un mes/ }));
-    await waitFor(() => expect(pay.go).toHaveBeenCalledWith("https://checkout.wompi.co/p/?x"));
-    expect(pay.askMethod).not.toHaveBeenCalled();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText(/Solo un mes/)).toBeNull();
+    expect(screen.getByText("Después")).toBeTruthy();
   });
   it("shows the next charge and cancels in two taps", async () => {
     const { pay } = show([{ ...NEW, until: SUB.next, sub: SUB }, { ...NEW, trial: 0, until: SUB.next, sub: { ...SUB, status: "canceled" } }]);

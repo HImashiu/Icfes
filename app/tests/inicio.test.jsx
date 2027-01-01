@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import Album, { NewLaminas } from "../src/screens/Album.jsx";
+import Album from "../src/screens/Album.jsx";
 import Home from "../src/screens/Home.jsx";
 import { ALBUM_AREAS, albumOf, loadStuck, newLaminas } from "../src/lib/album.js";
 import { loadGoal, readQuickGoal, saveGoal } from "../src/lib/goal.js";
@@ -69,9 +69,13 @@ describe("the album", () => {
     fireEvent.click(screen.getByRole("button", { name: "Pegar todas" }));
     expect(loadStuck()).toContain("Inglés:10");
   });
-  it("shows nothing after an attempt that earned none", () => {
-    const { container } = render(<NewLaminas items={[]} onAlbum={() => {}} />);
-    expect(container.textContent).toBe("");
+  it("opens one page at a time, where a lámina waits, and its tab turns to another", () => {
+    render(<Album history={[attempt("Inglés", 12, 6)]} tasks={[]} onPracticeArea={() => {}} onNew={() => {}} />);
+    expect(screen.getByRole("heading", { name: /^Inglés/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Matemáticas/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Matemáticas: 0 de 4/ }));
+    expect(screen.getByRole("heading", { name: /^Matemáticas/ })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: /^Inglés/ })).toBeNull();
   });
 });
 

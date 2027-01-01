@@ -147,11 +147,16 @@ describe("subscribing", () => {
       expect(t.called("pay_settle")).toHaveLength(0);
     }
   });
-  it("one month goes to Wompi's checkout with a signed amount", async () => {
-    const { body } = await setup({ rpc: { pay_start: "ref9" } }).go("month", OK);
+  it("a single month of Plus is not sold", async () => {
+    const t = setup({ rpc: { pay_start: "ref9" } });
+    expect((await t.go("month", OK)).body.error).toBe("bad_payment");
+    expect(t.called("pay_start")).toHaveLength(0);
+  });
+  it("a plan of one payment goes to Wompi's checkout with a signed amount", async () => {
+    const { body } = await setup({ rpc: { pay_start: "ref9" } }).go("month", { ...OK, plan: "ruta", target: 350, amount: 4990000 });
     const u = new URL(body.url);
     expect(u.origin + u.pathname).toBe("https://checkout.wompi.co/p/");
-    expect(Object.fromEntries(u.searchParams)).toMatchObject({ "public-key": "pub_test_a", currency: "COP", "amount-in-cents": "1990000", reference: "ref9", "redirect-url": "https://condoricfes.com/app/api/pay/back", "signature:integrity": await sha256("ref91990000COPtest_integrity_i") });
+    expect(Object.fromEntries(u.searchParams)).toMatchObject({ "public-key": "pub_test_a", currency: "COP", "amount-in-cents": "4990000", reference: "ref9", "redirect-url": "https://condoricfes.com/app/api/pay/back", "signature:integrity": await sha256("ref94990000COPtest_integrity_i") });
   });
   it("coming back only opens Planes", async () => {
     const { res } = await setup().go("back");

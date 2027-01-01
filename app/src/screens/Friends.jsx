@@ -1,5 +1,5 @@
 import HomeRow from "../components/HomeRow.jsx";
-import ScreenHead, { PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
+import ScreenHead, { PosterTabs } from "../components/ScreenHead.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -44,7 +44,7 @@ export default function Friends({ tab = "amigos", onTab, profileName, addCode = 
   const pending = (data?.incoming.length ?? 0) + (data?.invites.length ?? 0);
   return (
     <section className="fr-screen">
-      <ScreenHead title="Amigos" pre="con mis" tone="fucsia" mark="&" facts={studentFacts("streak", "today")} happy sub="Se animan, llevan la racha juntos y nadie compite.">
+      <ScreenHead plain title="Amigos">
         <PosterTabs label="Amigos y parches" value={tab} onChange={(id) => { setOpenGroup(null); onTab?.(id); }}
           tabs={TABS.map((t) => (t.id === "amigos" && pending > 0 ? { ...t, badge: pending, badgeLabel: `${pending} pendientes` } : t))} />
       </ScreenHead>
