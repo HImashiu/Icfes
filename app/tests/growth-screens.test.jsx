@@ -11,29 +11,19 @@ const { default: GrowthProfile } = await import("../src/screens/growth/GrowthPro
 const { default: GrowthSurvey } = await import("../src/screens/growth/GrowthSurvey.jsx");
 const { default: Friends } = await import("../src/screens/Friends.jsx");
 const { default: AdminGrowth } = await import("../src/screens/AdminGrowth.jsx");
-const { firstSteps, onSignedIn } = await import("../src/lib/growth/app.js");
+const { onSignedIn } = await import("../src/lib/growth/app.js");
 
 afterEach(() => { cleanup(); rpc.mockReset(); localStorage.clear(); sessionStorage.clear(); });
 const answers = (map) => rpc.mockImplementation(async (name) => ({ data: typeof map[name] === "function" ? map[name]() : map[name] ?? null, error: null }));
 const student = { id: "u1", role: "student", full_name: "Valentina Ruiz", school_id: null, email: "v@x.co" };
 
 describe("growth on Inicio", () => {
-  it("shows a season notice, the first-steps checklist and the study group, cooperatively", async () => {
-    answers({
-      active_notices: [{ id: "n1", title: "Simulacro nacional Cóndor", body: "Un sábado", cta_label: "Inscribirme", cta_url: "/simulacro-nacional/" }],
-      my_study_groups: [{ id: "g", code: "abc123", name: "Los de 11-B", weekly_goal: 300, week_total: 120, members: [{ name: "Ana", today: true, days: 2 }, { name: "Luis", today: false, days: 1 }] }],
-    });
-    render(<GrowthHome signedIn onSetup={() => {}} onGo={() => {}} />);
-    expect(await screen.findByText("Simulacro nacional Cóndor")).toBeTruthy();
-    expect(screen.getByText("Primeros pasos")).toBeTruthy();
-    expect(await screen.findByText("Los de 11-B")).toBeTruthy();
-    expect(screen.getByText(/120 de 300 preguntas · 1 de 2 practicaron hoy/)).toBeTruthy();
+  it("shows a season notice until it is closed", async () => {
+    answers({ active_notices: [{ id: "n1", title: "Simulacro nacional Cóndor", body: "Un sábado", cta_label: "Inscribirme", cta_url: "/simulacro-nacional/" }] });
+    render(<GrowthHome />);
+    expect((await screen.findByText("Simulacro nacional Cóndor")).closest("a").getAttribute("href")).toBe("/simulacro-nacional/");
     fireEvent.click(screen.getByLabelText("Ocultar aviso"));
     expect(screen.queryByText("Simulacro nacional Cóndor")).toBeNull();
-  });
-  it("ticks first steps from what the student did", () => {
-    const s = firstSteps({ answered: 6, hasGoal: true, invited: false, installed: false, grouped: true });
-    expect(s.filter((x) => x.done).map((x) => x.id)).toEqual(["q1", "q5", "goal", "group"]);
   });
 });
 

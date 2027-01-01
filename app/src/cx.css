@@ -50,7 +50,7 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 
 /* 4 · Cards: rounder; hover lifts a little like the landing's cards. */
 #root .card { border-radius: 22px; }
-#root button.card, #root .assign-card, #root .sh-subject, #root .td-kpi { transition: transform 0.25s var(--cx-spring), box-shadow 0.25s var(--cx-ease), border-color 0.15s; }
+#root button.card, #root .assign-card, #root .td-kpi { transition: transform 0.25s var(--cx-spring), box-shadow 0.25s var(--cx-ease), border-color 0.15s; }
 #root button.card:hover, #root .assign-card:hover, #root .td-kpi:hover { transform: translateY(-2px); }
 
 /* 5 · Notices that never cover anything: the example-data bar is a pill at the top of the page, in the flow. */
@@ -109,14 +109,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 #root .sh-hero .label { color: var(--accent); }
 #root .sh-hero .caption { color: #DDEBD5; }
 #root .sh-hero-text strong { font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.6vw, 36px); line-height: 0.98; letter-spacing: -0.01em; }
-#root .sh-subject { background: var(--c); color: var(--cx-ink); border: 0; border-radius: 20px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28); }
-#root .sh-subject:nth-child(odd) { transform: rotate(-1.2deg); }
-#root .sh-subject:nth-child(even) { transform: rotate(1deg); }
-#root .sh-subject:hover { transform: rotate(0) translateY(-3px); }
-#root .sh-subject .caption, #root .sh-subject span { color: color-mix(in srgb, var(--cx-ink) 78%, transparent); }
-#root .sh-subject .sh-due { color: var(--cx-ink); font-weight: 800; }
-#root .sh-subject .td-spark > span { background: color-mix(in srgb, var(--cx-ink) 30%, transparent) !important; }
-#root .sh-subject-top b { font-size: 26px; }
 
 /* 8 · The question. Options never justify (the booklets' text-align:justify opened gaps between words on a phone). */
 #root .option [style*="text-align:justify"], #root .option [style*="text-align: justify"] { text-align: left !important; }
@@ -198,26 +190,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 #root .assign-card .assign-icon { border-radius: 50%; }
 #root .assign-card:hover { border-color: var(--accent); }
 @media (max-width: 640px) { #root .assign-card { border-radius: 22px; } }
-
-/* 13 · The sign-in gate: a hero like the landing's, with the choice beside it. */
-#root .cx-gate { max-width: 1180px; margin: 0 auto; min-height: calc(100vh - 32px); display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: center; padding: 24px; }
-#root .cx-gate-hero { display: grid; gap: 18px; }
-#root .cx-gate-hero .cx-mega { font-size: clamp(54px, 8vw, 104px); }
-#root .cx-gate-owl { display: flex; align-items: center; gap: 16px; }
-#root .cx-gate-side { display: grid; gap: 12px; justify-items: start; }
-#root .cx-gate .login-card { width: 100%; border-radius: 26px; padding: 24px; gap: 14px; box-shadow: 0 6px 0 rgba(0, 0, 0, 0.25); }
-#root .cx-gate .login-who { padding: 5px; border-radius: 18px; }
-#root .cx-gate .login-who .seg { min-height: 54px; border-radius: 14px; font: 800 17px var(--cx-display); text-transform: uppercase; letter-spacing: -0.01em; }
-#root .cx-gate .login-who .seg.active { background: var(--accent); color: var(--cx-ink); box-shadow: 0 3px 0 var(--accent-shadow); border-color: transparent; }
-#root .cx-gate .login-card > strong { font: 800 22px/1.1 var(--cx-display); }
-#root .cx-gate .primary.big { width: 100%; }
-@media (max-width: 860px) {
-  #root .cx-gate { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 12px 0; min-height: 0; }
-  #root .cx-gate-hero .cx-mega { font-size: clamp(44px, 13vw, 64px); }
-  #root .cx-gate-owl .mascot { width: 84px; height: 84px; }
-  #root .cx-gate-hero .cx-lead { font-size: 16px; }
-  #root .cx-gate .cx-pill { font-size: 12.5px; padding: 6px 11px; }
-}
 
 /* 14 · Owl empty states and section heads. */
 #root .empty-state .mascot, #root .empty-card .mascot { animation: cx-hop 0.7s var(--cx-spring); }
@@ -590,12 +562,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 .sh-tk-score small { font: 700 16px Figtree, sans-serif; letter-spacing: 0; color: #4C5650; }
 .sh-tk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; align-items: center; font-weight: 600; font-size: 14px; color: #4C5650; }
 .sh-tk-foot button { all: unset; cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; font-weight: 800; color: #2B5F2E; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.sh-tk { all: unset; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 4px; text-align: center; }
-.sh-ticket > .sh-tk { padding: 16px 12px; border-left: 2.5px dashed #CFC8B4; }
-.sh-tk b { font: 800 clamp(30px, 3.4vw, 46px)/1 var(--cx-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.sh-tk span { font-weight: 700; font-size: 13.5px; line-height: 1.2; color: #4C5650; max-width: 14ch; }
-button.sh-tk { cursor: pointer; border-radius: 0 16px 16px 0; transition: background-color 0.15s; }
-button.sh-tk:hover { background: rgba(255, 255, 255, 0.7); }
 .sh-ticket button:focus-visible { outline: 3px solid #2F5FD0; outline-offset: 2px; }
 /* The rail: the owl stands on the score and the flag is the goal. */
 .rail { padding: 40px 16px 10px 14px; }
@@ -610,12 +576,8 @@ button.sh-tk:hover { background: rgba(255, 255, 255, 0.7); }
 @media (max-width: 760px) {
   .sh-ticket { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sh-tk-score { grid-column: 1 / -1; padding: 14px 14px 12px; }
-  .sh-ticket > .sh-tk { border-top: 2.5px dashed #CFC8B4; padding: 12px 6px; }
-  .sh-ticket > .sh-tk-score + .sh-tk { border-left: 0; }
-  button.sh-tk { border-radius: 0 0 0 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .rail-track > span, .rail-track > em { transition: none; } }
-#root .sh-quick > :last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 /* The whole-course tile among the subject cards: paper, like the score ticket. */
 #root .sj-course-card { --c: #F6F3EA; background-color: #F6F3EA; }

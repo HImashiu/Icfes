@@ -31,7 +31,6 @@ import { demoEnabled } from "./demo/mode.js";
 import Tour, { markTourSeen, tourSeen } from "./components/tour/Tour.jsx";
 import { rememberMonth, rememberTerms, warmMonth, warmTerms } from "./lib/warm.js";
 import { applyPlan } from "./lib/ruta.js";
-import WelcomeInvite, { markWelcomeInviteSeen, welcomeInviteSeen } from "./components/tour/WelcomeInvite.jsx";
 import { studentFeatureIndex, studentTour, studentTourId, studentTourView } from "./lib/tours.jsx";
 import FeatureIndex from "./components/tour/FeatureIndex.jsx";
 import { pendingMisses, repechajeKeys } from "./lib/repechaje.js";
@@ -669,23 +668,6 @@ export default function App() {
     auth.api.myConsents().then((rows) => { if (!needsTerms(rows)) rememberTerms(uid, CONSENT_VERSION); setConsents(rows); }).catch(() => setConsents([{ kind: "terms", version: CONSENT_VERSION }]));
   }, [signedIn, auth.api]);
 
-  // First visit: Inicio opens (never a question by itself) and the Inicio guide is offered once, after the page has
-  // settled. Not over the terms, a guide already open, a sign-in in progress, staff, or someone who already practiced.
-  const [welcome, setWelcome] = useState(false);
-  const welcomeReady = view === "home" && !demoEnabled && !welcome && !studentTourOpen && !studentHelp && !quickStart
-    && auth.status !== "loading" && auth.status !== "needs-profile"
-    && (auth.status !== "ready" || (auth.profile?.role === "student" && consents !== null && !needsTerms(consents)));
-  useEffect(() => {
-    if (!welcomeReady || welcomeInviteSeen() || tourSeen("estudiante", tourUid, "inicio") || loadHistory().length > 0) return;
-    const t = setTimeout(() => setWelcome(true), 700);
-    return () => clearTimeout(t);
-  }, [welcomeReady, tourUid]);
-  const closeWelcome = useCallback((tutorial) => {
-    markWelcomeInviteSeen();
-    setWelcome(false);
-    if (tutorial) setStudentTourOpen({ id: "inicio", start: 0 });
-  }, []);
-
   // «Practicar gratis» from the landing: once there is an account, a booklet open and the terms accepted, five
   // questions (one per area) start right away, no menus in between.
   useEffect(() => {
@@ -946,8 +928,6 @@ export default function App() {
         onAccept={async (tutorial) => {
           await auth.api.acceptConsent(auth.profile.id, "terms", CONSENT_VERSION);
           noteConsent(); rememberTerms(auth.profile.id, CONSENT_VERSION);
-          // This screen already was the welcome: Inicio opens with nothing on top of it.
-          markWelcomeInviteSeen();
           if (tutorial) setStudentTourOpen({ id: "inicio", start: 0 });
           setConsents([...(consents ?? []), { kind: "terms", version: CONSENT_VERSION }]);
         }}
@@ -1088,7 +1068,8 @@ export default function App() {
           onLive={auth.status !== "demo" && auth.status !== "loading" ? () => { setLiveCode(""); setView("liveJoin"); } : null}
           liveGames={liveGames}
           onJoinGame={demoEnabled ? null : joinGame}
-          extra={<>{(signedIn || demoEnabled) && <FriendsPulse onOpen={(tab) => go(tab === "parches" ? "parches" : "friends")} />}{demoEnabled ? null : <><GrowthHome signedIn={signedIn} onSetup={(p) => { setPreset(p); setView("setup"); }} onGo={go} />{signedIn && <GrowthSurvey profile={auth.profile} />}</>}</>}
+          waiting={<>{(signedIn || demoEnabled) && <FriendsPulse onOpen={(tab) => go(tab === "parches" ? "parches" : "friends")} />}{!demoEnabled && <GrowthHome />}</>}
+          extra={signedIn && !demoEnabled ? <GrowthSurvey profile={auth.profile} /> : null}
         />
       )}
 
@@ -1256,7 +1237,6 @@ export default function App() {
             setStudentTourOpen({ id, start });
           }} />
       )}
-      {welcome && view === "home" && <WelcomeInvite name={studentName} onTutorial={() => closeWelcome(true)} onClose={() => closeWelcome(false)} />}
       {studentTourOpen && view !== "teacher" && (() => {
         const t = studentTour(studentTourOpen.id, { name: studentName, signedIn });
         return <Tour key={`${studentTourOpen.id}:${studentTourOpen.start}`} label={t.label} steps={t.steps} start={studentTourOpen.start} onClose={closeStudentTour} />;

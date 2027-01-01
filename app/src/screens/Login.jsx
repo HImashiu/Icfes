@@ -2,7 +2,8 @@ import ScreenHead from "../components/ScreenHead.jsx";
 import { noteAuthStart } from "../lib/growth/app.js";
 import { useEffect, useRef, useState } from "react";
 import Loading from "../components/Loading.jsx";
-import Mascot, { OwlPeek } from "../components/Mascot.jsx";
+import Gate from "../components/Gate.jsx";
+import Wordmark from "../components/Wordmark.jsx";
 import { claimMessage, pendingInviter, pendingTeacherCode, rememberTeacherCode, useAuth } from "../lib/auth.jsx";
 import { authLanding, microsoftEnabled } from "../lib/supabase.js";
 import { chromeIntent, inAppBrowser, readQuickStart } from "../lib/quickStart.js";
@@ -114,57 +115,63 @@ export default function Login({ onBack, gate = false }) {
     );
   }
 
+  // One way in, in one column: what it is, the Google button, and a line for whoever is a teacher.
+  const errors = (
+    <>
+      {authLanding?.error && <p className="notice error" role="alert">Google o Supabase devolvió un error: {authLanding.error}</p>}
+      {!authLanding?.error && auth.status === "signed-out" && authLanding?.arrived && <p className="notice error" role="alert">Volviste de Google pero la sesión no se guardó. Revisa que el navegador permita almacenamiento y las URL de redirección en Supabase.</p>}
+      {auth.error && <p className="notice error" role="alert">{auth.error}</p>}
+    </>
+  );
+  const way = (
+    <>
+      {!teacher && embedded ? (
+        <OpenOutside embedded={embedded} />
+      ) : !teacher ? (
+        <>
+          <h2>{going ? "Te llevamos a Google…" : "Entra gratis"}</h2>
+          <button type="button" className="primary big gate-google" onClick={() => { noteAuthStart(); auth.signInWithGoogle(); }}><GoogleG />Continuar con Google</button>
+          {microsoftEnabled && <button type="button" className="secondary big" onClick={() => { noteAuthStart(); auth.signInWithMicrosoft(); }}>Continuar con Microsoft</button>}
+          <p>Tu avance queda guardado en tu cuenta. ¿Tu colegio usa Cóndor? Entra con el correo del colegio.</p>
+        </>
+      ) : (
+        <>
+          <h2>Crea tu espacio docente</h2>
+          <label className="field login-code">
+            <span className="label">¿Tu colegio te dio un código? (opcional)</span>
+            <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="CND-0000-0000-0000-0000" />
+          </label>
+          <button type="button" className="primary big gate-google" onClick={googleAsTeacher}><GoogleG />Continuar con Google</button>
+          <p>Gratis durante la demostración, sin tarjeta. Si ya entraste como estudiante con esa cuenta, pasa a ser de docente.</p>
+        </>
+      )}
+      {errors}
+      <button type="button" className="link gate-who" onClick={() => setTeacher(!teacher)}>{teacher ? "Soy estudiante" : "Soy docente"}</button>
+    </>
+  );
+  const terms = <p className="gate-terms">Al continuar aceptas los términos y la <a href="../privacidad.html">política de privacidad</a>. Plataforma independiente, no afiliada al ICFES.</p>;
+
+  if (!gate) {
+    return (
+      <section className="profile">
+        <ScreenHead title="Ingresar" tone="lima" mark="11" happy />
+        <div className="card login-card gate-b">{way}{terms}</div>
+        <button type="button" className="link" onClick={onBack}>Volver</button>
+      </section>
+    );
+  }
   return (
-    <section className={gate ? "profile signin-gate cx-gate" : "profile"}>
-      {gate ? (
-        <div className="gt-poster">
-          <h1>Entra <em>y</em><br />practica <span>ya</span></h1>
-          <ul className="gt-stks">
-            <li><b>+4.000</b> preguntas del ICFES</li>
-            <li>Tu puntaje de <b>0 a 500</b></li>
-            <li><b>5</b> minutos al día</li>
-          </ul>
-          <OwlPeek className="gt-owl" width={150} happy />
-        </div>
-      ) : <ScreenHead title="Ingresar" tone="lima" mark="11" happy />}
-      <div className="cx-gate-side">
-      <div className="card login-card">
-        {!gate && <Mascot size={64} />}
-        <div className="segmented login-who" role="radiogroup" aria-label="Entro como">
-          <button type="button" role="radio" aria-checked={!teacher} className={!teacher ? "seg active" : "seg"} onClick={() => setTeacher(false)}>Soy estudiante</button>
-          <button type="button" role="radio" aria-checked={teacher} className={teacher ? "seg active" : "seg"} onClick={() => setTeacher(true)}>Soy docente</button>
-        </div>
-        {!teacher && embedded ? (
-          <OpenOutside embedded={embedded} />
-        ) : !teacher ? (
-          <>
-            <strong>{going ? "Te llevamos a Google…" : "Practica gratis con tu cuenta de Google"}</strong>
-            <button type="button" className="primary big" onClick={() => { noteAuthStart(); auth.signInWithGoogle(); }}>Continuar con Google</button>
-            <span className="caption">Un toque y tu avance queda guardado. Si tu colegio usa Cóndor, entra con el correo del colegio.</span>
-            {microsoftEnabled && <button type="button" className="secondary big" onClick={() => { noteAuthStart(); auth.signInWithMicrosoft(); }}>Continuar con Microsoft</button>}
-          </>
-        ) : (
-          <>
-            <strong>Crea tu espacio docente</strong>
-            <span className="caption">Entra con tu Google y en un minuto tienes tus cursos, el banco de preguntas y tus primeros simulacros. Gratis durante la demostración, sin tarjeta.</span>
-            <label className="field login-code">
-              <span className="label">¿Tu colegio te dio un código? (opcional)</span>
-              <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" spellCheck={false} placeholder="CND-0000-0000-0000-0000" />
-            </label>
-            <button type="button" className="primary big" onClick={googleAsTeacher}>Continuar con Google</button>
-            <span className="caption">¿Ya entraste antes como estudiante con esa cuenta? No pasa nada: tu cuenta pasa a ser de docente.</span>
-          </>
-        )}
-        {authLanding?.error && <p className="notice error" role="alert">Google o Supabase devolvió un error: {authLanding.error}</p>}
-        {!authLanding?.error && auth.status === "signed-out" && authLanding?.arrived && <p className="notice error" role="alert">Volviste de Google pero la sesión no se guardó. Revisa que el navegador permita almacenamiento y las URL de redirección en Supabase.</p>}
-        {auth.error && <p className="notice error" role="alert">{auth.error}</p>}
-        <span className="caption">Al continuar aceptas los términos y la <a href="../privacidad.html">política de privacidad</a>. Resultados con clave preliminar, no oficial.</span>
-      </div>
-      {gate ? <a className="link" href="../">Volver a la página principal</a> : <button type="button" className="link" onClick={onBack}>Volver</button>}
-      </div>
-    </section>
+    <Gate brand={<a className="gate-brand" href="../" aria-label="Cóndor, página principal"><Wordmark height={30} /></a>}
+      title={teacher ? <>Arma <em>y</em><br />asigna <span>ya</span></> : <>Entra <em>y</em><br />practica <span>ya</span></>}
+      text={teacher ? "Tus cursos, el banco de preguntas del ICFES y tus simulacros, en línea o en papel." : "Más de 4.000 preguntas del ICFES para tu Saber 11, explicadas, y tu puntaje estimado de 0 a 500."}>
+      {way}{terms}
+    </Gate>
   );
 }
+
+const GoogleG = () => (
+  <svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><rect width="48" height="48" rx="24" fill="#fff" /><g transform="translate(10 10) scale(0.583)"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.400 38 47 31.800 47 24.600z" /><path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 10.500 19.400l-8-6.200a24 24 0 0 0 0 21.600l8-6.200z" /><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z" /></g></svg>
+);
 
 // Facebook's (or Instagram's…) own browser: Google does not let anyone sign in there. One button opens the page in
 // Chrome on Android; on iPhone the steps to open it in Safari; on both, copy the link.
@@ -176,7 +183,7 @@ function OpenOutside({ embedded }) {
   };
   return (
     <div className="open-outside">
-      <strong>Ábrelo en tu navegador para entrar</strong>
+      <h2>Ábrelo en tu navegador para entrar</h2>
       <span className="caption">Estás dentro de {embedded.app}. Google no deja iniciar sesión aquí, así que abre Cóndor en {embedded.ios ? "Safari" : "Chrome"} (es un solo paso).</span>
       {embedded.android && <a className="primary big btn-like" href={chromeIntent(url)}>Abrir en Chrome</a>}
       {!embedded.android && (

@@ -1,3 +1,4 @@
+import HomeRow from "../components/HomeRow.jsx";
 import ScreenHead, { PosterTabs, studentFacts } from "../components/ScreenHead.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
@@ -733,30 +734,13 @@ export function FriendsPulse({ onOpen }) {
   const [state, setState] = useState(null);
   useEffect(() => {
     let live = true;
-    Promise.all([friendsApi.myFriends(), friendsApi.groups()])
-      .then(([f, g]) => { if (live) setState({ f, g: g ?? [] }); }, () => { if (live) setState(false); });
+    friendsApi.myFriends().then((f) => { if (live) setState(f); }, () => {});
     return () => { live = false; };
   }, []);
   if (!state) return null;
-  const { f, g } = state;
-  const group = g[0];
-  let line; let sub; let tab = "amigos"; let pose = "normal";
-  if (f.cheers.length) { const c = f.cheers[0]; line = `${c.from} ${cheerOf(c.kind).line}`; sub = cheerOf(c.kind).label; pose = "happy"; }
-  else if (f.incoming.length) { line = `${f.incoming[0].name} quiere ser tu amigo`; sub = "Acepta para animarse y llevar una racha juntos."; }
-  else if (f.invites.length) { line = `${f.invites[0].from} te invita a «${f.invites[0].name}»`; sub = "Un parche suma entre todos, sin competir."; }
-  else if (group) {
-    const members = group.members ?? [];
-    const done = members.filter((m) => m.today).length;
-    line = `Parche «${group.name}»: ${done} de ${members.length} practicaron hoy`;
-    sub = done === members.length ? "¡Todos cumplieron hoy! La racha sigue." : "Un día cuenta para la racha cuando todos practican.";
-    tab = "parches"; pose = done === members.length ? "happy" : "normal";
-  } else if (!f.friends.length) { line = "Practica con tus amigos"; sub = "Agrégalos con tu código, anímense y armen un parche."; }
-  else return null;
-  return (
-    <button type="button" className="card fr-pulse" onClick={() => onOpen(tab)}>
-      <Mascot size={52} pose={pose} />
-      <span><strong>{line}</strong><span className="caption">{sub}</span></span>
-      <Icon name="right" size={18} />
-    </button>
-  );
+  const { cheers, incoming, invites } = state;
+  const [title, sub] = cheers.length ? [`${cheers[0].from} ${cheerOf(cheers[0].kind).line}`, cheerOf(cheers[0].kind).label]
+    : incoming.length ? [`${incoming[0].name} quiere ser tu amigo`, "Acepta para llevar una racha juntos"]
+      : invites.length ? [`${invites[0].from} te invita a «${invites[0].name}»`, "Un parche suma entre todos"] : [];
+  return title ? <HomeRow icon="users" color="#FF8FBF" title={title} sub={sub} onClick={() => onOpen("amigos")} /> : null;
 }

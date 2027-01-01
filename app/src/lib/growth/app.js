@@ -100,31 +100,6 @@ export const submitTestimonial = (name, detail, body) => call("submit_testimonia
 // ------------------------------------------------------------------------------------------------ F10 partners
 export const partnerStats = () => call("partner_stats");
 
-// ------------------------------------------------------------------------------------------------ F36 first steps, F35 welcome back
-// What a new student has done, from this browser: the checklist ticks itself.
-export function firstSteps({ answered, hasGoal, invited, installed, grouped }) {
-  return [
-    { id: "q1", label: "Responde tu primera pregunta", done: answered >= 1 },
-    { id: "q5", label: "Llega a 5 preguntas", done: answered >= 5 },
-    { id: "goal", label: "Pon la fecha de tu examen y tu meta", done: hasGoal },
-    { id: "group", label: "Arma un parche de estudio o invita a un amigo", done: invited || grouped },
-    { id: "install", label: "Instala Cóndor en tu celular", done: installed },
-  ];
-}
-// Days since the last visit before this one (kept per browser); the welcome-back card shows from 3 days away.
-export function daysAway(now = Date.now()) {
-  const last = Number(get("condor:last-open") || 0);
-  const seen = sessionStorageGet("condor:away");
-  if (seen != null) return Number(seen);
-  const away = last ? Math.floor((now - last) / 864e5) : 0;
-  sessionStorageSet("condor:away", String(away));
-  set("condor:last-open", String(now));
-  return away;
-}
-function sessionStorageGet(k) { try { return sessionStorage.getItem(k); } catch { return null; } }
-function sessionStorageSet(k, v) { try { sessionStorage.setItem(k, v); } catch { /* blocked */ } }
-export const answeredHere = () => Number(get("condor:answered") || 0);
-
 // ------------------------------------------------------------------------------------------------ F32 install, F34 push
 let deferredInstall = null;
 const installListeners = new Set();

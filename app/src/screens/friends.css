@@ -178,8 +178,6 @@
 }
 
 /* Inicio card */
-.fr-pulse { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; font: inherit; color: var(--text); cursor: pointer; grid-column: 1 / -1; }
-.fr-pulse > span { flex: 1; display: grid; gap: 2px; min-width: 0; }
 
 /* Amigos icon in Inicio's header, beside «?» (Juan 2026-11-18: "the icon but on the top") */
 .home-head .ob-help.sh-friends { margin-left: 8px; display: inline-grid; place-items: center; color: var(--accent-ink); border-color: var(--accent); }

@@ -96,8 +96,24 @@ describe("Inicio", () => {
     fireEvent.click(screen.getByRole("button", { name: /Continuar/ }));
     expect(onContinue).toHaveBeenCalled();
   });
+  it("says it is done for today when the questions are used up, and where more come from", () => {
+    const onGo = vi.fn();
+    home({ onGo, onFirstPractice: () => {}, quota: { limit: 15, remaining: 0 } });
+    expect(screen.getByText("Hiciste tus 15 preguntas")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver Plus" }));
+    expect(onGo).toHaveBeenCalledWith("plans");
+  });
+  it("lets someone with no teacher pick a test, and opens an announcement in its own line", () => {
+    const onSetup = vi.fn();
+    home({ onSetup, announcements: [{ id: "n", title: "Simulacro el viernes", body: "Traigan lápiz.", author_name: "Ana", created_at: new Date().toISOString() }] });
+    fireEvent.click(screen.getByRole("button", { name: /^Inglés/ }));
+    expect(onSetup).toHaveBeenCalledWith({ scope: "Inglés", mode: "practice" });
+    expect(screen.queryByText("Traigan lápiz.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Simulacro el viernes/ }));
+    expect(screen.getByText("Traigan lápiz.")).toBeTruthy();
+  });
   it("keeps every place the tutorial points at", () => {
-    const { container } = home({ onLive: () => {}, onFriends: () => {} });
+    const { container } = home({ onLive: () => {}, onFriends: () => {}, classes: [{ id: "c" }] });
     const wants = studentTour("inicio", { signedIn: false }).steps.map((s) => s.target).filter((t) => t?.startsWith("s-"));
     expect(wants.length).toBeGreaterThan(3);
     for (const t of wants) expect(container.querySelector(`[data-tour="${t}"]`), t).toBeTruthy();
