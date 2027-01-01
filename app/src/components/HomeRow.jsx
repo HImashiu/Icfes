@@ -6,7 +6,7 @@ export default function HomeRow({ icon, color = null, title, sub, hot = false, o
   const Tag = href ? "a" : "button";
   return (
     <li className="hm-row" style={color ? { "--c": color } : undefined}>
-      <Tag className="hm-row-go" {...(href ? { href } : { type: "button", disabled })} onClick={onClick}>
+      <Tag className="hm-row-go" {...(href ? { href, ...(href.startsWith("../") && { target: "_blank", rel: "noopener" }) } : { type: "button", disabled })} onClick={onClick}>
         <span className="hm-row-ico" aria-hidden="true"><Icon name={icon} size={20} /></span>
         <span className="hm-row-text"><strong>{title}</strong><span className={hot ? "hot" : undefined}>{sub}</span></span>
         {!disabled && <Icon name="right" size={18} strokeWidth={3} />}

@@ -52,7 +52,8 @@ export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, bac
     if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
   });
   // The main tabs: the name of the screen and its tabs, straight on the page, like Inicio.
-  if (plain) return <header className="ph-plain" ref={head} style={{ "--tone": color }}><h1>{title}</h1>{children}</header>;
+  if (plain) return <header className="ph-plain" ref={head} style={{ "--tone": color }}>
+    {onBack ? <div className="ph-step"><button type="button" className="ph-back" onClick={onBack} aria-label={backLabel}><Icon name="left" strokeWidth={3} /></button><h1>{title}</h1></div> : <h1>{title}</h1>}{children}</header>;
   return (
     <>
     <span className="ph-wash" style={{ "--tone": color }} aria-hidden="true" />

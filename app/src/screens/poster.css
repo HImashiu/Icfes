@@ -55,7 +55,7 @@ body { transition: background-color 0.45s var(--cx-ease); }
 }
 
 /* 3 · Paper: cards, chips, fields and buttons cut with scissors. */
-#root .card:not(.sj-card, .pl-card, .lam, .results-hero) { border: 2.5px solid var(--edge); border-radius: 24px; box-shadow: 0 5px 0 var(--cut); }
+#root .card:not(.sj-card, .lam, .results-hero) { border: 2.5px solid var(--edge); border-radius: 24px; box-shadow: 0 5px 0 var(--cut); }
 #root .card .card:not(.lam) { box-shadow: none; border-width: 2px; border-radius: 18px; }
 #root button.card:not(.sj-card):hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 0 var(--cut); }
 #root button.card:not(.sj-card):active:not(:disabled) { transform: translateY(5px); box-shadow: 0 0 0 var(--cut); }
@@ -241,8 +241,6 @@ body { transition: background-color 0.45s var(--cx-ease); }
 #root .fr-avatar { border: 2.5px solid var(--cx-ink); border-radius: 32%; rotate: -4deg; font-family: var(--cx-display); }
 #root .fr-friend-name strong { font: 800 20px/1.05 var(--cx-display); } #root .fr-stat { border: 2px solid var(--edge); background: transparent; } #root .fr-stat b { font: 800 26px/1 var(--cx-display); }
 #root .fr-opt { border: 2px solid var(--edge); } #root .fr-opt.on { background: var(--accent); color: var(--cx-ink); border-color: var(--cx-ink); } #root .fr-opt.on .caption { color: var(--cx-ink); } #root .fr-opt.on .fr-radio { border-color: var(--cx-ink); } #root .fr-opt.on .fr-radio::after { background: var(--cx-ink); }
-#root .pl-card { border: 3px solid var(--cx-ink); box-shadow: 0 8px 0 var(--cut); } #root .pl-card h2 { font-size: clamp(27px, 2.9vw, 38px); } #root .pl-grid { gap: 20px; }
-@media (min-width: 1001px) { #root .pl-card:nth-child(3n+1) { rotate: -1deg; } #root .pl-card:nth-child(3n) { rotate: 1deg; } }
 #root .review-strip .strip-cell { border: 2.5px solid var(--edge); border-radius: 50%; } #root .strip-cell.ok { background: #7BE3A0; color: var(--cx-ink); } #root .strip-cell.bad { background: #FF9A8B; color: var(--cx-ink); }
 #root .rv-tile { border: 2px solid var(--cx-ink); border-radius: 11px; }
 

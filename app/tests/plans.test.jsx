@@ -75,6 +75,7 @@ describe("plans", () => {
 
 describe("reserving Plus", () => {
   const fill = () => {
+    fireEvent.click(screen.getByRole("button", { name: "Reservar con descuento" }));
     fireEvent.click(screen.getByRole("radio", { name: "$20.000" }));
     fireEvent.change(screen.getByLabelText("Tu correo"), { target: { value: "ana@correo.com" } });
   };
@@ -92,6 +93,7 @@ describe("reserving Plus", () => {
   });
   it("says so when it could not be saved", async () => {
     render(<Plans email="ana@correo.com" onBack={() => {}} save={vi.fn().mockRejectedValue(new Error("x"))} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reservar con descuento" }));
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(screen.getByRole("button", { name: "Reservar" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/No pudimos/));
@@ -105,6 +107,7 @@ describe("which plan is reserved", () => {
     const save = vi.fn().mockResolvedValue("ok");
     render(<Plans email="ana@correo.com" onBack={() => {}} save={save} />);
     fireEvent.click(screen.getByRole("radio", { name: "Ruta 300+" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reservar con descuento" }));
     expect(screen.getByRole("heading", { name: "Reserva tu descuento de Ruta 300+" })).toBeTruthy();
     expect(screen.queryByRole("radio", { name: "$20.000" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox"));

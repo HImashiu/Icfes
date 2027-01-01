@@ -26,13 +26,16 @@ function show(states, over = {}) {
   render(<Plans email="ana@correo.com" signedIn prices={{ ...PRICES, deal: null }} onBack={() => {}} pay={pay} onPlus={onPlus} />);
   return { pay, onPlus };
 }
+// The first step is only the plan; paying comes after continuing.
+const next = async (plan) => { const go = await screen.findByRole("button", { name: /^(Probar 7 días gratis|Continuar)$/ }); if (plan) fireEvent.click(screen.getByRole("radio", { name: plan })); expect(screen.queryByText("Hoy pagas")).toBeNull(); fireEvent.click(plan ? screen.getByRole("button", { name: /^(Probar 7 días gratis|Continuar)$/ }) : go); };
 const accept = () => screen.getAllByRole("checkbox").forEach((c) => fireEvent.click(c));
 
 describe("paying for Plus", () => {
   it("with payments closed the screen stays as it was, with no price", async () => {
     const { pay } = show({ on: false });
     await waitFor(() => expect(pay.me).toHaveBeenCalled());
-    expect(await screen.findByText("Reserva tu descuento de Cóndor Plus")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Reservar con descuento" }));
+    expect(screen.getByText("Reserva tu descuento de Cóndor Plus")).toBeTruthy();
     expect(screen.queryByText(/19[.,]900/)).toBeNull();
   });
   it("tells the team what is missing", async () => {
@@ -41,7 +44,8 @@ describe("paying for Plus", () => {
   });
   it("starts the free days: says what is paid today and later, needs the three boxes, and updates the plan", async () => {
     const { pay, onPlus } = show([NEW, { ...NEW, until: "2027-01-03T15:00:00Z", sub: { ...SUB, status: "trial", next: "2027-01-03T15:00:00Z" } }]);
-    const go = await screen.findByRole("button", { name: "Empezar 7 días gratis" });
+    await next();
+    const go = screen.getByRole("button", { name: "Empezar 7 días gratis" });
     expect(screen.getByText("Hoy pagas").nextSibling.textContent).toBe("$0");
     expect(screen.getByText("Primer cobro").nextSibling.textContent).toMatch(/^\$19[.,]900 el /);
     fireEvent.click(go);
@@ -49,14 +53,15 @@ describe("paying for Plus", () => {
     expect(pay.askMethod).not.toHaveBeenCalled();
     accept();
     fireEvent.click(go);
-    expect(await screen.findByText("Estás en tus días gratis")).toBeTruthy();
+    expect(await screen.findByText(/Estás en tus días gratis/)).toBeTruthy();
     expect(pay.subscribe).toHaveBeenCalledWith(expect.objectContaining({ token: "tok_1", type: "CARD", trial: true, amount: 1990000, email: "ana@correo.com", accept: expect.objectContaining({ terms: "T", data: "D", adult: true }) }));
     expect(onPlus).toHaveBeenCalled();
     expect(screen.getByText("3 de enero de 2027", { selector: "dd" })).toBeTruthy();
   });
   it("a card that already had the free days can pay the first month", async () => {
     const { pay } = show(NEW, { subscribe: vi.fn(async () => { throw new Error("trial_used"); }) });
-    const go = await screen.findByRole("button", { name: "Empezar 7 días gratis" });
+    await next();
+    const go = screen.getByRole("button", { name: "Empezar 7 días gratis" });
     accept(); fireEvent.click(go);
     const paid = await screen.findByRole("button", { name: /^Suscribirme · \$19[.,]900 al mes$/ });
     expect(screen.getByRole("alert").textContent).toMatch(/ya usó los días gratis/);
@@ -65,7 +70,8 @@ describe("paying for Plus", () => {
   });
   it("one month goes to Wompi's page and does not renew", async () => {
     const { pay } = show(NEW);
-    fireEvent.click(await screen.findByRole("radio", { name: /Solo un mes/ }));
+    await next();
+    fireEvent.click(screen.getByRole("radio", { name: /Solo un mes/ }));
     expect(screen.queryByText("Después")).toBeNull();
     accept();
     fireEvent.click(screen.getByRole("button", { name: /^Pagar un mes/ }));
@@ -74,7 +80,7 @@ describe("paying for Plus", () => {
   });
   it("shows the next charge and cancels in two taps", async () => {
     const { pay } = show([{ ...NEW, until: SUB.next, sub: SUB }, { ...NEW, trial: 0, until: SUB.next, sub: { ...SUB, status: "canceled" } }]);
-    expect(await screen.findByText("Tu suscripción")).toBeTruthy();
+    expect(await screen.findByText(/Se renueva cada mes/)).toBeTruthy();
     expect(screen.getByText("27 de enero de 2027", { selector: "dd" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar la suscripción" }));
     expect(screen.getByText(/Sigues con Plus hasta el 27 de enero de 2027/)).toBeTruthy();
@@ -86,21 +92,23 @@ describe("paying for Plus", () => {
     show({ ...NEW, trial: 0, until: SUB.next, last: { status: "approved", kind: "once", plan: "plus", amount: 1990000, at: "2026-12-27T15:00:00Z" } });
     expect(await screen.findByText("Tu plan ahora")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Cóndor Plus" })).toBeTruthy();
-    expect(screen.getByText(/Un solo mes, no se renueva/).textContent).toMatch(/27 de enero de 2027/);
-    expect(screen.getByRole("heading", { name: "No hay nada que cancelar" })).toBeTruthy();
+    expect(screen.getByText(/no se renueva y no hay nada que cancelar/)).toBeTruthy();
+    expect(screen.getByText("Termina").nextSibling.textContent).toBe("27 de enero de 2027");
     expect(screen.queryByRole("button", { name: "Cancelar la suscripción" })).toBeNull();
     // Nothing for sale until it is asked for
     expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.queryByRole("button", { name: /Suscribirme/ })).toBeNull();
-    expect(screen.queryByText("preguntas cada día", { selector: "strong" })).toBeNull();
+    expect(screen.queryByRole("table")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Alargar o cambiar de plan/ }));
     expect(screen.getByRole("radio", { name: "Mes a mes" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(screen.getByRole("button", { name: /Suscribirme/ })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/días gratis/); // this account has none left
   });
   it("with a subscription the shop does not open at all", async () => {
     show({ ...NEW, until: SUB.next, sub: SUB });
-    expect((await screen.findByText(/Se renueva cada mes/)).textContent).toMatch(/27 de enero de 2027/);
+    expect(await screen.findByText(/Se renueva cada mes/)).toBeTruthy();
+    expect(screen.getByText("Próximo cobro").nextSibling.textContent).toBe("27 de enero de 2027");
     expect(screen.queryByRole("button", { name: /Alargar o cambiar/ })).toBeNull();
     expect(screen.queryByRole("radio")).toBeNull();
   });
@@ -128,8 +136,7 @@ describe("paying for Plus", () => {
   });
   it("the exam plan: pick the calendar, one payment until that day", async () => {
     const { pay } = show(NEW);
-    await screen.findByText("Hoy pagas");
-    fireEvent.click(screen.getByRole("radio", { name: "Hasta el examen" }));
+    await next("Hasta el examen");
     fireEvent.click(screen.getByRole("radio", { name: /Calendario A/ }));
     expect(screen.getByText("Plus hasta el").nextSibling.textContent).toBe("22 de agosto de 2027");
     expect(screen.queryByText("Después")).toBeNull();
@@ -139,8 +146,7 @@ describe("paying for Plus", () => {
   });
   it("the route: the score chosen travels with the payment, and no score is promised", async () => {
     const { pay } = show(NEW);
-    await screen.findByText("Hoy pagas");
-    fireEvent.click(screen.getByRole("radio", { name: "Ruta 300+" }));
+    await next("Ruta 300+");
     fireEvent.click(screen.getByRole("radio", { name: /^350/ }));
     expect(screen.getAllByText(/ningún plan puede asegurarlo/).length).toBeGreaterThan(0);
     accept();
@@ -149,8 +155,7 @@ describe("paying for Plus", () => {
   });
   it("a parche has no free days and is charged every month", async () => {
     const { pay } = show(NEW);
-    await screen.findByText("Hoy pagas");
-    fireEvent.click(screen.getByRole("radio", { name: "Plan Parche" }));
+    await next("Plan Parche");
     expect(screen.getByText("Hoy pagas").nextSibling.textContent).toMatch(/59/);
     accept();
     fireEvent.click(screen.getByRole("button", { name: /^Pagar el parche/ }));
@@ -171,14 +176,15 @@ describe("paying for Plus", () => {
     expect((await screen.findByLabelText("Código del parche")).value).toBe("ABCD2345");
     expect(window.location.search).toBe("");
     fireEvent.click(screen.getByRole("button", { name: "Entrar al parche" }));
-    expect((await screen.findByText(/Estás en el parche de/)).textContent).toMatch(/Juan.*27 de enero de 2027/);
+    expect((await screen.findByText(/Estás en el parche de/)).textContent).toMatch(/Juan/);
+    expect(screen.getByText("Plus hasta el").nextSibling.textContent).toBe("27 de enero de 2027");
     expect(pay.join).toHaveBeenCalledWith("abcd2345");
     expect(onPlus).toHaveBeenCalled();
     expect(localStorage.getItem("condor:plus-code")).toBeNull();
   });
   it("says when the parche is full", async () => {
     show(NEW, { join: vi.fn(async () => { throw new Error("full"); }) });
-    fireEvent.click(await screen.findByRole("button", { name: "Tengo el código de un parche" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Tengo el código de un parche/ }));
     fireEvent.change(screen.getByLabelText("Código del parche"), { target: { value: "abcd-2345" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar al parche" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/cuatro personas/);

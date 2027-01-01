@@ -18,16 +18,18 @@ function show({ states = [ME], details = { value: 19900, currency: "COP", trial:
   render(<Plans signedIn prices={{ ...PRICES, published: true, deal: null }} onBack={() => {}} pay={pay} google={google} />);
   return { pay, google };
 }
+const next = async () => fireEvent.click(await screen.findByRole("button", { name: "Probar 7 días gratis" }));
 
 describe("Plus inside the Android app", () => {
   it("shows Google's price and free days, and nothing about Wompi or paying elsewhere", async () => {
     const { pay, google } = show({ states: [ME, { ...ME, until: FAR, sub: { status: "trial", method: "PLAY", sku: "plus_19900", label: "Google Play", amount: 1990000, next: FAR, plan: "plus" } }] });
+    await next();
     const go = await screen.findByRole("button", { name: "Empezar 7 días gratis" });
     expect(pay.me).toHaveBeenCalledWith("play");
     expect(document.body.textContent).not.toMatch(/wompi|PSE|Bancolombia|colegio\?/i);
     expect(document.querySelector('a[href*="propuesta"]')).toBeNull();
     fireEvent.click(go);
-    expect(await screen.findByText("Estás en tus días gratis")).toBeTruthy();
+    expect(await screen.findByText(/Estás en tus días gratis/)).toBeTruthy();
     expect(pay.playBuy).toHaveBeenCalledWith({ plan: "plus", amount: 1990000 });
     expect(pay.playDone).toHaveBeenCalledWith({ sku: "plus_19900", token: "TOK" });
     expect(google.remember).toHaveBeenCalledWith("TOK");
@@ -35,10 +37,12 @@ describe("Plus inside the Android app", () => {
   });
   it("no free days when Google gives none: it says what is paid today", async () => {
     show({ details: { value: 19900, currency: "COP", trial: 0 } });
+    await next();
     expect(await screen.findByRole("button", { name: /Suscribirme · \$19[.,]900 al mes/ })).toBeTruthy();
   });
   it("closing Google's window leaves everything as it was", async () => {
     const { pay } = show({ open: vi.fn(async () => null) });
+    await next();
     fireEvent.click(await screen.findByRole("button", { name: "Empezar 7 días gratis" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Empezar 7 días gratis" }).disabled).toBe(false));
     expect(pay.playDone).not.toHaveBeenCalled();
@@ -47,6 +51,7 @@ describe("Plus inside the Android app", () => {
   it("a slow connection asks for one more tap, without asking the server again", async () => {
     let n = 0;
     const { pay } = show({ open: vi.fn(async () => { if (!n++) throw new Error("play_again"); return null; }) });
+    await next();
     fireEvent.click(await screen.findByRole("button", { name: "Empezar 7 días gratis" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/otra vez/);
     fireEvent.click(screen.getByRole("button", { name: "Empezar 7 días gratis" }));
@@ -55,11 +60,13 @@ describe("Plus inside the Android app", () => {
   });
   it("a purchase nobody could match is never shown as done", async () => {
     show({ done: { status: "refused" } });
+    await next();
     fireEvent.click(await screen.findByRole("button", { name: "Empezar 7 días gratis" }));
     expect((await screen.findByRole("alert")).textContent).toMatch(/no confirmó esa compra/);
   });
   it("without Google Play it says what to do, and never offers another way to pay", async () => {
     show({ details: null });
+    await next();
     expect((await screen.findByRole("alert")).textContent).toMatch(/Actualiza Google Play/);
     expect(document.body.textContent).not.toMatch(/wompi/i);
   });

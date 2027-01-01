@@ -232,6 +232,7 @@ export default function App() {
   const [quickQuestion] = useState(() => readQuickQuestion());
   const quickAreaTried = useRef(false);
   // The founder's dashboard (#admin, #admin/personas…): only accounts in app_admins get data (migrations 0037, 0040).
+  const [planStep, setPlanStep] = useState(null); // Planes: screens/Plans.jsx
   const [adminPage, setAdminPage] = useState(() => typeof window !== "undefined" && window.location.hash.startsWith("#admin"));
   // Growth pages by address (docs/growth/LEDGER.md): #admin/crecimiento (control room). Amigos (migration 0052):
   // #amigos, #amigos/agregar/<código> (a friend's link), #amigos/parches, #parche/<código> (a parche's invitation).
@@ -890,9 +891,10 @@ export default function App() {
     setLive(null);
   };
 
+  useEffect(() => { if (view !== "plans") setPlanStep(null); }, [view]); // Planes always opens on its first step
   // The phone's Back button goes to the screen before (lib/backButton.js). Leaving an exam that way keeps it to be
   // finished later, like its own X; a screen whose exam is no longer open becomes Inicio.
-  useBackButton({ view, ...(view === "subjects" ? { subjectTab, subjectId } : view === "progress" ? { progressTab } : view === "friends" ? { friendsTab } : {}) }, (to) => {
+  useBackButton({ view, ...(view === "subjects" ? { subjectTab, subjectId } : view === "progress" ? { progressTab } : view === "friends" ? { friendsTab } : view === "plans" ? { planStep } : {}) }, (to) => {
     const done = to.view === "results" || to.view === "review";
     const lost = done ? !attempt?.submittedAt : to.view === "test" ? !attempt || attempt.submittedAt : to.view === "livePlay" ? !live : false;
     if (view === "test" || lost) setAttempt(null);
@@ -900,6 +902,7 @@ export default function App() {
     if ("subjectTab" in to) { setSubjectTab(to.subjectTab); setSubjectId(to.subjectId); }
     if ("progressTab" in to) setProgressTab(to.progressTab);
     if ("friendsTab" in to) setFriendsTab(to.friendsTab);
+    if ("planStep" in to) setPlanStep(to.planStep);
     setView(lost ? "home" : to.view);
   }, view === "teacher" || adminPage);
   // Off its screen the address is gone, so opening the same link again (#planes…) works.
@@ -1203,7 +1206,7 @@ export default function App() {
         ? <InvitePanel profile={auth.profile} onBack={() => { if (window.location.hash === "#invitar") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("home"); }} />
         : <FriendsSignIn onLogin={() => setView("login")} />)}
       {view === "login" && <Login onBack={() => setView("home")} />}
-      {view === "plans" && <Plans plus={signedIn && Boolean(quota?.plus)} email={signedIn ? auth.profile?.email ?? "" : ""} signedIn={signedIn} onLogin={() => go("login")} onPlus={() => setPlusAt(Date.now())} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
+      {view === "plans" && <Plans step={planStep} onStep={setPlanStep} plus={signedIn && Boolean(quota?.plus)} email={signedIn ? auth.profile?.email ?? "" : ""} signedIn={signedIn} onLogin={() => go("login")} onPlus={() => setPlusAt(Date.now())} onInvite={signedIn && auth.profile?.role === "student" ? () => go("invite") : null}
         onBack={() => { if (window.location.hash === "#planes") { history.replaceState(null, "", window.location.pathname + window.location.search); setHashNow(""); } go("profile"); }} />}
       {view === "history" && <History onBack={() => setView("home")} onNew={() => setView("setup")} onOpen={openFromHistory} />}
       {view === "reports" && <Reports onBack={() => setView("profile")} onPractice={() => setView("setup")} onOpen={openFromReport} />}
