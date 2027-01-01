@@ -105,10 +105,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 }
 
 /* 7 · Student home. The next task is a big owl-green card; subjects are the landing's coloured cards, slightly tilted. */
-#root .sh-hero { background: #306B33; border: 0; color: #F2F5EF; border-radius: 28px; padding: 22px 24px; box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.2); }
-#root .sh-hero .label { color: var(--accent); }
-#root .sh-hero .caption { color: #DDEBD5; }
-#root .sh-hero-text strong { font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; font-size: clamp(22px, 2.6vw, 36px); line-height: 0.98; letter-spacing: -0.01em; }
 
 /* 8 · The question. Options never justify (the booklets' text-align:justify opened gaps between words on a phone). */
 #root .option [style*="text-align:justify"], #root .option [style*="text-align: justify"] { text-align: left !important; }
@@ -466,16 +462,6 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 @keyframes owl-rise { from { transform: translateY(70%); } }
 @keyframes owl-grip { from { opacity: 0; transform-origin: 50% 100%; } }
 @keyframes owl-duck { 0%, 90%, 100% { transform: none; } 93% { transform: translateY(26%); } 96% { transform: translateY(-3%); } }
-/* Student Inicio: same owl, over the left end of the big button (phone) or the card's bottom edge (desktop). */
-#root .sh-hero { position: relative; }
-#root .sh-hero .sh-peek { grid-column: 1; grid-row: 1; align-self: end; position: relative; z-index: 2; pointer-events: none; overflow: visible;
-  margin: 0 0 -24px 2px; filter: drop-shadow(2px 0 0 var(--cx-cream)) drop-shadow(-2px 0 0 var(--cx-cream)) drop-shadow(0 -2px 0 var(--cx-cream)) drop-shadow(0 4px 4px rgba(0, 0, 0, 0.25)); }
-#root .sh-hero .primary { position: relative; z-index: 1; }
-@media (max-width: 600px) { #root .sh-hero .sh-peek { width: 84px; height: auto; margin-bottom: -16px; } }
-@media (min-width: 801px) {
-  #root .sh-hero { padding-bottom: 20px; }
-  #root .sh-hero .sh-peek { margin: 0 0 -30px; }
-}
 /* Desktop: the buttons sit in one row on the left, so he peeks over the card's bottom edge instead. */
 @media (min-width: 801px) {
   #root .td-hero { padding-bottom: 20px; }
@@ -548,36 +534,11 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 
 #root .t-trial-go { font-weight: 700; font-size: 13px; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 3px; }
 
-/* 7b · Inicio: one cream ticket with the score, the countdown, the streak and the XP; the same paper as the teacher's. */
+/* 7b · Inicio and Tareas. */
 #root .home-head .greet h1 { margin: 0; font-family: var(--cx-display); font-weight: 800; text-transform: uppercase; letter-spacing: -0.015em; line-height: 0.96; font-size: clamp(26px, 3.6vw, 46px); }
-.sh-ticket { display: grid; grid-template-columns: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr)); padding: 6px; border-radius: 26px; background: var(--cx-cream); color: var(--cx-ink);
-  background-image: linear-gradient(rgba(43, 95, 46, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(43, 95, 46, 0.08) 1px, transparent 1px); background-size: 28px 28px; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2); }
-.sh-ticket > * { min-width: 0; padding: 16px 20px; }
-.sh-ticket > * + * { border-left: 2.5px dashed #CFC8B4; }
-.sh-ticket .label { color: #4C5650; }
-.sh-tk-score { display: grid; gap: 4px; align-content: start; }
-.sh-tk-score > strong { font: 800 clamp(40px, 5vw, 64px)/0.95 var(--cx-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.sh-tk-score > strong:has(.cx-script) { font-size: clamp(26px, 3vw, 38px); letter-spacing: -0.02em; }
-.sh-tk-score .cx-script { color: #377B3A; }
-.sh-tk-score small { font: 700 16px Figtree, sans-serif; letter-spacing: 0; color: #4C5650; }
-.sh-tk-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; align-items: center; font-weight: 600; font-size: 14px; color: #4C5650; }
-.sh-tk-foot button { all: unset; cursor: pointer; min-height: 32px; display: inline-flex; align-items: center; font-weight: 800; color: #2B5F2E; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.sh-ticket button:focus-visible { outline: 3px solid #2F5FD0; outline-offset: 2px; }
-/* The rail: the owl stands on the score and the flag is the goal. */
-.rail { padding: 40px 16px 10px 14px; }
-.rail-track { position: relative; display: block; height: 14px; border-radius: 99px; background: #DED8C6; border: 2px solid var(--cx-ink); }
-.rail-track > span { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--accent); border-right: 2px solid var(--cx-ink); transition: width 0.9s var(--cx-ease); }
-.rail-track > em { position: absolute; bottom: 5px; translate: -50% 0; line-height: 0; transition: left 0.9s var(--cx-spring); }
-.rail-track > i { position: absolute; bottom: -2px; width: 3px; height: 44px; background: var(--cx-ink); font-style: normal; }
-.rail-track > i b { position: absolute; left: 3px; top: 0; padding: 2px 9px 3px 6px; background: #FF6FAE; color: var(--cx-ink); font: 800 13px/1.2 Figtree, sans-serif; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%); }
 .tk-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
 .tk-list { display: grid; gap: 12px; min-width: 0; }
 @media (max-width: 900px) { .tk-grid { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) {
-  .sh-ticket { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sh-tk-score { grid-column: 1 / -1; padding: 14px 14px 12px; }
-}
-@media (prefers-reduced-motion: reduce) { .rail-track > span, .rail-track > em { transition: none; } }
 
 /* The whole-course tile among the subject cards: paper, like the score ticket. */
 #root .sj-course-card { --c: #F6F3EA; background-color: #F6F3EA; }

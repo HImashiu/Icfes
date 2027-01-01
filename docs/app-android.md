@@ -19,7 +19,7 @@ dentro de la app no aparece Wompi, y en la página no aparece Google Play. Es el
    tiene que probar la app con 12 personas durante 14 días seguidos antes de publicarla; una de empresa no, pero pide el
    número D-U-N-S.
 2. **Crear la app**: nombre «Cóndor: ICFES Saber 11», español (Latinoamérica), aplicación, gratis. Aceptar la firma de Google Play
-   y subir `condor-1.0.0.aab` en Prueba interna.
+   y subir `condor-1.0.1.aab` en Prueba interna.
 3. **Perfil de pagos** en Play Console, para recibir la plata.
 4. **Llave para el servidor.** En Google Cloud: un proyecto, activar «Google Play Android Developer API», crear una cuenta de
    servicio y bajar su llave JSON. En Play Console, Usuarios y permisos: invitar el correo de esa cuenta con «Ver datos
@@ -113,7 +113,8 @@ cd android && CONDOR_KEYS=/ruta/keystore.properties gradle :app:bundleRelease
 ```
 
 Queda en `android/app/build/outputs/bundle/release/app-release.aab`. Cada subida necesita un `versionCode` mayor en
-`android/app/build.gradle`. Los iconos salen de `python3 android/icons.py`.
+`android/app/build.gradle` (la 1.0.0 se cerraba al abrir: la biblioteca de Google activa `ManageDataLauncherActivity` en cada
+arranque y esa pantalla tiene que estar declarada en `AndroidManifest.xml`). Los iconos salen de `python3 android/icons.py`.
 
 ## Cómo se comporta
 

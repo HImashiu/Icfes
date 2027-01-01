@@ -2,14 +2,14 @@ import { TourButton } from "../components/tour/Tour.jsx";
 import { useMemo, useState } from "react";
 import Bubbles from "../components/Bubbles.jsx";
 import Icon from "../components/Icon.jsx";
-import { OwlPeek } from "../components/Mascot.jsx";
-import { ScoreRail } from "../components/Measures.jsx";
+import { AreaGlyph, areaTone } from "../components/ScreenHead.jsx";
 import HomeRow from "../components/HomeRow.jsx";
 import { dueText } from "../components/TaskRow.jsx";
 import { fmtInt } from "../lib/brand.js";
 import { formatClock } from "../lib/exam.js";
 import { loadHistory } from "../lib/local.js";
 import { ALBUM_AREAS, albumOf, loadStuck } from "../lib/album.js";
+import { SESSION_HINT } from "../lib/booklets.js";
 import { nextSession, scoreSummary } from "../lib/simulacro.js";
 import { firstSession } from "../components/ScoreCard.jsx";
 import { activeAnnouncements } from "../lib/announcements.js";
@@ -23,8 +23,8 @@ import { isOpenNow, whenLabel } from "../lib/live.js";
 
 const DAYS = ["L", "M", "X", "J", "V", "S", "D"];
 
-// Inicio answers one question: what do I do now? One green card with that, one list with whatever else is waiting, and
-// one card with how it is going. Everything else is one tap away in the menu (Practicar, Progreso) and not repeated here.
+// Inicio answers one question: what do I do now? One card with that, in the colour of its subject; one list with
+// whatever else is waiting; and one card with the score: what it is made of, or the two sessions it takes. Everything else is one tap away in the menu (Practicar, Progreso) and not repeated here.
 // Progress is measured against the student's goal and past self, never against classmates.
 export default function Home({ sims = null, exam, resumable, onContinue, onFirstPractice = null, onSetup, xpSession, assigned, classes, course, onStartAssigned, onLive, realName, signedOut, onGo, exams = [], onStartSession, liveGames = [], onJoinGame = null, announcements = [], waiting = null, extra = null, condor = null, onFriends = null, quota = null }) {
   const now = Date.now();
@@ -69,6 +69,8 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
   const colorOf = (id) => subjects.find((x) => x.courseIds.includes(id))?.color ?? null;
   const pctOf = (area) => ins.areas?.find((x) => x.name === area)?.pct;
   const pick = (area) => onSetup({ scope: area, mode: "practice" });
+  const heroArea = areaTone(hero.area) ? hero.area : areaTone(hero.title) ? hero.title : null;
+  const scales = score.latest?.areas?.length ? score.latest.areas : null;
 
   return (
     <section className="home sh hm">
@@ -87,14 +89,15 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
         <TourButton className="sh-head-help" label="Ayuda" onClick={() => window.dispatchEvent(new CustomEvent("condor:student-tour"))} />
       </header>
 
-      <div className="sh-hero card" data-tour="s-hero">
-        <OwlPeek className="sh-peek" width={96} happy={ins.practicedToday} />
-        <div className="sh-hero-text">
-          <span className="label">{hero.kicker}</span>
+      <div className={heroArea ? "hm-hero" : "hm-hero all"} style={heroArea ? { "--c": areaTone(heroArea) } : undefined} data-tour="s-hero">
+        <div className="hm-hero-text">
+          <span className="hm-kicker">{hero.kicker}</span>
           <strong>{hero.title}</strong>
-          <span className="caption">{hero.text}</span>
+          <span>{hero.text}</span>
         </div>
-        <button type="button" className="primary" onClick={hero.go} disabled={!resumable && !next && !exam && !hero.free}>{hero.cta}</button>
+        {heroArea ? <AreaGlyph area={heroArea} className="hm-big" />
+          : <span className="hm-blocks" aria-hidden="true">{ALBUM_AREAS.map((a) => <i key={a} style={{ "--c": contextColor(a) }}><AreaGlyph area={a} /></i>)}</span>}
+        <button type="button" className="hm-go" onClick={hero.go} disabled={!resumable && !next && !exam && !hero.free}>{hero.cta} <Icon name="right" size={20} strokeWidth={3.2} /></button>
         {hero.total ? <Bubbles total={hero.total} done={hero.done} label={`${hero.done} de ${hero.total} respondidas`} />
           : used > 0 && !out ? <span className="hm-left">{quota.remaining === 1 ? "Te queda 1 pregunta hoy" : `Te quedan ${fmtInt(quota.remaining)} preguntas hoy`}</span> : null}
       </div>
@@ -129,7 +132,7 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
               <div className="hm-areas">
                 {ALBUM_AREAS.map((area) => (
                   <button key={area} type="button" style={{ "--c": contextColor(area) }} disabled={!exam} onClick={() => pick(area)}>
-                    <b>{areaShort(area)}</b><span>{pctOf(area) == null ? "Sin empezar" : `${pctOf(area)} % de aciertos`}</span>
+                    <b>{areaShort(area)}</b>{!scales && <span>{pctOf(area) == null ? "Sin empezar" : `${pctOf(area)} % bien`}</span>}<AreaGlyph area={area} />
                   </button>
                 ))}
               </div>
@@ -137,17 +140,39 @@ export default function Home({ sims = null, exam, resumable, onContinue, onFirst
           )}
         </section>
 
-        <section className="sh-ticket hm-me" aria-labelledby="hm-score">
-          <div className="sh-tk-score">
-            <h2 className="label" id="hm-score">{latest == null ? "Tu puntaje" : "Tu puntaje estimado"}</h2>
-            <strong>{latest == null ? <>¿Cuánto <span className="cx-script">sacarías</span> hoy?</> : <>{latest}<small> de 500</small></>}</strong>
-            <ScoreRail score={latest} target={goal.target} />
-            <span className="sh-tk-foot">
-              <span>{latest == null ? "Sale con las dos sesiones de un simulacro." : latest >= goal.target ? `Pasaste tu meta de ${goal.target}.` : `Te faltan ${goal.target - latest} puntos para tu meta.`}</span>
-              {session && examAccess(sims, session.slug) === "locked" ? <button type="button" onClick={() => onGo?.("plans")}><Icon name="lock" size={15} strokeWidth={3} /> Abrir la Sesión {session.n} con Plus</button>
-                : session ? <button type="button" onClick={() => onStartSession(session.slug)}>Hacer la Sesión {session.n} de {session.code}</button> : <button type="button" onClick={() => onGo?.("progress")}>Ver mi reporte</button>}
-            </span>
+        <section className="hm-me" aria-labelledby="hm-score">
+          <div className="hm-score">
+            <h2 id="hm-score">{latest == null ? "Tu puntaje" : "Tu puntaje estimado"}</h2>
+            {latest != null ? <>
+              <p className="hm-num"><b>{latest}</b> de 500</p>
+              <p>{latest >= goal.target ? `Pasaste tu meta de ${goal.target}.` : `Te faltan ${goal.target - latest} puntos para tu meta de ${goal.target}.`}</p>
+            </> : <p>Haz las dos sesiones de un simulacro y sale tu puntaje de 0 a 500.</p>}
+            {session && (
+              <div className="hm-slots">
+                {[1, 2].map((n) => {
+                  const done = score.open?.[`s${n}`], mine = session.n === n, shut = mine && examAccess(sims, session.slug) === "locked";
+                  const body = <><b>Sesión {n}</b><small>{SESSION_HINT[n]}</small><em className="hm-mini" aria-hidden="true">{ALBUM_AREAS.filter((a) => a !== (n === 1 ? "Inglés" : "Lectura crítica")).map((a) => <i key={a} style={{ "--c": contextColor(a) }}><AreaGlyph area={a} /></i>)}</em><span>{done ? <><Icon name="check" size={15} strokeWidth={3.5} /> Hecha</> : shut ? <><Icon name="lock" size={14} strokeWidth={3} /> Con Plus</> : mine ? <>Empezar <Icon name="right" size={15} strokeWidth={3.5} /></> : "Después"}</span></>;
+                  return mine ? <button key={n} type="button" className="now" aria-label={shut ? `Abrir la Sesión ${n} con Plus` : `Hacer la Sesión ${n} de ${session.code}`} onClick={() => (shut ? onGo?.("plans") : onStartSession(session.slug))}>{body}</button>
+                    : <div key={n} className={done ? "done" : undefined}>{body}</div>;
+                })}
+              </div>
+            )}
+            {!session && <button type="button" className="hm-report" onClick={() => onGo?.("progress")}>Ver mi reporte</button>}
           </div>
+          {(taught || scales) && (
+            <ul className="hm-bars" aria-label={scales ? "Por prueba, de 0 a 100" : "Aciertos por prueba"}>
+              {ALBUM_AREAS.map((area) => {
+                const v = scales ? scales.find((x) => x.name === area)?.scale : pctOf(area);
+                return (
+                  <li key={area} style={{ "--c": contextColor(area) }}>
+                    <button type="button" disabled={!exam} onClick={() => pick(area)} aria-label={`Practicar ${area}${v == null ? ", sin empezar" : `: ${v}${scales ? " de 100" : " % de aciertos"}`}`}>
+                      <span>{areaShort(area)}</span><b>{v == null ? "Practicar" : scales ? v : `${v} %`}</b><i><em style={{ width: `${v ?? 0}%` }} /></i>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
           <div className="hm-week" data-tour="s-goal">
             <div className="week-row mini" aria-hidden="true">
               {DAYS.map((d, i) => <span key={d + i} className={`day ${i <= todayIndex && weekly[i] > 0 ? (i === todayIndex ? "done today" : "done") : i === todayIndex ? "today" : "empty"}`}>{d}</span>)}

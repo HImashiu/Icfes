@@ -1,33 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ScoreRail } from "../src/components/Measures.jsx";
 import Album, { NewLaminas } from "../src/screens/Album.jsx";
 import Home from "../src/screens/Home.jsx";
 import { ALBUM_AREAS, albumOf, loadStuck, newLaminas } from "../src/lib/album.js";
 import { loadGoal, readQuickGoal, saveGoal } from "../src/lib/goal.js";
+import { setDemoHistory } from "../src/lib/local.js";
 import { clearQuickStart } from "../src/lib/quickStart.js";
 import { studentTour } from "../src/lib/tours.jsx";
 
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+afterEach(() => { cleanup(); setDemoHistory([]); });
 
 const exam = { title: "S11-A", questions: [{ key: "1", section: "Inglés" }], sections: [{ name: "Inglés", questions: [{ key: "1" }] }] };
 const exams = [{ slug: "S11-A_1ra" }, { slug: "S11-A_2da" }];
 const home = (props = {}) => render(<Home exam={exam} slug="S11-A_1ra" exams={exams} onGo={() => {}} onSetup={() => {}} onStartSession={() => {}} {...props} />);
-
-describe("the score against the goal", () => {
-  it("says there is no score yet instead of showing one", () => {
-    const { container } = render(<ScoreRail score={null} target={300} />);
-    expect(screen.getByRole("img", { name: /falta tu primer simulacro completo/ })).toBeTruthy();
-    expect(container.querySelector(".rail-track > span")).toBeNull();
-  });
-  it("places the score and the goal on the same 0 to 500 scale", () => {
-    const { container } = render(<ScoreRail score={250} target={400} />);
-    expect(container.querySelector(".rail-track > span").style.width).toBe("50%");
-    expect(container.querySelector(".rail-track > i").style.left).toBe("80%");
-  });
-});
 
 let id = 0;
 const attempt = (area, n, correct = 0) => {
@@ -35,6 +22,31 @@ const attempt = (area, n, correct = 0) => {
   return { id: `a${id}`, title: "Práctica", mode: "practice", at: Date.now() - 36e5, answered: n, total: n, keyed: true, correct, outOf: n, percent: (100 * correct) / n, xp: 10,
     perArea: [{ name: area, answered: n, correct, total: n }], right: keys.slice(0, correct), missed: keys.slice(correct), snapshot: { slug: "S11-A_1ra", scope: area, mode: "practice", answers: {}, times: {} } };
 };
+
+describe("the score on Inicio", () => {
+  const session = (n, percent) => { const a = attempt("Matemáticas", 40, Math.round(40 * percent)); return { ...a, mode: "timed", at: Date.now() - (3 - n) * 36e5, snapshot: { ...a.snapshot, slug: `S11-A_${n}${n === 1 ? "ra" : "da"}`, scope: "all", mode: "timed" } }; };
+  it("says there is no score yet and starts the first session from its slot", () => {
+    const onStartSession = vi.fn();
+    const { container } = home({ onStartSession });
+    expect(screen.getByText(/sale tu puntaje de 0 a 500/)).toBeTruthy();
+    expect(container.querySelector(".hm-num")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Hacer la Sesión 1 de S11-A" }));
+    expect(onStartSession).toHaveBeenCalledWith("S11-A_1ra");
+  });
+  it("marks the session done and offers the other one", () => {
+    setDemoHistory([session(1, 0.5)]);
+    const { container } = home();
+    expect(container.querySelector(".hm-slots .done").textContent).toContain("Hecha");
+    expect(screen.getByRole("button", { name: "Hacer la Sesión 2 de S11-A" })).toBeTruthy();
+  });
+  it("shows the number, always as an estimate, once both are done", () => {
+    setDemoHistory([session(2, 0.6), session(1, 0.5)]);
+    const { container } = home();
+    expect(screen.getByRole("heading", { name: "Tu puntaje estimado" })).toBeTruthy();
+    expect(Number(container.querySelector(".hm-num b").textContent)).toBeGreaterThan(0);
+    expect(container.querySelector(".hm-slots")).toBeNull();
+  });
+});
 
 describe("the album", () => {
   it("has four láminas per test and one page of milestones, all empty at the start", () => {

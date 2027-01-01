@@ -2376,11 +2376,6 @@ button.rc-dest:hover { border-color: var(--accent); }
 .home.sh { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1180px; }
 .sh .home-head { grid-column: 1 / -1; }
 .sh-live { flex: none; }
-.sh-hero { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; background: linear-gradient(120deg, var(--accent-soft), var(--surface) 55%); }
-.sh-hero-text { display: grid; gap: 4px; min-width: 0; }
-.sh-hero-text strong { font-family: "Bricolage Grotesque", sans-serif; font-size: 22px; line-height: 1.15; }
-.sh-hero .primary { min-width: 160px; }
-.sh-hero .week-row { margin-top: 6px; }
 .sh-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 14px; align-items: start; }
 .sh-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .sh-card { display: grid; gap: 8px; }
@@ -2393,10 +2388,6 @@ button.rc-dest:hover { border-color: var(--accent); }
   .sh-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
-  .sh-hero { grid-template-columns: auto minmax(0, 1fr); padding: 14px; gap: 10px 12px; }
-  .sh-hero .mascot { width: 64px; height: 64px; }
-  .sh-hero .primary { grid-column: 1 / -1; min-height: 46px; }
-  .sh-hero-text strong { font-size: 18px; }
   .sh-live { width: 38px; min-height: 38px; padding: 0; justify-content: center; }
   .sh-live span { display: none; }
   .sh .home-head .pills .pill { padding: 0 8px; }

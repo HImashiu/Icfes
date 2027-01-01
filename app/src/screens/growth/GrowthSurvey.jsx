@@ -34,7 +34,7 @@ export default function GrowthSurvey({ profile }) {
       {which === "canal" && (
         <>
           <b>¿Cómo conociste Cóndor?</b>
-          <div className="chips" style={{ marginTop: 8 }}>
+          <div className="chips">
             {CANAL.map(([v, l]) => <button key={v} type="button" className="chip" onClick={() => answerSurvey("canal", { c: v }).then(() => finish("¡Gracias!"), () => finish(""))}>{l}</button>)}
           </div>
         </>
