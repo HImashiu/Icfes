@@ -255,7 +255,6 @@ button.card { text-align: left; width: 100%; }
 .tip { display: flex; gap: 12px; align-items: center; }
 
 /* Setup */
-.setup { display: grid; gap: 14px; padding-bottom: 96px; }
 .booklet { display: grid; gap: 10px; }
 .booklet-pick { display: grid; gap: 6px; }
 select.booklet-pick {
@@ -521,7 +520,7 @@ select.booklet-pick {
 
   .home { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; max-width: 880px; margin: 0 auto; }
   .home-head, .quick-grid, .sample-note { grid-column: 1 / -1; }
-  .setup, .results, .review, .profile { max-width: 880px; margin: 0 auto; }
+  .results, .review, .profile { max-width: 880px; margin: 0 auto; }
   .setup .mode-cards { grid-template-columns: 1fr 1fr; }
   .results { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
   .results-hero, .stat-grid, .notice { grid-column: 1 / -1; }
@@ -551,7 +550,7 @@ select.booklet-pick {
   .app:has(> .teacher) { max-width: none; padding: 0; }
   .sticky-cta { left: 232px; }
   .home { max-width: 1040px; }
-  .setup, .results, .review, .profile { max-width: 1040px; }
+  .results, .review, .profile { max-width: 1040px; }
   .review { max-width: 1040px; }
   .profile { max-width: 760px; }
 }
@@ -1216,11 +1215,11 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .home > *, .setup > *:not(.sticky-cta), .results > *, .history > *, .profile > *, .reports > * {
   animation: rise-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.home > :nth-child(2), .setup > :nth-child(2), .results > :nth-child(2), .history > :nth-child(2), .profile > :nth-child(2) { animation-delay: 0.05s; }
-.home > :nth-child(3), .setup > :nth-child(3), .results > :nth-child(3), .history > :nth-child(3), .profile > :nth-child(3) { animation-delay: 0.1s; }
-.home > :nth-child(4), .setup > :nth-child(4), .results > :nth-child(4), .history > :nth-child(4), .profile > :nth-child(4) { animation-delay: 0.15s; }
-.home > :nth-child(5), .setup > :nth-child(5), .results > :nth-child(5), .history > :nth-child(5), .profile > :nth-child(5) { animation-delay: 0.2s; }
-.home > :nth-child(n+6), .setup > :nth-child(n+6), .results > :nth-child(n+6), .history > :nth-child(n+6), .profile > :nth-child(n+6) { animation-delay: 0.25s; }
+.home > :nth-child(2), .results > :nth-child(2), .history > :nth-child(2), .profile > :nth-child(2) { animation-delay: 0.05s; }
+.home > :nth-child(3), .results > :nth-child(3), .history > :nth-child(3), .profile > :nth-child(3) { animation-delay: 0.1s; }
+.home > :nth-child(4), .results > :nth-child(4), .history > :nth-child(4), .profile > :nth-child(4) { animation-delay: 0.15s; }
+.home > :nth-child(5), .results > :nth-child(5), .history > :nth-child(5), .profile > :nth-child(5) { animation-delay: 0.2s; }
+.home > :nth-child(n+6), .results > :nth-child(n+6), .history > :nth-child(n+6), .profile > :nth-child(n+6) { animation-delay: 0.25s; }
 .sticky-cta { animation: slide-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 
 /* Tappable cards and chips press down a little. */
@@ -2447,20 +2446,6 @@ button.sp-row:hover { background: var(--surface-2); }
 }
 
 /* Nuevo simulacro: choices on the left, a live summary on the right */
-.su-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
-.su-col { display: grid; gap: 14px; min-width: 0; align-content: start; }
-.su-mine { margin-left: 2px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); font-size: 12px; font-weight: 700; color: var(--text-2); }
-.su-summary { display: grid; gap: 10px; }
-.su-title { font-family: "Bricolage Grotesque", sans-serif; font-size: 22px; }
-.su-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.su-facts > span { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--bg); text-align: center; }
-.su-facts b { font-size: 15px; }
-.su-parts { display: grid; gap: 8px; }
-.su-part { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 84px; gap: 10px; align-items: center; font-size: 13.5px; }
-.su-part .caption { text-align: right; }
-@media (min-width: 768px) { .setup:has(.su-grid) { max-width: none; } }
-@media (min-width: 1200px) { .setup:has(.su-grid) { max-width: 1180px; margin: 0 auto; } }
-@media (max-width: 900px) { .su-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ===== Student side, round 2: home, materias, tareas, progreso, meta ===== */
 .subjects, .progress-screen { display: grid; gap: 14px; }
@@ -2569,8 +2554,6 @@ button.small, .primary.small, .secondary.small { min-height: 34px; padding: 6px 
 .sp-links { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* Nuevo simulacro › cuadernillo and session */
-.su-booklet { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.su-booklet .booklet-select { flex: 1 1 200px; }
 .su-sessions { width: auto; flex: 0 0 auto; }
 .su-sessions .seg { padding: 8px 16px; }
 
@@ -2604,7 +2587,6 @@ body:has(.bottom-nav) .demo-banner { bottom: 84px; }
   .sjp-kpis b { font-size: 20px; }
   .sjp-area { grid-template-columns: auto minmax(0, 1fr) auto; }
   .sjp-area .td-spark { display: none; }
-  .su-booklet .booklet-select { flex-basis: 100%; }
   .su-sessions { width: 100%; }
   .su-sessions .seg { flex: 1; }
 }

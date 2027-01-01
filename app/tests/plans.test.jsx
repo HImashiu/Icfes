@@ -124,7 +124,7 @@ describe("Practicar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Repasar 2 errores" }));
     expect(onRepechaje).toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Hacer un simulacro" }));
-    expect(screen.getByRole("heading", { name: "Simulacro" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Simulacro" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("button", { name: "Empezar · 2 preguntas" })).toBeTruthy();
   });
   it("offers Plus when the free questions run out, and not to someone who has it", () => {
@@ -138,7 +138,17 @@ describe("Practicar", () => {
     expect(screen.queryByRole("button", { name: /Invitar amigos/ })).toBeNull();
     cleanup();
     show({ quota: { used: 45, limit: 100, remaining: 55, plus: true }, onPlus });
-    expect(screen.getByText("quedan 55 de 100 preguntas")).toBeTruthy();
+    expect(screen.getByText("Hoy te quedan 55 de 100 preguntas.")).toBeTruthy();
+  });
+  it("a simulacro asks for the session first, in plain sight", () => {
+    const onPickExam = vi.fn(), onStart = vi.fn();
+    show({ preset: { scope: "all", mode: "timed" }, exams: [{ slug: "S11-A_1ra", status: "ready" }, { slug: "S11-A_2da", status: "ready" }], onPickExam, onStart });
+    expect(screen.getByRole("radio", { name: /Sesión 1/ }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("radio", { name: /Sesión 2/ }));
+    expect(onPickExam).toHaveBeenCalledWith("S11-A_2da");
+    fireEvent.click(screen.getByRole("radio", { name: /Como cuadernillo/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Empezar/ }));
+    expect(onStart).toHaveBeenCalledWith("all", "timed", expect.any(Array), null);
   });
   it("starts a normal practice within the allowance", () => {
     const onStart = vi.fn();

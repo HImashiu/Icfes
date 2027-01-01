@@ -325,7 +325,7 @@ body { background-image: linear-gradient(var(--cx-grid) 1px, transparent 1px), l
 /* Chips and pills: chunky, lime when on. */
 #root .chip { min-height: 40px; border: 1.5px solid var(--line); box-shadow: 0 3px 0 var(--line); font-weight: 700; transition: transform 0.15s var(--cx-spring), background-color 0.15s; }
 #root .chip:active { transform: translateY(2px); box-shadow: none; }
-#root .chip.on .muted, #root .chip.on .su-mine { color: var(--cx-ink); opacity: 0.78; }
+#root .chip.on .muted { color: var(--cx-ink); opacity: 0.78; }
 #root .chip.on { background: var(--accent); color: var(--cx-ink); border: 1.5px solid var(--cx-ink); box-shadow: 0 3px 0 var(--accent-shadow); }
 #root .badge { border-radius: 999px; font-weight: 800; padding: 4px 10px; }
 /* Segmented controls and tab strips: the current one is a lime tile. */

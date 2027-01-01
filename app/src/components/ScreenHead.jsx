@@ -43,7 +43,7 @@ export function studentFacts(...which) {
   return which.map((k) => (typeof k === "string" ? all[k] : k)).filter(Boolean);
 }
 
-export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, mark = null, facts = null, children }) {
+export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, backLabel = "Volver", owl = true, happy = false, teacher = false, glyph = null, mark = null, facts = null, plain = false, children }) {
   const color = TONES[tone] ?? tone;
   // On a phone the strip of tabs scrolls: the open one is always in sight.
   const head = useRef(null);
@@ -51,6 +51,8 @@ export default function ScreenHead({ title, pre, sub, tone = "lima", onBack, bac
     const strip = head.current?.querySelector(".ph-tabs"); const on = strip?.querySelector(".on");
     if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
   });
+  // The main tabs: the name of the screen and its tabs, straight on the page, like Inicio.
+  if (plain) return <header className="ph-plain" ref={head} style={{ "--tone": color }}><h1>{title}</h1>{children}</header>;
   return (
     <>
     <span className="ph-wash" style={{ "--tone": color }} aria-hidden="true" />
