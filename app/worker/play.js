@@ -10,7 +10,8 @@
 //   cron, hourly                     renewals, payments that were waiting, refunds
 //
 // Secret PLAY_ACCOUNT: the JSON key of the service account that Play Console allows to see and manage orders.
-// ANDROID_CERTS: the SHA-256 fingerprints that may open condoricfes.com as the app (/.well-known/assetlinks.json).
+// ANDROID_CERTS (optional): more SHA-256 fingerprints, besides PLAY_CERTS, that may open condoricfes.com as the app
+// (/.well-known/assetlinks.json).
 //
 // A purchase that is not accepted ("acknowledged") in three days is given back by Google: that is what happens to one
 // this server cannot match with what somebody asked for. With Wompi's test keys only Google's test purchases count;
@@ -19,6 +20,13 @@ import { PLAY_PACKAGE, TRIAL_OFFER, isSubscription, planOfSku } from "../src/lib
 
 const API = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PLAY_PACKAGE}`;
 const CERT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+// Every key Google Play signs the app with: Play Console, Play app signing, «Copy all certificate fingerprints». They are
+// public (any installed copy shows them). A phone gets the app signed with one or another, so all of them have to be here.
+export const PLAY_CERTS = [
+  "60:FD:CE:23:73:69:D5:A7:96:A8:F1:FC:12:A3:09:83:04:08:B4:DB:B4:9A:D0:4B:C4:98:AF:7A:88:26:96:7C",
+  "A8:74:92:00:79:59:87:DC:B8:EE:F0:43:F9:6F:40:85:8B:34:3F:D8:A8:13:58:FD:66:EE:B3:CA:7A:ED:7B:13",
+  "D4:BF:CE:A8:5B:17:E7:94:41:E2:48:AC:52:80:59:EA:72:A7:9F:4F:CB:3B:BC:B7:FF:A3:3D:46:EC:EF:35:49",
+];
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const TOKEN = /^[\w.-]{20,1500}$/;
 const log = (o) => console.log(JSON.stringify({ play: 1, ...o }));
@@ -131,8 +139,9 @@ export async function playCron(env, deps) {
 
 // Tells Android that the app and this site are the same, so it opens without a browser bar and can sell.
 export function assetLinks(env) {
-  const certs = String(env.ANDROID_CERTS ?? "").toUpperCase().split(/[\s,]+/).filter((c) => CERT.test(c));
-  return new Response(JSON.stringify(certs.length ? [{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: PLAY_PACKAGE, sha256_cert_fingerprints: certs } }] : []), {
+  const more = String(env.ANDROID_CERTS ?? "").toUpperCase().split(/[\s,]+/).filter((c) => CERT.test(c));
+  const certs = [...new Set([...PLAY_CERTS, ...more])];
+  return new Response(JSON.stringify([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: PLAY_PACKAGE, sha256_cert_fingerprints: certs } }]), {
     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" },
   });
 }

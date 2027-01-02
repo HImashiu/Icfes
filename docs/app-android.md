@@ -38,12 +38,9 @@ dentro de la app no aparece Wompi, y en la página no aparece Google Play. Es el
 
    Sin `--apply` solo muestra la lista. Se repite si cambian los precios. Si Google rechaza la versión de regiones,
    `PLAY_REGIONS_VERSION` lleva la que diga el mensaje.
-6. **Unir la app con el sitio.** En Play Console, Integridad de la app, copiar las dos huellas SHA-256 (la de firma y la de subida)
-   separadas por coma:
-
-   ```bash
-   npx wrangler secret put ANDROID_CERTS
-   ```
+6. **Unir la app con el sitio.** Hecho el 2 de enero de 2027: las tres huellas están en `PLAY_CERTS` (`app/worker/play.js`).
+   Si Google cambia la llave, en Play Console, Protected with Play, Play Store protection, Manage Play app signing, «Copy all
+   certificate fingerprints», y se agregan ahí.
 
    https://condoricfes.com/.well-known/assetlinks.json debe mostrarlas. Sin esto la app abre con barra de navegador y no vende.
 7. **Base de datos**: migraciones 0062 y 0063. Después, publicar el sitio.

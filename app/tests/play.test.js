@@ -2,7 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../worker/index.js";
 import { payCron, payRoute } from "../worker/pay.js";
-import { assetLinks, googleToken, playAccount } from "../worker/play.js";
+import { PLAY_CERTS, assetLinks, googleToken, playAccount } from "../worker/play.js";
 import { PRICES, calendars, quoteOf } from "../src/lib/plans.js";
 import { isSubscription, planOfSku, playProducts, skuOf } from "../src/lib/playProducts.js";
 
@@ -65,10 +65,13 @@ describe("the products", () => {
 describe("the Android app and this site", () => {
   it("say they are the same only with good fingerprints", async () => {
     const good = Array(32).fill("AB").join(":");
-    expect(await assetLinks({ ANDROID_CERTS: `${good.toLowerCase()}, nope` }).json()).toEqual([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.condoricfes.app", sha256_cert_fingerprints: [good] } }]);
-    expect(await assetLinks({}).json()).toEqual([]);
+    expect(await assetLinks({ ANDROID_CERTS: `${good.toLowerCase()}, nope` }).json()).toEqual([{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: "com.condoricfes.app", sha256_cert_fingerprints: [...PLAY_CERTS, good] } }]);
+    expect((await assetLinks({}).json())[0].target.sha256_cert_fingerprints).toEqual(PLAY_CERTS);
+    expect(PLAY_CERTS).toHaveLength(3);
+    for (const c of PLAY_CERTS) expect(c).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
     const r = await worker.fetch(new Request("https://condoricfes.com/.well-known/assetlinks.json"), { ASSETS: { fetch: async () => new Response("no") } }, {});
     expect(r.headers.get("Content-Type")).toBe("application/json");
+    expect((await r.json())[0].target.sha256_cert_fingerprints).toEqual(PLAY_CERTS);
   });
   it("signs in to Google with a signature Google can check, and keeps the pass", async () => {
     const t = setup();
