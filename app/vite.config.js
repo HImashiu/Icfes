@@ -11,8 +11,24 @@ const stylesAfterBoot = {
   } },
 };
 
+// A finger does not hover: on a phone the last thing tapped stayed "hovered" (underlined, lifted) until the next tap.
+// So every :hover rule is only for a mouse. Some phones say they hover, and that is why the pointer is asked too.
+const hoverIsForMice = {
+  postcssPlugin: "hover-is-for-mice",
+  Once(root, { AtRule }) {
+    root.walkRules(/:hover/, (rule) => {
+      const hover = rule.selectors.filter((s) => s.includes(":hover"));
+      const rest = rule.selectors.filter((s) => !s.includes(":hover"));
+      const mouse = new AtRule({ name: "media", params: "(hover: hover) and (pointer: fine)" });
+      mouse.append(rule.clone({ selectors: hover }));
+      if (rest.length) { rule.selectors = rest; rule.after(mouse); } else rule.replaceWith(mouse);
+    });
+  },
+};
+
 export default defineConfig({
   plugins: [react(), stylesAfterBoot],
+  css: { postcss: { plugins: [hoverIsForMice] } },
   base: "./",
   // icfes_figures/ lives one level up in the repo; dev needs permission to serve it.
   server: { fs: { allow: [".."] } },

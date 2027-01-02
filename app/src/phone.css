@@ -118,3 +118,19 @@
 #root .ps-body > .fr-me .fr-code { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; } #root .ps-body > .fr-me .fr-code code { grid-column: 1 / -1; justify-self: start; }
 #root .ps-body > .fr-me .fr-code > :not(code) { min-height: 50px; justify-content: center; font-size: 15.5px; }
 #root .ps-body > .fr-me .fr-add { display: grid; gap: 8px; margin-top: 10px; padding-top: 22px; border-top: 1.5px solid var(--line); }
+/* A screen that fits does not move. 100vh on a phone counts the space behind the browser's bars, and the room kept for
+   the menu was more than the menu: both made short screens slide. svh is what is really seen; screens with the arrow
+   back have no menu, so they keep no room for it. Pulling down does not reload, like in any app. */
+@media (max-width: 767px) {
+  html { overscroll-behavior-y: none; }
+  #root :is(.app, .teacher, .test, .gate), #root .tl .t-main { min-height: 100vh; min-height: 100svh; }
+  #root { --menu: calc(88px + env(safe-area-inset-bottom)); }
+  #root:has(.ph-step .ph-back) { --menu: calc(20px + env(safe-area-inset-bottom)); }
+  #root .app:not(.wide, :has(> :is(.teacher, .gate))) { padding-bottom: var(--menu); }
+  #root .app :is(.home, .subjects) { padding-bottom: 0; }
+  #root .tl.tl { padding-bottom: 0; } #root .tl.tl .t-main { padding-bottom: var(--menu); }
+  #root .teacher:has(.ab) .t-main.t-main { padding-bottom: 0; }
+  /* These two missed by a few pixels. */
+  #root:has(.ph-step .ph-back) .sy-wrap.sy-wrap { gap: 14px; }
+  #root .alb { gap: 10px; } #root .alb .alb-page { padding-bottom: 12px; } #root .alb .alb-page:not(.wide) .alb-slot { min-height: 0; aspect-ratio: auto; height: 134px; }
+}
