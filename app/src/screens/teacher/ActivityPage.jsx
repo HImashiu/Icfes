@@ -51,7 +51,7 @@ export default function ActivityPage({ api, profile, assignment, course, tab, go
       {tab === "resultados" ? (
         <>
           <ScreenHead plain title={assignment.title} onBack={() => go({ section: "actividades" })} backLabel="Volver a Actividades">
-            <span className="td-date">{[course?.name ?? (area ? areaShort(area) : null), assignment.title.startsWith(KIND_LABEL[assignment.kind]) ? null : KIND_LABEL[assignment.kind], { active: assignment.due_at ? `cierra ${shortDate(assignment.due_at)}` : "abierta", scheduled: `abre ${assignment.opens_at ? shortDate(assignment.opens_at) : ""}`, closed: "cerrada", draft: "borrador" }[state]].filter(Boolean).join(" · ")}</span>
+            <span className="td-date">{[course?.name ?? (area ? areaShort(area) : null), assignment.title.startsWith(KIND_LABEL[assignment.kind]) ? null : KIND_LABEL[assignment.kind], { active: assignment.due_at ? `cierra ${shortDate(assignment.due_at)}` : "abierta", scheduled: `abre ${assignment.opens_at ? shortDate(assignment.opens_at) : ""}`, closed: "cerrada", draft: "borrador" }[state]].filter(Boolean).map((x) => x.replaceAll(" ", "\u00a0")).join("\u00a0· ")}</span>
           </ScreenHead>
           <AssignmentReport key={`${assignment.id}-${version}`} api={api} model={model.model} assignment={assignment} course={course} related={related} fetchExam={fetchExam} guard={guard} reload={reload} initialStudent={focusMember} onOpenStudent={onOpenStudent}
             doors={[
