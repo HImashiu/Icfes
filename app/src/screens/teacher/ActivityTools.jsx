@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import Icon from "../../components/Icon.jsx";
+import HomeRow from "../../components/HomeRow.jsx";
 import Popup from "../../components/Popup.jsx";
 import { DateField } from "../../components/Controls.jsx";
 import { assignmentState } from "../../lib/assignments.js";
@@ -16,7 +16,7 @@ const TOOL_KEY = "condor:activity-tool";
 export function openActivityTool(id, tool) {
   try { sessionStorage.setItem(TOOL_KEY, JSON.stringify({ id, tool, at: Date.now() })); } catch { /* storage blocked */ }
 }
-function takeActivityTool(id) {
+export function takeActivityTool(id) {
   try {
     const v = JSON.parse(sessionStorage.getItem(TOOL_KEY) ?? "null");
     if (!v || v.id !== id || Date.now() - v.at > 60000) return null;
@@ -25,30 +25,23 @@ function takeActivityTool(id) {
   } catch { return null; }
 }
 
-// The everyday chores of one activity, one tap each from its page: give more time (or reopen it), remind whoever has
+// open: "dates" | "remind" | "copy" (kept by the page). lines: the rows that open them; without it, the open one.
+// The everyday chores of one activity, lines of the list in «Más»: give more time (or reopen it), remind whoever has
 // not delivered, and reuse it in another class. Read-only classes see nothing here.
-export default function ActivityTools({ api, profile, assignment, course, courses, assignments, members, attempts, guard, reload, setNotice, go, log, schoolMembers = [] }) {
-  const [open, setOpen] = useState(() => takeActivityTool(assignment.id)); // "dates" | "remind" | "copy"
+export default function ActivityTools({ api, profile, assignment, course, courses, assignments, members, attempts, guard, reload, setNotice, go, log, schoolMembers = [], open, setOpen, lines = false }) {
   const state = assignmentState(assignment);
   const missing = useMemo(() => (members && attempts ? missingStudents(members, attempts, assignment.course_id) : null), [members, attempts, assignment.course_id]);
   const total = members ? members.filter((m) => m.role === "student" && m.course_id === assignment.course_id).length : 0;
   const close = () => setOpen(null);
+  if (lines) return (
+    <>
+      <HomeRow icon="clock" color="#5CD6B3" title={state === "closed" ? "Reabrir" : "Dar más tiempo"} sub={state === "closed" ? "Con una nueva fecha de cierre" : assignment.due_at ? `Cierra ${longDay(isoDay(assignment.due_at))}` : "Sin fecha de cierre"} onClick={() => setOpen("dates")} />
+      <HomeRow icon="bell" color="#FFB347" title="Recordar a quienes faltan" sub={missing == null ? "Contando…" : total === 0 ? "La clase no tiene estudiantes" : missing.length ? `${missing.length} de ${total} sin entregar` : "Todos entregaron"} onClick={() => setOpen("remind")} disabled={!missing || total === 0} />
+      <HomeRow icon="repeat" color="#C79BFF" title="Usar en otra clase" sub="Mismas preguntas, otras fechas" onClick={() => setOpen("copy")} />
+    </>
+  );
   return (
     <>
-      <div className="atl" role="group" aria-label="Gestionar la actividad" data-tour="ap-tools">
-        <button type="button" className="atl-btn" onClick={() => setOpen("dates")}>
-          <Icon name="clock" size={17} />
-          <span><strong>{state === "closed" ? "Reabrir" : "Dar más tiempo"}</strong><span className="caption">{state === "closed" ? "Con una nueva fecha de cierre" : assignment.due_at ? `Cierra ${longDay(isoDay(assignment.due_at))}` : "Sin fecha de cierre"}</span></span>
-        </button>
-        <button type="button" className="atl-btn" onClick={() => setOpen("remind")} disabled={!missing || total === 0}>
-          <Icon name="bell" size={17} />
-          <span><strong>Recordar a quienes faltan</strong><span className="caption">{missing == null ? "Contando…" : total === 0 ? "La clase no tiene estudiantes" : missing.length ? `${missing.length} de ${total} sin entregar` : "Todos entregaron"}</span></span>
-        </button>
-        <button type="button" className="atl-btn" onClick={() => setOpen("copy")}>
-          <Icon name="repeat" size={17} />
-          <span><strong>Usar en otra clase</strong><span className="caption">Mismas preguntas, otras fechas</span></span>
-        </button>
-      </div>
       {open === "dates" && <DatesDialog {...{ api, assignment, guard, reload, setNotice, log, onClose: close }} />}
       {open === "remind" && missing && <RemindDialog {...{ api, profile, assignment, course, missing, total, guard, setNotice, log, onClose: close }} />}
       {open === "copy" && <CopyDialog {...{ api, profile, assignment, course, courses, assignments, guard, reload, setNotice, go, log, schoolMembers, onClose: close }} />}

@@ -1,3 +1,4 @@
+import { Step } from "../components/PhoneScreen.jsx";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../components/Icon.jsx";
 import { Select } from "../components/Controls.jsx";
@@ -16,6 +17,7 @@ export default function Lessons({ api, profile, courses, assignments, exams, fet
   const [rows, setRows] = useState(undefined); // undefined = loading, null = table missing
   const [view, setView] = useState(() => (open ? { mode: "open", id: open.id, row: open.row, present: open.present } : { mode: "list" }));
   useEffect(() => { if (open) onOpened?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [pick, setPick] = useState(false);
   const [from, setFrom] = useState("");
 
   const load = useCallback(() => guard(async () => setRows(await api.lessons())), [api, guard]);
@@ -41,7 +43,6 @@ export default function Lessons({ api, profile, courses, assignments, exams, fet
   if (view.mode === "new") {
     return (
       <>
-        <header className="t-head"><div><h1>Nueva clase</h1><span className="caption">Elige las preguntas del banco; después agregas diapositivas de texto y decides cómo usarla.</span></div></header>
         <AssignBuilder api={api} courses={courses} exams={exams} fetchExam={fetchExam} guard={guard} onCancel={() => setView({ mode: "list" })}
           lesson={{ label: "Crear clase", onCreate: create }} />
       </>
@@ -59,21 +60,26 @@ export default function Lessons({ api, profile, courses, assignments, exams, fet
   const withKeys = assignments.filter((a) => (a.question_keys ?? []).length > 0 && !a.assignee_id);
   return (
     <>
-      <header className="t-head">
-        <div><h1>Clases para proyectar</h1><span className="caption">Tu portada, tus diapositivas y las preguntas ICFES del banco. Cada pregunta se revela paso a paso; al proyectar tienes lápiz, conteo de manos, sorteo de quién responde y cronómetro.</span></div>
-        <button type="button" className="primary" onClick={() => setView({ mode: "new" })}><Icon name="plus" size={18} />Nueva clase</button>
-      </header>
+      <div className="lb">
+        <span className="caption">{rows?.length ? `${rows.length} ${rows.length === 1 ? "clase" : "clases"}` : ""}</span>
+        <span className="st-more">
+          {withKeys.length > 0 && <button type="button" className="secondary" aria-expanded={pick} onClick={() => setPick(!pick)}>Desde una actividad</button>}
+          <button type="button" className="primary" onClick={() => setView({ mode: "new" })}><Icon name="plus" size={18} />Nueva clase</button>
+        </span>
+      </div>
       {rows === null && <p className="notice error">Las clases necesitan la migración 0017 en Supabase (supabase/migrations/0017_lessons_formats.sql). Córrela en el editor SQL y recarga.</p>}
-      {withKeys.length > 0 && (
+      {pick && (
+        <Step title="¿Cuál actividad quieres proyectar?" onClose={() => setPick(false)}>
         <div className="card t-card assign-form">
-          <strong>Proyectar una asignación que ya tienes</strong>
+          <h2>¿Cuál actividad quieres proyectar?</h2>
           <div className="b-auto">
-            <Select value={from} onChange={(v) => setFrom(v)} aria-label="Asignación" placeholder="Elegir asignación…">
+            <Select value={from} onChange={(v) => setFrom(v)} aria-label="Actividad" placeholder="Elegir actividad…">
               {withKeys.map((a) => <option key={a.id} value={a.id}>{a.courses?.name} · {a.title} ({questionKeys(questionItems(a.question_keys)).length})</option>)}
             </Select>
             <button type="button" className="secondary" disabled={!from} onClick={fromAssignment}>Crear clase con estas preguntas</button>
           </div>
         </div>
+        </Step>
       )}
       {rows && rows.length === 0 && (
         <div className="card t-card empty-card">
@@ -92,15 +98,9 @@ export default function Lessons({ api, profile, courses, assignments, exams, fet
                 <LessonCover intro={introOf(r)} count={nq} preview />
               </button>
               <button type="button" className="les-card-open" onClick={() => setView({ mode: "open", id: r.id, row: r })}><strong>{r.title || "Clase sin título"}</strong></button>
-              <span className="caption">{nq} {nq === 1 ? "pregunta" : "preguntas"}{slides > nq ? ` · ${slides - nq} de texto` : ""} · {exams.find((e) => e.slug === r.exam_slug)?.title ?? r.exam_slug}</span>
-              <span className="chips-row">
-                {r.owner_id !== profile.id && <span className="badge pending">De un colega</span>}
-                {r.owner_id === profile.id && r.visibility === "school" && <span className="badge">Compartida con el colegio</span>}
-                <span className="badge pending">Editada {shortDate(r.updated_at)}</span>
-              </span>
+              <span className="caption">{nq} {nq === 1 ? "pregunta" : "preguntas"}{slides > nq ? ` y ${slides - nq} de texto` : ""} · {r.owner_id !== profile.id ? "de un colega" : r.visibility === "school" ? "compartida" : "solo tuya"} · {shortDate(r.updated_at)}</span>
               <span className="les-card-actions">
                 <button type="button" className="primary" disabled={nq === 0} onClick={() => setView({ mode: "open", id: r.id, row: r, present: true })}><Icon name="play" size={16} />Proyectar</button>
-                <button type="button" className="secondary" onClick={() => setView({ mode: "open", id: r.id, row: r })}>Abrir</button>
               </span>
             </div>
           );

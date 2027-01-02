@@ -1,16 +1,19 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import Rows from "../components/Rows.jsx";
+import Sections from "../components/Sections.jsx";
 import { areaColor } from "../lib/brand.js";
 import { TIME_BUCKETS } from "../lib/chartBuilder.js";
 import { courseAreaGrid, questionDifficulty, summaryFindings, timeVsAccuracy, weakest, weeklyByArea } from "../lib/insights.js";
-import { Bars, Kpi } from "./Dashboard.jsx";
+import { Bars } from "./Dashboard.jsx";
 import { useFacts } from "./useFacts.js";
 import "./results.css";
 
 const weekLabel = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
 const heat = (p) => (p == null ? "transparent" : p < 40 ? "var(--bad-soft)" : p < 60 ? "rgba(255, 159, 67, 0.16)" : p < 75 ? "rgba(200, 240, 74, 0.12)" : "var(--ok-soft)");
 
-// Resumen, a level deeper: what every answer says about courses, areas, topics, time and the questions themselves.
-export default function ResultsInsights({ api, courses, assignments, fetchExam, ws, onOpenSheet }) {
+// Resultados › Resumen: four numbers and one part open at a time. `lead()`: the Saber 11 part (Dashboard).
+export default function ResultsInsights({ api, courses, assignments, fetchExam, ws, onOpenSheet, lead }) {
+  const [all, setAll] = useState(false); // every part at once, to print
   const facts = useFacts({ api, assignments, courses, fetchExam, ws });
   const v = useMemo(() => {
     if (!facts?.length) return null;
@@ -24,67 +27,67 @@ export default function ResultsInsights({ api, courses, assignments, fetchExam, 
     return { grid, weekly, topics, comps, time, diff, findings: summaryFindings({ grid, weekly, topics, time, diff }), answers: facts.length, right: keyed.length ? Math.round((keyed.filter((f) => f.correct).length / keyed.length) * 100) : null, students: new Set(facts.map((f) => f.studentId)).size, hints: facts.filter((f) => f.hint).length };
   }, [facts]);
 
-  if (!facts) return <section className="card t-card"><span className="caption">Analizando todas las respuestas…</span></section>;
-  if (!v) return null;
+  const print = () => { setAll(true); setTimeout(() => { window.print(); setAll(false); }, 60); };
+  const saber = { id: "saber", icon: "trophy", color: "#C8F04A", title: "Puntaje Saber 11", sub: "Estimado y categoría del colegio" };
+  if (facts && !v) return lead(facts);
+  const items = !v ? [saber] : [
+    saber,
+    v.findings.length > 0 && { id: "hallazgos", icon: "bulb", color: "#FFB547", title: "Hallazgos", sub: v.findings[0].text },
+    { id: "areas", icon: "grid", color: "#8AB4FF", title: "Áreas por curso", sub: "Aciertos de cada curso en cada área" },
+    { id: "semanas", icon: "chart", color: "#5ED3B4", title: "Evolución por semana", sub: `${v.weekly.labels.length} ${v.weekly.labels.length === 1 ? "semana" : "semanas"} con respuestas` },
+    { id: "temas", icon: "flag", color: "#FF8A7A", title: "Lo que más cuesta", sub: v.topics[0] ? `${v.topics[0].name}: ${Math.round(v.topics[0].pct)} %` : `${v.diff.hard} ${v.diff.hard === 1 ? "pregunta difícil" : "preguntas difíciles"}` },
+    { id: "tiempo", icon: "clock", color: "#C79BFF", title: "Tiempo y acierto", sub: v.time.rushedShare != null ? `${v.time.rushedShare.toLocaleString("es-CO")} % en menos de 15 segundos` : "Cuánto tardan en cada pregunta" },
+  ].filter(Boolean);
+  const part = (id) => ({
+    saber: () => lead(facts),
+    hallazgos: () => <ul className="ar2-findings">{v.findings.map((f, i) => <li key={i} className={`tone-${f.tone}`}>{f.text}</li>)}</ul>,
+    areas: () => (
+      <>
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
+          <table className="t-table ri-heat">
+            <thead><tr><th>Curso</th>{v.grid.cols.map((c) => <th key={c}><span className="dot" style={{ background: areaColor(c) }} /> {c.split(" ")[0]}</th>)}</tr></thead>
+            <tbody>
+              {v.grid.rows.map((r) => (
+                <tr key={r}><td><strong>{r}</strong></td>{v.grid.cols.map((c) => { const x = v.grid.cell(r, c); return <td key={c} style={{ background: heat(x?.pct) }} title={x ? `${x.n} respuestas` : "Sin respuestas"}>{x?.pct == null ? (x ? "·" : "") : `${Math.round(x.pct)} %`}</td>; })}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <span className="caption">Porcentaje de aciertos. Un punto: menos de 20 respuestas, muy pocas para concluir.</span>
+      </>
+    ),
+    semanas: () => <WeekLines data={v.weekly} />,
+    temas: () => (
+      <>
+        {v.topics.length > 0 && <><h3>Temas</h3><Bars rows={v.topics.slice(0, 5).map((t) => ({ label: t.name, value: Math.round(t.pct), color: t.pct < 40 ? "var(--bad)" : "var(--flame)" }))} /></>}
+        {v.comps.length > 0 && <><h3>Competencias</h3><Bars rows={v.comps.map((t) => ({ label: t.name, value: Math.round(t.pct), color: "var(--flame)" }))} /></>}
+        <h3>Preguntas que casi nadie acierta</h3>
+        <Rows items={v.diff.hardest} first={6} className="ro-list">
+          {(q) => <li key={q.key}><span><b>{q.assignment}</b><small>{q.area}{q.tema && q.tema !== "Sin etiquetar" ? ` · ${q.tema}` : ""} · {q.n} respuestas</small></span><strong>{Math.round(q.pct)} %</strong></li>}
+        </Rows>
+        <span className="caption">{v.diff.hard} de {v.diff.total} preguntas las acierta menos del 40 %.</span>
+      </>
+    ),
+    tiempo: () => (v.time.n ? (
+      <>
+        <Bars rows={v.time.buckets.filter((b) => b.n).map((b) => ({ label: b.name, value: b.pct == null ? null : Math.round(b.pct), color: "var(--accent)" }))} />
+        <span className="caption">Aciertos según cuánto tardaron en cada pregunta ({v.time.n.toLocaleString("es-CO")} respuestas). Si las rápidas aciertan mucho menos, hay respuestas al azar.</span>
+      </>
+    ) : <span className="caption">Aún no hay tiempos por pregunta (las hojas en papel no los tienen).</span>),
+  })[id]?.();
   return (
-    <div className="ri">
-      <div className="section-head ri-head"><h2>Lo que dicen todas las respuestas</h2>{onOpenSheet && <button type="button" className="link" onClick={onOpenSheet}>Abrir en la hoja de datos</button>}</div>
-      <div className="d-kpis">
-        <Kpi label="Respuestas analizadas" value={v.answers.toLocaleString("es-CO")} hint={`de ${v.students} estudiantes`} />
-        <Kpi label="Acierto general" value={v.right == null ? null : `${v.right} %`} hint="clave preliminar" />
-        <Kpi label="Preguntas difíciles" value={`${v.diff.hard}/${v.diff.total}`} hint="las acierta menos del 40 %" />
-        {v.time.rushedShare != null && <Kpi label="Respuestas apresuradas" value={`${v.time.rushedShare.toLocaleString("es-CO")} %`} hint="en menos de 15 s" />}
-      </div>
-
-      {v.findings.length > 0 && (
-        <section className="card t-card">
-          <strong>Hallazgos</strong>
-          <ul className="ar2-findings">{v.findings.map((f, i) => <li key={i} className={`tone-${f.tone}`}>{f.text}</li>)}</ul>
-        </section>
-      )}
-
-      <div className="d-two">
-        <section className="card t-card">
-          <strong>Áreas por curso</strong>
-          <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
-            <table className="t-table ri-heat">
-              <thead><tr><th>Curso</th>{v.grid.cols.map((c) => <th key={c}><span className="dot" style={{ background: areaColor(c) }} /> {c.split(" ")[0]}</th>)}</tr></thead>
-              <tbody>
-                {v.grid.rows.map((r) => (
-                  <tr key={r}><td><strong>{r}</strong></td>{v.grid.cols.map((c) => { const x = v.grid.cell(r, c); return <td key={c} style={{ background: heat(x?.pct) }} title={x ? `${x.n} respuestas` : "Sin respuestas"}>{x?.pct == null ? (x ? "·" : "") : `${Math.round(x.pct)} %`}</td>; })}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <span className="caption">% de aciertos. «·» = menos de 20 respuestas, muy pocas para concluir.</span>
-        </section>
-        <section className="card t-card">
-          <strong>Evolución semanal por área</strong>
-          <WeekLines data={v.weekly} />
-        </section>
-      </div>
-
-      <div className="d-two">
-        <section className="card t-card">
-          <strong>Temas más bajos</strong>
-          {v.topics.length ? <Bars rows={v.topics.map((t) => ({ label: t.name, value: Math.round(t.pct), color: t.pct < 40 ? "var(--bad)" : "var(--flame)" }))} /> : <span className="caption">Las preguntas aún no tienen temas etiquetados.</span>}
-          {v.comps.length > 0 && <><span className="label ar2-sub">Competencias más bajas</span><Bars rows={v.comps.map((t) => ({ label: t.name, value: Math.round(t.pct), color: "var(--flame)" }))} /></>}
-        </section>
-        <section className="card t-card">
-          <strong>Tiempo por pregunta y acierto</strong>
-          {v.time.n ? (
-            <>
-              <Bars rows={v.time.buckets.filter((b) => b.n).map((b) => ({ label: b.name, value: b.pct == null ? null : Math.round(b.pct), color: "var(--accent)" }))} />
-              <span className="caption">Acierto según cuánto tardaron en cada pregunta ({v.time.n.toLocaleString("es-CO")} respuestas con tiempo). Si las rápidas aciertan mucho menos, hay respuestas al azar.</span>
-            </>
-          ) : <span className="caption">Aún no hay tiempos por pregunta (las hojas en papel no los tienen).</span>}
-          <span className="label ar2-sub">Preguntas que casi nadie acierta</span>
-          <ul className="ri-hard">
-            {v.diff.hardest.map((q) => <li key={q.key}><span className="ri-pct" style={{ background: heat(q.pct) }}>{Math.round(q.pct)} %</span><span><strong>{q.assignment}</strong> · <span className="caption">{q.area}{q.tema && q.tema !== "Sin etiquetar" ? ` · ${q.tema}` : ""} · {q.n} respuestas</span></span></li>)}
-          </ul>
-        </section>
-      </div>
-    </div>
+    <>
+      <section className={v ? "td-nums st-nums" : "td-nums st-nums td-ghosts"} aria-label="En números" aria-busy={!v}>
+        <span><b>{v ? v.students : "…"}</b><span>estudiantes con respuestas</span></span>
+        <span><b>{v ? v.answers.toLocaleString("es-CO") : "…"}</b><span>respuestas</span></span>
+        <span><b>{v?.right == null ? "—" : `${v.right} %`}</b><span>aciertos</span></span>
+        <span><b>{v ? v.diff.hard : "…"}</b><span>preguntas difíciles</span></span>
+      </section>
+      <Sections label="Resumen" items={items} all={all}
+        foot={<div className="st-more sx-foot">{onOpenSheet && <button type="button" className="link" onClick={onOpenSheet}>Abrir en la hoja de datos</button>}<button type="button" className="link no-print" onClick={print}>Imprimir o guardar PDF</button></div>}>
+        {part}
+      </Sections>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { bankItems } from "../lib/bank.js";
 import { reinforcementSet } from "../lib/students.js";
+import Empty from "../components/Empty.jsx";
 import { DateField, Select } from "../components/Controls.jsx";
 
 const isoDay = (d) => d.toISOString().slice(0, 10);
@@ -49,9 +50,9 @@ export default function Reinforcement({ api, courses, exams, fetchExam, guard, s
 
   return (
     <>
-      <header className="t-head"><div><h1>Refuerzo personal</h1><span className="caption">Un set distinto para cada estudiante, armado con lo que más le cuesta.</span></div></header>
-      {tagged.length === 0 && <p className="notice">Ningún cuadernillo tiene todavía competencias generadas. El refuerzo necesita ese análisis.</p>}
-      <div className="card t-card assign-form">
+      {tagged.length === 0 && <div className="card t-card"><Empty small title="Todavía no se puede armar">El refuerzo necesita las competencias de cada pregunta y ningún cuadernillo las tiene aún.</Empty></div>}
+      {tagged.length > 0 && !plans && <div className="card t-card rf-form">
+        <h2>Un set distinto para cada estudiante, con lo que más le cuesta</h2>
         <label className="field"><span className="label">Curso</span>
           <Select value={courseId} onChange={(v) => { setCourseId(v); setPlans(null); }}>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
         <label className="field"><span className="label">Cuadernillo del que salen las respuestas</span>
@@ -59,10 +60,11 @@ export default function Reinforcement({ api, courses, exams, fetchExam, guard, s
         <label className="field"><span className="label">Preguntas por estudiante</span>
           <Select value={size} onChange={(v) => { setSize(v); setPlans(null); }}>{[10, 15, 20].map((n) => <option key={n}>{n}</option>)}</Select></label>
         <label className="field"><span className="label">Fecha de entrega</span><DateField value={due} min={isoDay(new Date())} onChange={(v) => setDue(v)} /></label>
-        <div className="report-actions"><button type="button" className="primary" disabled={busy || !courseId || !slug} onClick={compute}>{busy && !plans ? "Calculando…" : "Calcular planes"}</button></div>
-      </div>
+        <div className="report-actions"><button type="button" className="primary" disabled={busy || !courseId || !slug} onClick={compute}>{busy && !plans ? "Calculando…" : "Ver los planes"}</button></div>
+      </div>}
       {plans && (
         <div className="card t-card">
+          <div className="lb"><h2>¿A quién se lo asignas?</h2><button type="button" className="link" onClick={() => setPlans(null)}>Cambiar curso o cuadernillo</button></div>
           <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
             <table className="t-table">
               <thead><tr><th /><th>Estudiante</th><th>Competencias a reforzar</th><th>Preguntas</th></tr></thead>

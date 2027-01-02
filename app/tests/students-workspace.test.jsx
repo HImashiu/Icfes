@@ -40,7 +40,8 @@ async function openWorkspace() {
   await screen.findByText("Ana Pérez"); // the heading shows before the list has loaded
   return api;
 }
-const rowNames = () => screen.getAllByRole("row").slice(1).map((r) => r.querySelector(".ws-name strong")?.textContent).filter(Boolean);
+const rowNames = () => [...document.querySelectorAll(".st-list .hm-row-text > strong")].map((r) => r.textContent);
+const which = (name) => { fireEvent.click(screen.getByLabelText("Cuáles ver")); fireEvent.click(screen.getByRole("option", { name })); };
 
 describe("Estudiantes workspace", () => {
   it("lists every student once across spaces and searches them", async () => {
@@ -50,36 +51,38 @@ describe("Estudiantes workspace", () => {
     fireEvent.change(screen.getByLabelText("Buscar estudiante"), { target: { value: "ingles" } });
     expect(rowNames()).toEqual(["Ana Pérez"]);
     fireEvent.change(screen.getByLabelText("Buscar estudiante"), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: /Sin ingresar/ }));
+    which(/^Sin ingresar/);
     expect(rowNames()).toEqual(["Elena Mora"]);
   });
 
   it("saves a view and gives statuses and follow-up to several students at once", async () => {
     await openWorkspace();
-    fireEvent.click(screen.getByRole("button", { name: /Necesitan atención/ }));
+    which(/^Necesitan atención/);
+    fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
     fireEvent.click(screen.getByRole("button", { name: /Guardar vista/ }));
     fireEvent.change(screen.getByLabelText("Nombre de la vista"), { target: { value: "Atención" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
     expect(await screen.findByRole("button", { name: "Atención" })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Estados" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar los estados" }));
     fireEvent.click(screen.getByRole("button", { name: "Usar los sugeridos" }));
     await screen.findByText("Necesita apoyo");
-    fireEvent.click(screen.getByRole("tab", { name: "Lista" }));
-    fireEvent.click(screen.getByRole("button", { name: "Todos" }));
+    fireEvent.click(screen.getByRole("button", { name: "Volver a Estudiantes" }));
+    which(/^Todos/);
+    fireEvent.click(screen.getByRole("button", { name: "Elegir varios" }));
 
-    fireEvent.click(screen.getByLabelText("Seleccionar a Beto Ruiz"));
-    fireEvent.click(screen.getByLabelText("Seleccionar a Elena Mora"));
+    fireEvent.click(screen.getByRole("button", { name: /^(BR)?Beto Ruiz/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^(EM)?Elena Mora/ }));
     const bar = screen.getByRole("region", { name: "Acciones para los seleccionados" });
     expect(within(bar).getByText("2 seleccionados")).toBeTruthy();
     fireEvent.click(within(bar).getByLabelText("Poner estado"));
     fireEvent.click(await screen.findByRole("option", { name: "Necesita apoyo" }));
-    await waitFor(() => expect(screen.getAllByText("Necesita apoyo").length).toBeGreaterThan(1));
+    await waitFor(() => expect(screen.getAllByText(/Necesita apoyo$/).length).toBeGreaterThan(1));
     fireEvent.click(within(bar).getByRole("button", { name: /Seguimiento/ }));
     await screen.findByText(/2 estudiantes en seguimiento/);
 
     fireEvent.click(screen.getByRole("tab", { name: /Seguimiento/ }));
-    const queue = screen.getByText("Cola de seguimiento").closest("section");
+    const queue = screen.getByRole("region", { name: "Cola de seguimiento" });
     expect(within(queue).getByText("Beto Ruiz")).toBeTruthy();
     expect(within(queue).getByText("Elena Mora")).toBeTruthy();
   });
@@ -88,25 +91,27 @@ describe("Estudiantes workspace", () => {
     await openWorkspace();
     fireEvent.click(screen.getByText("Ana Pérez"));
     expect(await screen.findByRole("heading", { name: "Ana Pérez" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Entregas" }));
     expect(screen.getAllByText("Simulacro 1").length).toBeGreaterThan(0);
     expect(screen.getByText("Lectura corta")).toBeTruthy();
     expect(screen.getByText("1 de 5")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Notas" }));
     fireEvent.change(screen.getByLabelText("Nueva nota"), { target: { value: "Va muy bien en matemáticas." } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar nota" }));
     expect(await screen.findByText("Va muy bien en matemáticas.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Estudiante siguiente" }));
     expect(await screen.findByRole("heading", { name: "Beto Ruiz" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Estudiante anterior" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Notas" }));
     expect(await screen.findByText("Va muy bien en matemáticas.")).toBeTruthy();
   });
 
-  it("opens a student from the alerts in Hoy, next to the weekly summary", async () => {
+  it("opens a student from the alerts in Hoy, one tap away", async () => {
     const api = fakeApi();
     window.location.hash = "#docente/hoy";
     render(<TeacherLive auth={auth(api)} exams={[]} fetchExam={vi.fn()} onExit={() => {}} />);
-    expect(await screen.findByText("Resumen de la semana")).toBeTruthy();
-    expect(screen.getByText("Alertas y pendientes")).toBeTruthy();
-    fireEvent.click((await screen.findAllByRole("button", { name: /^Elena Mora/ }))[0]);
-    expect(await screen.findByRole("heading", { name: "Elena Mora" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Para atender" })).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /Carolina Díaz: sin actividad/ }));
+    expect(await screen.findByRole("heading", { name: "Carolina Díaz" })).toBeTruthy();
   });
 });

@@ -1,8 +1,14 @@
 import { useEffect, useRef } from "react";
 import Icon from "./Icon.jsx";
+import PhoneScreen, { usePhone } from "./PhoneScreen.jsx";
 
 // A window over the page (details of a student, of a question…). Esc or the X closes it; on a phone it fills the screen.
-export default function Popup({ title, subtitle, onClose, children, wide = false, actions = null, label }) {
+export default function Popup(props) {
+  const phone = usePhone();
+  return phone ? <PhoneScreen title={props.title} sub={props.subtitle} footer={props.actions} onClose={props.onClose}>{props.children}</PhoneScreen> : <Window {...props} />;
+}
+
+function Window({ title, subtitle, onClose, children, wide = false, actions = null, label }) {
   const card = useRef(null);
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose?.(); };

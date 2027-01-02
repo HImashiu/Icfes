@@ -1,28 +1,27 @@
+import { Step } from "../components/PhoneScreen.jsx";
 import Empty from "../components/Empty.jsx";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { DateField, Select, confirmDialog } from "../components/Controls.jsx";
+import HomeRow from "../components/HomeRow.jsx";
 import Icon from "../components/Icon.jsx";
+import Rows from "../components/Rows.jsx";
+import { PosterTabs } from "../components/ScreenHead.jsx";
 import { areaColor } from "../lib/brand.js";
 import { fmtDuration } from "../lib/studentRun.js";
 import { activityCsv } from "../lib/activityReport.js";
-import { areaAverages } from "../lib/analytics.js";
 import {
   ALERT_KINDS, EMPTY_FILTERS, SORTS, activeFilterCount, addDaysIso, alertLabel, applyFilters, buildRoster, followUpQueue,
   isoDay, rosterCsv, viewFilters, weeklyActivity,
 } from "../lib/workspace.js";
 import { SWATCHES } from "../lib/workspaceStore.js";
-import { bulkActions, profilePanels, rosterColumns, scoring, sorted } from "../lib/workspaceSlots.js";
-import { Bars, Kpi } from "./Dashboard.jsx";
+import { bulkActions, profilePanels, scoring, sorted } from "../lib/workspaceSlots.js";
+import { Bars } from "./Dashboard.jsx";
 import Loading from "../components/Loading.jsx";
 
-const PAGE = 60;
-const TABS = [["list", "Lista"], ["queue", "Seguimiento"], ["groups", "Grupos"], ["statuses", "Estados"]];
-const KIND_LABEL = { task: "Tarea", homework: "Tarea en casa", exam: "Examen" };
 const STATE_LABEL = { active: "Abierta", scheduled: "Programada", closed: "Cerrada", draft: "Borrador" };
 const AREAS = ["Lectura Crítica", "Matemáticas", "Sociales y Ciudadanas", "Ciencias Naturales", "Inglés"];
 const shortDate = (iso) => (iso ? new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("es-CO", { day: "numeric", month: "short" }) : "—");
 const initials = (name) => String(name).split(/\s+/).filter((w) => w && !w.includes("@")).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || String(name)[0]?.toUpperCase() || "?";
-const fmtTrend = (t) => (t == null ? "—" : `${t > 0 ? "+" : ""}${t} pts`);
 
 function download(name, text) {
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
@@ -35,29 +34,19 @@ export function StatusChip({ status }) {
   return <span className="ws-status" style={{ "--st": status.color }}><span className="dot" style={{ background: status.color }} />{status.label}</span>;
 }
 
-function AlertChips({ alerts, max = 2 }) {
-  if (!alerts.length) return <span className="caption">—</span>;
-  return (
-    <span className="ws-alerts">
-      {alerts.slice(0, max).map((a) => <span key={a.kind} className={`ws-alert sev-${a.kind === "up" ? "up" : a.severity >= 4 ? "high" : a.severity >= 3 ? "mid" : "low"}`} title={a.reason}>{alertLabel(a.kind)}</span>)}
-      {alerts.length > max && <span className="caption">+{alerts.length - max}</span>}
-    </span>
-  );
-}
+// The colour of a student's tile: what their strongest alert says, never their score against the others.
+const toneOf = (e) => (e.severity >= 4 ? "#FF8A7A" : e.severity >= 3 ? "#FFB547" : e.alerts.some((a) => a.kind === "up") ? "#5ED3B4" : undefined);
+const byScope = (e, courseName) => courseSummary(e.courseIds, courseName);
 
-// Estudiantes: the workspace for large classes. A searchable roster across every class space, statuses, groups,
-// a follow-up queue, bulk actions and a full profile per student. Nothing is hidden: every list leads to the detail.
-export default function Students({ api, profile, courses, assignments, guard, setNotice, ws, store, focus, onFocusDone, onOpenAssignment, onReinforce }) {
+// Estudiantes: the workspace for large classes. One line per student, with a search, one «which ones» and the rest of
+// the filters behind a button; statuses, groups, the follow-up queue and each profile have their own address (`tab`).
+export default function Students({ tab, id, go, api, profile, courses, assignments, guard, setNotice, ws, store, focus, onFocusDone, onOpenAssignment, onReinforce }) {
   const [data, setData] = useState(null);
-  const [tab, setTab] = useState("list");
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [moreFilters, setMoreFilters] = useState(false);
-  const [phoneFilters, setPhoneFilters] = useState(false); // on a phone the selects fold behind one button
-  const [page, setPage] = useState(1);
+  const [panel, setPanel] = useState(false); // every filter, in one card
+  const [picking, setPicking] = useState(false); // «Elegir varios»: a tap marks the student instead of opening them
   const [selected, setSelected] = useState(() => new Set());
-  const [openKey, setOpenKey] = useState(null);
   const [naming, setNaming] = useState(null);
-  const listTop = useRef(null);
 
   const load = useCallback(() => guard(async () => {
     const [members, attempts] = await Promise.all([api.allMembers(), api.reportAttempts()]);
@@ -78,18 +67,17 @@ export default function Students({ api, profile, courses, assignments, guard, se
   const shown = useMemo(() => applyFilters(roster, filters, ctx), [roster, filters, ctx]);
   const scope = useMemo(() => (filters.course ? roster.filter((e) => e.courseIds.includes(filters.course)) : roster), [roster, filters.course]);
 
-  // Deep link from Resumen or Reportes: open that student's profile.
+  // From Hoy: the list already filtered ({ filters: { course, work… } }).
   useEffect(() => {
     if (!focus || !data) return;
-    // From Hoy: the list already filtered ({ filters: { course, work… } }).
-    if (typeof focus === "object") { setOpenKey(null); setTab("list"); setFilters({ ...EMPTY_FILTERS, ...focus.filters }); setPage(1); if (["work", "followUp", "joined", "weakArea", "sort"].some((k) => focus.filters?.[k])) setMoreFilters(true); onFocusDone?.(); return; }
-    const key = String(focus).toLowerCase();
-    if (key === "#queue") { setOpenKey(null); setTab("queue"); }
-    else if (roster.some((e) => e.key === key)) { setOpenKey(key); setTab("list"); }
+    if (typeof focus === "object") setFilters({ ...EMPTY_FILTERS, ...focus.filters });
     onFocusDone?.();
-  }, [focus, data, roster, onFocusDone]);
+  }, [focus, data, onFocusDone]);
+  const open = tab === "ver" ? roster.find((e) => e.key === String(data?.members.find((m) => m.id === id)?.email ?? "").toLowerCase()) ?? null : null;
+  const openKey = (key) => { const m = data.members.find((x) => String(x.email).toLowerCase() === key && x.role === "student"); if (m) go({ section: "estudiantes", tab: "ver", id: m.id }); };
+  const toList = (patch) => { setF(patch); go({ section: "estudiantes", tab: "lista" }); };
 
-  const setF = (patch) => { setFilters((f) => ({ ...f, ...patch })); setPage(1); };
+  const setF = (patch) => { setFilters((f) => ({ ...f, ...patch })); };
   const toggle = (key) => setSelected((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const picked = roster.filter((e) => selected.has(e.key));
   const allShownPicked = shown.length > 0 && shown.every((e) => selected.has(e.key));
@@ -108,7 +96,7 @@ export default function Students({ api, profile, courses, assignments, guard, se
 
   if (!data || !ws) return <Loading label="Cargando estudiantes…" />;
 
-  const open = openKey ? roster.find((e) => e.key === openKey) : null;
+  if (tab === "ver" && !open) return <p className="caption">Este estudiante ya no está en tus clases.</p>;
   if (open) {
     const nav = shown.some((e) => e.key === open.key) ? shown : roster;
     const i = nav.findIndex((e) => e.key === open.key);
@@ -116,16 +104,14 @@ export default function Students({ api, profile, courses, assignments, guard, se
       <StudentProfile
         key={open.key} api={api} userId={profile?.id} student={open} ws={ws} store={store} guard={guard} say={say} courses={courses} assignments={assignments}
         courseName={courseName} groupById={groupById} position={{ i, n: nav.length }}
-        onPrev={i > 0 ? () => setOpenKey(nav[i - 1].key) : null}
-        onNext={i < nav.length - 1 ? () => setOpenKey(nav[i + 1].key) : null}
-        onBack={() => { setOpenKey(null); setTimeout(() => listTop.current?.scrollIntoView?.({ block: "start" }), 30); }}
+        onPrev={i > 0 ? () => openKey(nav[i - 1].key) : null}
+        onNext={i < nav.length - 1 ? () => openKey(nav[i + 1].key) : null}
         onFollowUp={followUp} onCloseFollowUp={closeFollowUp} onOpenAssignment={onOpenAssignment} onReinforce={onReinforce}
       />
     );
   }
 
   const queue = followUpQueue(roster);
-  const overdue = queue.queue.filter((e) => e.overdue || e.dueToday).length;
   const counts = {
     attention: scope.filter((e) => e.severity > 0).length,
     follow: scope.filter((e) => e.followUp).length,
@@ -133,13 +119,8 @@ export default function Students({ api, profile, courses, assignments, guard, se
     late: scope.filter((e) => e.late > 0).length,
     up: scope.filter((e) => e.alerts.some((a) => a.kind === "up")).length,
   };
-  const assigned = scope.reduce((n, e) => n + e.assigned, 0);
-  const done = scope.reduce((n, e) => n + e.done, 0);
-  const pcts = scope.map((e) => e.avgPct).filter((p) => p != null);
-  const scopeAreas = areaAverages(scope.flatMap((e) => e.summary.attempts));
-  const extraCols = sorted(rosterColumns);
   const quick = [
-    ["Todos", { alert: "", followUp: "", joined: "", work: "" }, scope.length, !filters.alert && !filters.followUp && !filters.joined && !filters.work],
+    ["Todos los estudiantes", { alert: "", followUp: "", joined: "", work: "" }, scope.length, !filters.alert && !filters.followUp && !filters.joined && !filters.work],
     ["Necesitan atención", { alert: "any", followUp: "", joined: "", work: "" }, counts.attention, filters.alert === "any"],
     ["En seguimiento", { followUp: "yes", alert: "", joined: "", work: "" }, counts.follow, filters.followUp === "yes"],
     ["Tareas sin entregar", { work: "late", alert: "", followUp: "", joined: "" }, counts.late, filters.work === "late"],
@@ -149,99 +130,56 @@ export default function Students({ api, profile, courses, assignments, guard, se
   const views = ws.views ?? [];
   const sameView = (v) => JSON.stringify(viewFilters(v.filters)) === JSON.stringify(viewFilters(filters));
 
+  const which = quick.findIndex(([, , , on]) => on);
+  const used = activeFilterCount(filters);
+  const sub = (e) => [byScope(e, courseName), e.followUp ? `seguimiento${e.followUp.due ? ` ${shortDate(e.followUp.due)}` : ""}` : null,
+    !e.joined ? "sin ingresar" : e.alerts.length ? alertLabel(e.alerts[0].kind).toLowerCase() : null, e.status?.label].filter(Boolean).join(" · ");
+
   return (
     <>
-      <header className="t-head same" ref={listTop}>
-        <div>
-          <h1>Estudiantes</h1>
-          <span className="caption">{roster.length} {roster.length === 1 ? "estudiante" : "estudiantes"} en {courses.length} {courses.length === 1 ? "espacio" : "espacios"}. Busca, filtra y abre a cualquiera para ver todo su trabajo.</span>
-        </div>
-        <button type="button" className="secondary" disabled={shown.length === 0} onClick={() => download("Estudiantes.csv", rosterCsv(shown, ctx))}>Exportar lista</button>
-      </header>
-      {ws.mode === "local" && <p className="notice">Estados, grupos, notas, seguimiento y vistas se guardan por ahora solo en este navegador. Al correr la migración 0014 en Supabase quedan en la cuenta y los ven los demás docentes del estudiante.</p>}
+      {tab === "lista" && (
+        <section className="al st-list">
+          {ws.mode === "local" && <p className="notice">Estados, grupos, notas, seguimiento y vistas se guardan por ahora solo en este navegador. Al correr la migración 0014 en Supabase quedan en la cuenta y los ven los demás docentes del estudiante.</p>}
+          <div className="lb st-bar">
+            <label className="ws-search">
+              <Icon name="search" size={18} />
+              <input type="search" aria-label="Buscar estudiante" placeholder="Buscar un estudiante" value={filters.q} onChange={(e) => setF({ q: e.target.value })} />
+            </label>
+            <Select aria-label="Cuáles ver" value={which < 0 ? "" : String(which)} placeholder="Con filtros" onChange={(v) => setF(quick[Number(v)][1])} options={quick.map(([label, , n], i) => ({ value: String(i), label: `${label} · ${n}` }))} />
+            <button type="button" className={used ? "secondary fl-btn on" : "secondary fl-btn"} aria-expanded={panel} onClick={() => setPanel(!panel)}><Icon name="filter" size={17} />Filtros{used ? <b>{used}</b> : null}</button>
+          </div>
 
-      <div className="segmented small ws-tabs" role="tablist" aria-label="Vistas de estudiantes">
-        {TABS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? "seg active" : "seg"} onClick={() => setTab(id)}>
-            {label}{id === "queue" && queue.queue.length > 0 && <span className={overdue ? "ws-count hot" : "ws-count"}>{queue.queue.length}</span>}
-          </button>
-        ))}
-      </div>
-
-      {tab === "list" && (
-        <>
-          <section className="card t-card ws-overview" aria-label="Resumen del grupo">
-            <div className="section-head">
-              <strong>{filters.course ? courseName(filters.course) : "Todos mis espacios"}</strong>
-              <span className="caption">Entregas {assigned ? `${Math.round((done / assigned) * 100)} %` : "—"} · {scoring.label} {scoring.format(pcts.length ? Math.round(pcts.reduce((a, b) => a + b, 0) / pcts.length) : null)}</span>
-            </div>
-            <div className="ws-quick" role="group" aria-label="Filtros rápidos">
-              {quick.map(([label, patch, n, on]) => (
-                <button key={label} type="button" className={on ? "ws-stat on" : "ws-stat"} aria-pressed={on} onClick={() => setF(patch)}>
-                  <strong className="display">{n}</strong><span>{label}</span>
-                </button>
-              ))}
-            </div>
-            {scopeAreas.length > 0 && (
-              <details className="ws-areas">
-                <summary>Resultados por área del grupo</summary>
-                <Bars rows={scopeAreas.map((a) => ({ label: a.name, value: a.pct, color: areaColor(a.name) }))} />
-              </details>
-            )}
-          </section>
-
-          <section className="card t-card ws-filters" aria-label="Buscar y filtrar">
-            <div className="ws-views">
-              <span className="label">Vistas</span>
-              <button type="button" className={activeFilterCount(filters) === 0 && !filters.q ? "chip on" : "chip"} onClick={() => setF({ ...EMPTY_FILTERS })}>Todos</button>
-              {views.map((v) => (
-                <span key={v.id} className={sameView(v) ? "chip on ws-view" : "chip ws-view"}>
-                  <button type="button" className="ws-view-name" onClick={() => setF(viewFilters(v.filters))}>{v.name}</button>
-                  <button type="button" className="ws-x" aria-label={`Borrar la vista ${v.name}`} onClick={async () => { if (await confirmDialog(`¿Borrar la vista «${v.name}»?`, { confirmLabel: "Borrar", danger: true })) persist(() => store.deleteView(v.id)); }}><Icon name="x" size={14} /></button>
-                </span>
-              ))}
-              {naming === null ? (
-                <button type="button" className="chip ws-add" disabled={activeFilterCount(filters) === 0 && !filters.q} onClick={() => setNaming("")}><Icon name="plus" size={14} /> Guardar vista</button>
-              ) : (
-                <form className="b-auto" onSubmit={(e) => { e.preventDefault(); if (!naming.trim()) return; persist(async () => { await store.saveView(naming, viewFilters(filters)); setNaming(null); say(`Vista «${naming.trim()}» guardada.`); }); }}>
-                  <input autoFocus aria-label="Nombre de la vista" placeholder="Ej.: 11-A sin entregar" value={naming} maxLength={60} onChange={(e) => setNaming(e.target.value)} />
-                  <button type="submit" className="secondary" disabled={!naming.trim()}>Guardar</button>
-                  <button type="button" className="link" onClick={() => setNaming(null)}>Cancelar</button>
-                </form>
-              )}
-            </div>
-            <div className={phoneFilters ? "ws-filter-row ws-main-filters open" : "ws-filter-row ws-main-filters"}>
-              <label className="ws-search">
-                <Icon name="user" size={18} />
-                <input type="search" aria-label="Buscar estudiante" placeholder="Buscar por nombre, correo, espacio, grupo o estado" value={filters.q} onChange={(e) => setF({ q: e.target.value })} />
-              </label>
-              <button type="button" className="secondary ws-filter-toggle" aria-expanded={phoneFilters} onClick={() => setPhoneFilters(!phoneFilters)}>
-                <Icon name="filter" size={16} />Filtros{activeFilterCount(filters) > 0 ? ` · ${activeFilterCount(filters)}` : ""}
-              </button>
-              <Select aria-label="Espacio de clase" value={filters.course} onChange={(v) => setF({ course: v })}>
-                <option value="">Todos los espacios</option>
+          {panel && (
+            <Step title="Filtros" onClose={() => setPanel(false)}>
+            <div className="card t-card st-panel">
+              <div className="st-fields">
+              <label className="field"><span className="label">Clase</span>
+              <Select value={filters.course} onChange={(v) => setF({ course: v })}>
+                <option value="">Todas</option>
                 {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </Select>
-              <Select aria-label="Grupo" value={filters.group} onChange={(v) => setF({ group: v })}>
-                <option value="">Todos los grupos</option>
+              </label>
+              <label className="field"><span className="label">Grupo</span>
+              <Select value={filters.group} onChange={(v) => setF({ group: v })}>
+                <option value="">Todos</option>
                 {ws.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
               </Select>
-              <Select aria-label="Estado" value={filters.status} onChange={(v) => setF({ status: v })}>
-                <option value="">Cualquier estado</option>
+              </label>
+              <label className="field"><span className="label">Estado</span>
+              <Select value={filters.status} onChange={(v) => setF({ status: v })}>
+                <option value="">Cualquiera</option>
                 <option value="none">Sin estado</option>
                 {ws.statuses.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </Select>
-              <Select aria-label="Alertas" value={filters.alert} onChange={(v) => setF({ alert: v })}>
-                <option value="">Con o sin alertas</option>
+              </label>
+              <label className="field"><span className="label">Alertas</span>
+              <Select value={filters.alert} onChange={(v) => setF({ alert: v })}>
+                <option value="">Con o sin</option>
                 <option value="any">Con alguna alerta</option>
                 <option value="none">Sin alertas</option>
                 {ALERT_KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
               </Select>
-              <button type="button" className="link" aria-expanded={moreFilters} onClick={() => setMoreFilters(!moreFilters)}>{moreFilters ? "Menos filtros" : "Más filtros"}</button>
-              {(activeFilterCount(filters) > 0 || filters.q) && <button type="button" className="link" onClick={() => setF({ ...EMPTY_FILTERS, sort: filters.sort })}>Limpiar ({activeFilterCount(filters) + (filters.q ? 1 : 0)})</button>}
-            </div>
-            {moreFilters && (
-              <div className="ws-filter-row">
+              </label>
                 <label className="field"><span className="label">Seguimiento</span>
                   <Select value={filters.followUp} onChange={(v) => setF({ followUp: v })}><option value="">Todos</option><option value="yes">En seguimiento</option><option value="due">Seguimiento vencido o de hoy</option><option value="no">Sin seguimiento</option></Select></label>
                 <label className="field"><span className="label">Trabajo</span>
@@ -259,65 +197,65 @@ export default function Students({ api, profile, courses, assignments, guard, se
                 <label className="field"><span className="label">Orden</span>
                   <Select value={filters.sort} onChange={(v) => setF({ sort: v })}>{SORTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Select></label>
               </div>
-            )}
-          </section>
+              <div className="ws-views">
+                <span className="label">Guardadas</span>
+              {views.map((v) => (
+                <span key={v.id} className={sameView(v) ? "chip on ws-view" : "chip ws-view"}>
+                  <button type="button" className="ws-view-name" onClick={() => setF(viewFilters(v.filters))}>{v.name}</button>
+                  <button type="button" className="ws-x" aria-label={`Borrar la vista ${v.name}`} onClick={async () => { if (await confirmDialog(`¿Borrar la vista «${v.name}»?`, { confirmLabel: "Borrar", danger: true })) persist(() => store.deleteView(v.id)); }}><Icon name="x" size={14} /></button>
+                </span>
+              ))}
+              {naming === null ? (
+                <button type="button" className="chip ws-add" disabled={activeFilterCount(filters) === 0 && !filters.q} onClick={() => setNaming("")}><Icon name="plus" size={14} /> Guardar vista</button>
+              ) : (
+                <form className="b-auto" onSubmit={(e) => { e.preventDefault(); if (!naming.trim()) return; persist(async () => { await store.saveView(naming, viewFilters(filters)); setNaming(null); say(`Vista «${naming.trim()}» guardada.`); }); }}>
+                  <input autoFocus aria-label="Nombre de la vista" placeholder="Ej.: 11-A sin entregar" value={naming} maxLength={60} onChange={(e) => setNaming(e.target.value)} />
+                  <button type="submit" className="secondary" disabled={!naming.trim()}>Guardar</button>
+                  <button type="button" className="link" onClick={() => setNaming(null)}>Cancelar</button>
+                </form>
+              )}
+              </div>
+              <div className="st-more">
+                {(used > 0 || filters.q) && <button type="button" className="link" onClick={() => setF({ ...EMPTY_FILTERS, sort: filters.sort })}>Quitar los filtros</button>}
+                <button type="button" className="link" onClick={() => go({ section: "estudiantes", tab: "grupos" })}>Editar los grupos</button>
+                <button type="button" className="link" onClick={() => go({ section: "estudiantes", tab: "estados" })}>Editar los estados</button>
+              </div>
+            </div>
+            </Step>
+          )}
+
+          <div className="st-count">
+            <span className="caption">{shown.length === roster.length ? `${shown.length} ${shown.length === 1 ? "estudiante" : "estudiantes"}` : `${shown.length} de ${roster.length} estudiantes`}</span>
+            <span className="st-acts">
+              {picking && <button type="button" className="link" onClick={selectShown}>{allShownPicked ? "Ninguno" : `Elegir los ${shown.length}`}</button>}
+              <button type="button" className="link" aria-pressed={picking} disabled={!shown.length} onClick={() => { if (picking) setSelected(new Set()); setPicking(!picking); }}>{picking ? "Terminar" : "Elegir varios"}</button>
+              <button type="button" className="link" disabled={shown.length === 0} onClick={() => download("Estudiantes.csv", rosterCsv(shown, ctx))}>Exportar</button>
+            </span>
+          </div>
 
           {picked.length > 0 && (
             <BulkBar picked={picked} ws={ws} store={store} api={api} persist={persist} say={say} courses={courses}
               onFollowUp={() => followUp(picked)}
               onUnfollow={() => flagged(picked.map((e) => e.email), { follow_up: false, follow_up_due: null, follow_up_reason: null }, `${picked.length} fuera de seguimiento.`)}
               onExport={() => download("Actividad seleccionados.csv", activityCsv(picked.map((e) => ({ ...e, courseId: e.courseIds[0] })), courseName))}
-              onClear={() => setSelected(new Set())} />
+              onClear={() => { setSelected(new Set()); setPicking(false); }} />
           )}
 
-          <div className="card t-card">
-            <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
-              <table className="t-table ws-table m-cards">
-                <thead>
-                  <tr>
-                    <th><input type="checkbox" aria-label={allShownPicked ? "Quitar la selección" : `Seleccionar los ${shown.length} de la lista`} checked={allShownPicked} onChange={selectShown} /></th>
-                    <th>Estudiante</th><th>Espacios</th><th>Estado</th><th>Grupos</th><th>Entregas</th><th>{scoring.label}</th><th>Cambio</th><th>Última</th><th>Alertas</th>
-                    {extraCols.map((c) => <th key={c.id}>{c.label}</th>)}
-                  </tr>
-                </thead>
-                <tbody>
-                  {shown.slice(0, page * PAGE).map((e) => (
-                    <tr key={e.key} className={selected.has(e.key) ? "t-row-link selected" : "t-row-link"} onClick={() => setOpenKey(e.key)}>
-                      <td onClick={(ev) => ev.stopPropagation()}><input type="checkbox" aria-label={`Seleccionar a ${e.name}`} checked={selected.has(e.key)} onChange={() => toggle(e.key)} /></td>
-                      <td>
-                        <button type="button" className="ws-name" onClick={(ev) => { ev.stopPropagation(); setOpenKey(e.key); }}>
-                          <span className="avatar sm" aria-hidden="true">{initials(e.name)}</span>
-                          <span><strong>{e.name}</strong><span className="caption">{e.email}{!e.joined ? " · sin ingresar" : ""}</span></span>
-                        </button>
-                        {e.followUp && <span className={e.followUp.due && e.followUp.due <= isoDay() ? "ws-follow hot" : "ws-follow"} title={e.followUp.reason}><Icon name="flag" size={12} /> {e.followUp.due ? shortDate(e.followUp.due) : "Seguimiento"}</span>}
-                      </td>
-                      <td className="ws-wrap" data-l="Espacios">{courseSummary(e.courseIds, courseName)}</td>
-                      <td data-l="Estado" className={e.status ? "" : "m-hide"}><StatusChip status={e.status} /></td>
-                      <td className={e.groups.length ? "ws-wrap" : "ws-wrap m-hide"} data-l="Grupos">{e.groups.length ? e.groups.map((g) => groupById.get(g)).filter(Boolean).map((g) => <span key={g.id} className="ws-group" style={{ "--gc": g.color }}>{g.name}</span>) : <span className="caption">—</span>}</td>
-                      <td data-l="Entregas">{e.done}/{e.assigned}{e.late > 0 && <span className="badge pending"> {e.late} sin entregar</span>}</td>
-                      <td data-l={scoring.label} className="m-score">{scoring.format(e.avgPct)}</td>
-                      <td data-l="Cambio" className={e.trend > 0 ? "ws-up" : e.trend < 0 ? "ws-down" : e.trend == null ? "m-hide" : ""}>{fmtTrend(e.trend)}</td>
-                      <td data-l="Última entrega">{shortDate(e.lastAt)}</td>
-                      <td data-l="Alertas" className={e.alerts?.length ? "" : "m-hide"}><AlertChips alerts={e.alerts} /></td>
-                      {extraCols.map((c) => <td key={c.id}>{c.value(e) ?? "—"}</td>)}
-                    </tr>
-                  ))}
-                  {shown.length === 0 && <tr><td colSpan={10 + extraCols.length} className="caption">{roster.length === 0 ? "Aún no hay estudiantes. Agrégalos en «Espacios de clase»." : "Nadie coincide con la búsqueda y los filtros."}</td></tr>}
-                </tbody>
-              </table>
-            </div>
-            <div className="ws-pager">
-              <span className="caption">Mostrando {Math.min(shown.length, page * PAGE)} de {shown.length}{shown.length !== roster.length ? ` (de ${roster.length} en total)` : ""}. Orden: {SORTS.find(([v]) => v === filters.sort)?.[1]}.</span>
-              {shown.length > page * PAGE && <button type="button" className="secondary" onClick={() => setPage(page + 1)}>Mostrar {Math.min(PAGE, shown.length - page * PAGE)} más</button>}
-            </div>
-            <span className="caption">Puntajes según la clave preliminar, no oficial. La lista nunca se ordena por puntaje: es una lista de trabajo, no una clasificación.</span>
+          <div className="card hm-list al-list">
+            {shown.length === 0 && <p className="caption">{roster.length === 0 ? "Aún no hay estudiantes. Agrégalos en «Listas de clase»." : "Nadie coincide con la búsqueda y los filtros."}</p>}
+            <Rows key={JSON.stringify(filters)} items={shown} first={12} step={24}>{(e) => (
+              <HomeRow key={e.key} tile={picking && selected.has(e.key) ? <Icon name="check" size={20} strokeWidth={3} /> : initials(e.name)} color={picking && selected.has(e.key) ? "#C8F04A" : toneOf(e)}
+                title={e.name} sub={sub(e)} on={selected.has(e.key)} pressed={picking ? selected.has(e.key) : undefined}
+                end={<><b className={e.avgPct != null && e.avgPct < 50 ? "low" : ""}>{e.avgPct == null ? "—" : scoring.format(e.avgPct)}</b><small aria-label={`${e.done} de ${e.assigned} entregas`}>{e.done}/{e.assigned}</small></>}
+                onClick={() => (picking ? toggle(e.key) : openKey(e.key))} />
+            )}</Rows>
           </div>
-        </>
+        </section>
       )}
 
-      {tab === "queue" && <FollowUpQueue queue={queue} onOpen={setOpenKey} onFollowUp={followUp} onClose={closeFollowUp} store={store} persist={persist} say={say} courseName={courseName} />}
-      {tab === "groups" && <Groups ws={ws} store={store} roster={roster} courses={courses} persist={persist} say={say} onShow={(id) => { setF({ ...EMPTY_FILTERS, group: id }); setTab("list"); }} />}
-      {tab === "statuses" && <Statuses ws={ws} store={store} roster={roster} persist={persist} say={say} onShow={(id) => { setF({ ...EMPTY_FILTERS, status: id }); setTab("list"); }} />}
+      {tab === "seguimiento" && <FollowUpQueue queue={queue} onOpen={openKey} onFollowUp={followUp} onClose={closeFollowUp} store={store} persist={persist} say={say} courseName={courseName} />}
+      {tab === "grupos" && <Groups ws={ws} store={store} roster={roster} courses={courses} persist={persist} say={say} onShow={(g) => toList({ ...EMPTY_FILTERS, group: g })} />}
+      {tab === "estados" && <Statuses ws={ws} store={store} roster={roster} persist={persist} say={say} onShow={(st) => toList({ ...EMPTY_FILTERS, status: st })} />}
     </>
   );
 }
@@ -355,52 +293,41 @@ function BulkBar({ picked, ws, store, api, persist, say, courses, onFollowUp, on
 }
 
 function FollowUpQueue({ queue, onOpen, onFollowUp, onClose, store, persist, say, courseName }) {
-  const [more, setMore] = useState(false);
+  const [view, setView] = useState("queue");
   const later = (e, days) => persist(async () => { await store.setFlags([e.email], { follow_up_due: addDaysIso(isoDay(), days) }); say(`Seguimiento de ${e.name} movido al ${shortDate(addDaysIso(isoDay(), days))}.`); });
+  const due = (e) => (e.followUp.due ? (e.overdue ? `vencido ${shortDate(e.followUp.due)}` : e.dueToday ? "hoy" : shortDate(e.followUp.due)) : "sin fecha");
   return (
-    <div className="d-two ws-queue">
-      <section className="card t-card">
-        <strong>Cola de seguimiento</strong>
-        <span className="caption">Primero los vencidos. Al marcar «Hecho» queda una nota en su perfil.</span>
-        {queue.queue.length === 0 && <Empty small pose="happy" title="Nadie en seguimiento">Marca estudiantes desde la lista, su perfil o las sugerencias.</Empty>}
-        <ul className="b-list">
-          {queue.queue.map((e) => (
-            <li key={e.key} className={`ws-q-row${e.overdue ? " overdue" : e.dueToday ? " today" : ""}`}>
-              <button type="button" className="ws-name" onClick={() => onOpen(e.key)}>
-                <span className="avatar sm" aria-hidden="true">{initials(e.name)}</span>
-                <span><strong>{e.name}</strong><span className="cx-course-chip">{courseSummary(e.courseIds, courseName)}</span></span>
-              </button>
-              <span className="ws-q-why">{e.followUp.reason || e.alerts[0]?.reason || "Sin motivo escrito."}</span>
-              <span className={e.overdue ? "ws-due hot" : "ws-due"}>{e.followUp.due ? (e.overdue ? `Vencido · ${shortDate(e.followUp.due)}` : e.dueToday ? "Hoy" : shortDate(e.followUp.due)) : "Sin fecha"}</span>
-              <span className="ws-q-actions">
-                <button type="button" className="secondary" onClick={() => onClose(e)}><Icon name="check" size={16} /> Hecho</button>
-                <button type="button" className="link" onClick={() => later(e, 7)}>+1 semana</button>
+    <section className="al">
+      <div className="lb">
+        <div className="segmented small" role="tablist" aria-label="Seguimiento">
+          {[["queue", "En la cola", queue.queue.length], ["suggested", "Sugeridos", queue.suggested.length]].map(([k, label, n]) => (
+            <button key={k} type="button" role="tab" aria-selected={view === k} className={view === k ? "seg active" : "seg"} onClick={() => setView(k)}>{label} <span className="seg-n">{n}</span></button>
+          ))}
+        </div>
+      </div>
+      {view === "queue" ? (
+        <div className="card hm-list al-list" aria-label="Cola de seguimiento" role="region">
+          {queue.queue.length === 0 && <Empty small pose="happy" title="Nadie en seguimiento">Marca estudiantes desde la lista, su perfil o los sugeridos.</Empty>}
+          <Rows items={queue.queue} first={10}>{(e) => (
+            <HomeRow key={e.key} tile={initials(e.name)} color={e.overdue ? "#FF8A7A" : e.dueToday ? "#FFB547" : undefined} title={e.name} hot={e.overdue} sub={`${due(e)} · ${e.followUp.reason || e.alerts[0]?.reason || byScope(e, courseName)}`} onClick={() => onOpen(e.key)}>
+              <span className="st-do">
+                <button type="button" className="link" onClick={() => onClose(e)}>Hecho</button>
+                <button type="button" className="link" onClick={() => later(e, 7)}>Dejar para otra semana</button>
               </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="card t-card">
-        <strong>Sugeridos por las alertas</strong>
-        <span className="caption">Bajaron, tienen promedio bajo o llevan tiempo sin entregar, y aún no están en la cola.</span>
-        {queue.suggested.length === 0 && <Empty small pose="happy" title="Ninguna alerta">Nadie ha bajado ni lleva tiempo sin entregar.</Empty>}
-        <ul className="b-list">
-          {queue.suggested.slice(0, more ? 60 : 10).map((e) => (
-            <li key={e.key} className="ws-q-row">
-              <button type="button" className="ws-name" onClick={() => onOpen(e.key)}>
-                <span className="avatar sm" aria-hidden="true">{initials(e.name)}</span>
-                <span><strong>{e.name}</strong><span className="cx-course-chip">{courseSummary(e.courseIds, courseName)}</span></span>
-              </button>
-              <span className="b-text">{e.alerts[0]?.reason}</span>
-              <span />
-              <span className="ws-q-actions"><button type="button" className="secondary" onClick={() => onFollowUp([e], { reason: e.alerts[0]?.reason ?? "" })}><Icon name="plus" size={16} /> A la cola</button></span>
-            </li>
-          ))}
-        </ul>
-        {queue.suggested.length > 10 && !more && <button type="button" className="link" onClick={() => setMore(true)}>Ver {Math.min(50, queue.suggested.length - 10)} más</button>}
-        {queue.suggested.length > (more ? 60 : 10) && more && <span className="caption">Y {queue.suggested.length - 60} más: filtra la lista por «Necesitan atención».</span>}
-      </section>
-    </div>
+            </HomeRow>
+          )}</Rows>
+        </div>
+      ) : (
+        <div className="card hm-list al-list" aria-label="Sugeridos por las alertas" role="region">
+          {queue.suggested.length === 0 && <Empty small pose="happy" title="Ninguna alerta">Nadie ha bajado ni lleva tiempo sin entregar.</Empty>}
+          <Rows items={queue.suggested} first={10}>{(e) => (
+            <HomeRow key={e.key} tile={initials(e.name)} color={toneOf(e)} title={e.name} sub={e.alerts[0]?.reason} onClick={() => onOpen(e.key)}>
+              <span className="st-do"><button type="button" className="link" onClick={() => onFollowUp([e], { reason: e.alerts[0]?.reason ?? "" })}>A la cola</button></span>
+            </HomeRow>
+          )}</Rows>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -413,92 +340,83 @@ function Swatches({ value, onChange }) {
 }
 
 function Groups({ ws, store, roster, courses, persist, say, onShow }) {
-  const [name, setName] = useState("");
-  const [color, setColor] = useState(SWATCHES[2]);
-  const [course, setCourse] = useState("");
-  const [editing, setEditing] = useState(null);
+  const [draft, setDraft] = useState(null); // the group being made or changed
   const count = (id) => roster.filter((e) => e.groups.includes(id)).length;
-  const create = (ev) => {
+  const save = (ev) => {
     ev.preventDefault();
-    if (!name.trim()) return;
-    persist(async () => { await store.saveGroup({ name, color, course_id: course }); say(`Grupo «${name.trim()}» creado. Agrega estudiantes desde la lista (selecciónalos y elige «Agregar a grupo»).`); setName(""); });
+    if (!draft.name.trim()) return;
+    persist(async () => { await store.saveGroup(draft); if (!draft.id) say(`Grupo «${draft.name.trim()}» creado. Agrega estudiantes desde la lista con «Elegir varios».`); setDraft(null); });
   };
-  return (
-    <div className="d-two">
-      <form className="card t-card assign-form" onSubmit={create}>
-        <strong>Nuevo grupo</strong>
-        <span className="caption">Para organizar a muchos estudiantes: grupos de refuerzo, monitores, quienes presentan el simulacro el sábado…</span>
-        <label className="field"><span className="label">Nombre</span><input value={name} maxLength={60} placeholder="Ej.: Refuerzo de lectura" onChange={(e) => setName(e.target.value)} /></label>
-        <label className="field"><span className="label">Espacio de clase (opcional)</span>
-          <Select value={course} onChange={setCourse}><option value="">Cualquier espacio</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
-        <div className="field"><span className="label">Color</span><Swatches value={color} onChange={setColor} /></div>
-        <div className="report-actions"><button type="submit" className="primary" disabled={!name.trim()}>Crear grupo</button></div>
+  if (draft) {
+    return (
+      <Step title={draft.id ? "Cambiar el grupo" : "Nuevo grupo"} onClose={() => setDraft(null)}>
+      <form className="card t-card assign-form st-form" onSubmit={save}>
+        <h2>{draft.id ? "Cambiar el grupo" : "Nuevo grupo"}</h2>
+        <label className="field"><span className="label">Nombre</span><input autoFocus value={draft.name} maxLength={60} placeholder="Ej.: Refuerzo de lectura" onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+        <label className="field"><span className="label">Clase (opcional)</span>
+          <Select value={draft.course_id ?? ""} onChange={(v) => setDraft({ ...draft, course_id: v })}><option value="">Cualquiera</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></label>
+        <div className="field"><span className="label">Color</span><Swatches value={draft.color} onChange={(color) => setDraft({ ...draft, color })} /></div>
+        <div className="report-actions"><button type="submit" className="primary" disabled={!draft.name.trim()}>{draft.id ? "Guardar" : "Crear grupo"}</button><button type="button" className="link" onClick={() => setDraft(null)}>Cancelar</button></div>
       </form>
-      <section className="card t-card">
-        <strong>Grupos</strong>
-        {ws.groups.length === 0 && <Empty small title="Aún no hay grupos">Junta estudiantes para asignarles lo mismo de una vez.</Empty>}
-        <ul className="b-list">
-          {ws.groups.map((g) => (
-            <li key={g.id} className="ws-g-row">
-              {editing?.id === g.id ? (
-                <form className="b-auto" onSubmit={(e) => { e.preventDefault(); persist(async () => { await store.saveGroup(editing); setEditing(null); }); }}>
-                  <input aria-label="Nombre del grupo" value={editing.name} maxLength={60} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-                  <Swatches value={editing.color} onChange={(c) => setEditing({ ...editing, color: c })} />
-                  <button type="submit" className="secondary" disabled={!editing.name.trim()}>Guardar</button>
-                  <button type="button" className="link" onClick={() => setEditing(null)}>Cancelar</button>
-                </form>
-              ) : (
-                <>
-                  <span className="ws-group big" style={{ "--gc": g.color }}>{g.name}</span>
-                  <span className="caption">{count(g.id)} {count(g.id) === 1 ? "estudiante" : "estudiantes"}{g.course_id ? ` · ${courses.find((c) => c.id === g.course_id)?.name ?? ""}` : ""}</span>
-                  <span className="ws-q-actions">
-                    <button type="button" className="secondary" onClick={() => onShow(g.id)}>Ver</button>
-                    <button type="button" className="link" onClick={() => setEditing({ id: g.id, name: g.name, color: g.color, course_id: g.course_id })}>Editar</button>
-                    <button type="button" className="link" onClick={async () => { if (await confirmDialog(`¿Borrar el grupo «${g.name}»? Los estudiantes no se borran.`, { confirmLabel: "Borrar grupo", danger: true })) persist(() => store.deleteGroup(g.id)); }}>Borrar</button>
-                  </span>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+      </Step>
+    );
+  }
+  return (
+    <section className="al">
+      <div className="lb"><span className="caption">Para asignar o revisar a varios a la vez: refuerzo, monitores, quienes presentan el sábado.</span><button type="button" className="primary" onClick={() => setDraft({ name: "", color: SWATCHES[2], course_id: "" })}><Icon name="plus" size={16} strokeWidth={2.8} /> Nuevo grupo</button></div>
+      {ws.groups.length > 0 && (
+        <div className="card hm-list al-list">
+          <ul className="rows">
+            {ws.groups.map((g) => (
+              <HomeRow key={g.id} icon="users" color={g.color} title={g.name} sub={`${count(g.id)} ${count(g.id) === 1 ? "estudiante" : "estudiantes"}${g.course_id ? ` · ${courses.find((c) => c.id === g.course_id)?.name ?? ""}` : ""}`} onClick={() => onShow(g.id)}>
+                <span className="st-do">
+                  <button type="button" className="link" onClick={() => setDraft({ id: g.id, name: g.name, color: g.color, course_id: g.course_id })}>Cambiar</button>
+                  <button type="button" className="link" onClick={async () => { if (await confirmDialog(`¿Borrar el grupo «${g.name}»? Los estudiantes no se borran.`, { confirmLabel: "Borrar grupo", danger: true })) persist(() => store.deleteGroup(g.id)); }}>Borrar</button>
+                </span>
+              </HomeRow>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 
 function Statuses({ ws, store, roster, persist, say, onShow }) {
-  const [label, setLabel] = useState("");
-  const [color, setColor] = useState(SWATCHES[5]);
+  const [draft, setDraft] = useState(null);
   const count = (id) => roster.filter((e) => e.status?.id === id).length;
-  return (
-    <div className="d-two">
-      <form className="card t-card assign-form" onSubmit={(e) => { e.preventDefault(); if (!label.trim()) return; persist(async () => { await store.saveStatus({ label, color }); setLabel(""); }); }}>
-        <strong>Estados del colegio</strong>
-        <span className="caption">Etiquetas que tú defines para el seguimiento de cada estudiante. Las comparten los docentes del colegio. No son notas ni puestos.</span>
-        <label className="field"><span className="label">Nuevo estado</span><input value={label} maxLength={40} placeholder="Ej.: Habló con acudiente" onChange={(e) => setLabel(e.target.value)} /></label>
-        <div className="field"><span className="label">Color</span><Swatches value={color} onChange={setColor} /></div>
-        <div className="report-actions">
-          {ws.statuses.length === 0 && <button type="button" className="secondary" onClick={() => persist(async () => { await store.seedStatuses(); say("Estados sugeridos creados. Puedes renombrarlos o borrarlos."); })}>Usar los sugeridos</button>}
-          <button type="submit" className="primary" disabled={!label.trim()}>Agregar estado</button>
-        </div>
+  if (draft) {
+    return (
+      <Step title="Nuevo estado" onClose={() => setDraft(null)}>
+      <form className="card t-card assign-form st-form" onSubmit={(e) => { e.preventDefault(); if (!draft.label.trim()) return; persist(async () => { await store.saveStatus(draft); setDraft(null); }); }}>
+        <h2>Nuevo estado</h2>
+        <label className="field"><span className="label">Nombre</span><input autoFocus value={draft.label} maxLength={40} placeholder="Ej.: Habló con acudiente" onChange={(e) => setDraft({ ...draft, label: e.target.value })} /></label>
+        <div className="field"><span className="label">Color</span><Swatches value={draft.color} onChange={(color) => setDraft({ ...draft, color })} /></div>
+        <div className="report-actions"><button type="submit" className="primary" disabled={!draft.label.trim()}>Agregar estado</button><button type="button" className="link" onClick={() => setDraft(null)}>Cancelar</button></div>
       </form>
-      <section className="card t-card">
-        <strong>Estados</strong>
-        {ws.statuses.length === 0 && <span className="caption">Aún no hay estados. Los sugeridos: Al día, En observación, Necesita apoyo, Con plan de refuerzo, Avanza muy bien.</span>}
-        <ul className="b-list">
-          {ws.statuses.map((s) => (
-            <li key={s.id} className="ws-g-row">
-              <StatusChip status={s} />
-              <span className="caption">{count(s.id)} {count(s.id) === 1 ? "estudiante" : "estudiantes"}</span>
-              <span className="ws-q-actions">
-                <button type="button" className="secondary" onClick={() => onShow(s.id)}>Ver</button>
-                <button type="button" className="link" onClick={async () => { if (await confirmDialog(`¿Borrar el estado «${s.label}»? Se quita a los ${count(s.id)} estudiantes que lo tienen.`, { confirmLabel: "Borrar estado", danger: true })) persist(() => store.deleteStatus(s.id)); }}>Borrar</button>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </div>
+      </Step>
+    );
+  }
+  return (
+    <section className="al">
+      <div className="lb"><span className="caption">Etiquetas para el seguimiento. Las comparten los docentes del colegio; no son notas.</span>
+        <span className="st-more">
+          {ws.statuses.length === 0 && <button type="button" className="secondary" onClick={() => persist(async () => { await store.seedStatuses(); say("Estados sugeridos creados. Puedes borrar los que no uses."); })}>Usar los sugeridos</button>}
+          <button type="button" className="primary" onClick={() => setDraft({ label: "", color: SWATCHES[5] })}><Icon name="plus" size={16} strokeWidth={2.8} /> Nuevo estado</button>
+        </span>
+      </div>
+      {ws.statuses.length === 0 ? <p className="caption">Los sugeridos: Al día, En observación, Necesita apoyo, Con plan de refuerzo, Avanza muy bien.</p> : (
+        <div className="card hm-list al-list">
+          <ul className="rows">
+            {ws.statuses.map((s) => (
+              <HomeRow key={s.id} icon="flag" color={s.color} title={s.label} sub={`${count(s.id)} ${count(s.id) === 1 ? "estudiante" : "estudiantes"}`} onClick={() => onShow(s.id)}>
+                <span className="st-do"><button type="button" className="link" onClick={async () => { if (await confirmDialog(`¿Borrar el estado «${s.label}»? Se quita a los ${count(s.id)} estudiantes que lo tienen.`, { confirmLabel: "Borrar estado", danger: true })) persist(() => store.deleteStatus(s.id)); }}>Borrar</button></span>
+              </HomeRow>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -540,11 +458,12 @@ function WeeklyBars({ weeks }) {
   );
 }
 
-export function StudentProfile({ api, userId, student: s, ws, store, guard, say, courses, assignments, courseName, groupById, position, onPrev, onNext, onBack, onFollowUp, onCloseFollowUp, onOpenAssignment, onReinforce }) {
+export function StudentProfile({ api, userId, student: s, ws, store, guard, say, courses, assignments, courseName, groupById, position, onPrev, onNext, onFollowUp, onCloseFollowUp, onOpenAssignment, onReinforce }) {
   const [notes, setNotes] = useState(null);
   const [draft, setDraft] = useState("");
   const [fu, setFu] = useState(null);
   const [itemFilter, setItemFilter] = useState("all");
+  const [view, setView] = useState("vista"); // vista | entregas | notas | a panel another file adds
   useEffect(() => { guard(async () => setNotes(await store.notes(s.email))); }, [guard, store, s.email]);
   useEffect(() => {
     const onKey = (e) => {
@@ -567,25 +486,74 @@ export function StudentProfile({ api, userId, student: s, ws, store, guard, say,
   const panels = sorted(profilePanels);
 
   return (
-    <div className="ws-profile">
-      <div className="ws-profile-nav">
-        <button type="button" className="link" onClick={onBack}><Icon name="left" size={16} /> Lista</button>
-        <span className="caption">{position.i + 1} de {position.n}</span>
-        <span className="ws-q-actions">
-          <button type="button" className="secondary" disabled={!onPrev} onClick={onPrev} aria-label="Estudiante anterior"><Icon name="left" size={16} /> Anterior</button>
-          <button type="button" className="secondary" disabled={!onNext} onClick={onNext} aria-label="Estudiante siguiente">Siguiente <Icon name="right" size={16} /></button>
+    <div className="ws-profile st-one">
+      <div className="st-who">
+        <PosterTabs label="Estudiante" value={view} onChange={setView} tabs={[{ id: "vista", label: "Cómo va" }, { id: "entregas", label: "Entregas" }, ...panels.map((p) => ({ id: p.id, label: p.short ?? p.title })), { id: "notas", label: "Notas" }]} />
+        <span className="st-nav">
+          <button type="button" className="icon-btn" disabled={!onPrev} onClick={onPrev} aria-label="Estudiante anterior"><Icon name="left" size={17} strokeWidth={3} /></button>
+          <span className="caption">{position.i + 1} de {position.n}</span>
+          <button type="button" className="icon-btn" disabled={!onNext} onClick={onNext} aria-label="Estudiante siguiente"><Icon name="right" size={17} strokeWidth={3} /></button>
         </span>
       </div>
 
-      <section className="card t-card ws-hero">
-        <div className="ws-hero-top">
-          <span className="avatar big" aria-hidden="true">{initials(s.name)}</span>
-          <div>
-            <h1>{s.name}</h1>
-            <span className="caption">{s.email} · {s.joined ? "Ya ingresó" : "Aún no ingresa"}</span>
-            <div className="ws-tags">{s.courseIds.map((id) => <span key={id} className="badge">{courseName(id)}</span>)}</div>
-          </div>
+      {view === "vista" && (
+        <>
+          <p className="st-line">{courseSummary(s.courseIds, courseName)} · {s.email}{s.joined ? "" : " · aún no ingresa"}</p>
+          <section className="td-nums st-nums" aria-label="Sus números">
+            <span><b>{scoring.format(s.avgPct) ?? "—"}</b><span>de aciertos</span><small>{s.trend == null ? "En lo que ha entregado" : s.trend === 0 ? "Igual que antes" : `${s.trend > 0 ? "Subió" : "Bajó"} ${Math.abs(s.trend)} puntos`}</small></span>
+            <span><b>{s.done}/{s.assigned}</b><span>entregas</span><small>{s.late ? `${s.late} sin entregar` : s.pending ? `${s.pending} abiertas` : "Al día"}</small></span>
+            {s.band?.global != null && <span><b>{s.band.global}</b><span>de 500, estimado</span><small>Entre {s.band.low} y {s.band.high} en {s.band.code}</small></span>}
+            <span><b>{shortDate(s.lastAt)}</b><span>última entrega</span><small>{[s.totalSec ? `${fmtDuration(s.totalSec)} en total` : null, s.leaves > 0 ? `${s.leaves} salidas en exámenes` : null].filter(Boolean).join(" · ") || "Sin tiempo registrado"}</small></span>
+          </section>
+      {s.alerts.length > 0 && (
+        <section className="card t-card">
+          <h2>Alertas</h2>
+          <ul className="b-list">
+            {s.alerts.map((a) => (
+              <li key={a.kind} className={`ws-alert-row sev-${a.kind === "up" ? "up" : a.severity >= 4 ? "high" : a.severity >= 3 ? "mid" : "low"}`}>
+                <span className="ws-alert">{alertLabel(a.kind)}</span>
+                <span className="b-body"><span>{a.reason}{a.area ? ` Más bajo: ${a.area}.` : ""}</span><span className="caption">{a.action}</span></span>
+              </li>
+            ))}
+          </ul>
+          {onReinforce && s.alerts.some((a) => a.kind === "drop" || a.kind === "low") && <div className="report-actions"><button type="button" className="secondary" onClick={onReinforce}>Preparar un plan de refuerzo</button></div>}
+        </section>
+      )}
+      <div className="d-two">
+        <section className="card t-card"><h2>Progreso</h2><ProgressLine items={s.items} /><span className="caption">Cada punto es una entrega, en orden. La línea punteada marca 50 %.</span></section>
+        <div className="ws-side-stack">
+          <section className="card t-card">
+            <h2>Por área</h2>
+            {s.areas.length ? <Bars rows={s.areas.map((a) => ({ label: a.name, value: a.pct, color: areaColor(a.name) }))} /> : <span className="caption">Aún sin entregas calificadas.</span>}
+          </section>
+          <section className="card t-card">
+            <div className="section-head"><h2>Actividad por semana</h2><span className="caption">Últimas 8 semanas · {weeks.reduce((n, w) => n + w.minutes, 0)} min</span></div>
+            <WeeklyBars weeks={weeks} />
+          </section>
         </div>
+      </div>
+        </>
+      )}
+
+      {view === "entregas" && (
+        <section className="al">
+          <div className="lb">
+            <Select aria-label="Cuáles ver" value={itemFilter} onChange={setItemFilter} options={[["all", "Todas"], ["done", "Entregadas"], ["open", "Abiertas"], ["late", "Sin entregar"]].map(([value, label]) => ({ value, label: `${label} · ${s.items.filter((i) => value === "all" || (value === "done" ? i.done : value === "late" ? i.late : !i.done && !i.late)).length}` }))} />
+          </div>
+          <div className="card hm-list al-list">
+            {items.length === 0 && <p className="caption">Nada por aquí.</p>}
+            <Rows key={itemFilter} items={[...items].reverse()} first={12}>{(i) => (
+              <HomeRow key={`${i.id}-${i.memberId}`} icon={i.done ? "check" : i.late ? "x" : "clock"} color={i.done ? "#5ED3B4" : i.late ? "#FF8A7A" : undefined} title={i.title} hot={i.late && !i.done} disabled={!onOpenAssignment}
+                sub={[i.done ? `${shortDate(i.at)}${i.attempt?.mode === "paper" ? " en papel" : ""}` : i.late ? "sin entregar" : `${(STATE_LABEL[i.state] ?? "Abierta").toLowerCase()}${i.due ? `, hasta ${shortDate(i.due)}` : ""}`, courseName(i.courseId), byId.get(i.id)?.assignee_id ? "personal" : null, i.sec ? fmtDuration(i.sec) : null, i.done && i.leaves ? `${i.leaves} salidas` : null].filter(Boolean).join(" · ")}
+                end={i.done ? <b className={i.pct != null && i.pct < 50 ? "low" : ""}>{scoring.format(i.pct)}</b> : null} onClick={() => onOpenAssignment(i.id, i.done ? i.memberId : null)} />
+            )}</Rows>
+          </div>
+        </section>
+      )}
+
+      {view === "notas" && (
+        <div className="d-two">
+          <section className="card t-card">
         <div className="ws-hero-controls">
           <label className="field"><span className="label">Estado</span>
             <Select aria-label="Estado del estudiante" placeholder="Sin estado" value={s.status?.id ?? ""} onChange={(v) => guard(async () => { await store.setFlags([s.email], { status_id: v || null }); })}>
@@ -603,7 +571,7 @@ export function StudentProfile({ api, userId, student: s, ws, store, guard, say,
                   {ws.groups.filter((g) => !s.groups.includes(g.id)).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                 </Select>
               )}
-              {ws.groups.length === 0 && <span className="caption">Crea grupos en la pestaña «Grupos».</span>}
+              {ws.groups.length === 0 && <span className="caption">Crea grupos en Estudiantes › Filtros.</span>}
             </div>
           </div>
           <div className="field ws-fu"><span className="label">Seguimiento</span>
@@ -627,88 +595,9 @@ export function StudentProfile({ api, userId, student: s, ws, store, guard, say,
             )}
           </div>
         </div>
-      </section>
-
-      {s.alerts.length > 0 && (
-        <section className="card t-card">
-          <strong>Alertas</strong>
-          <ul className="b-list">
-            {s.alerts.map((a) => (
-              <li key={a.kind} className={`ws-alert-row sev-${a.kind === "up" ? "up" : a.severity >= 4 ? "high" : a.severity >= 3 ? "mid" : "low"}`}>
-                <span className="ws-alert">{alertLabel(a.kind)}</span>
-                <span className="b-body"><span>{a.reason}{a.area ? ` Más bajo: ${a.area}.` : ""}</span><span className="caption">{a.action}</span></span>
-              </li>
-            ))}
-          </ul>
-          {onReinforce && s.alerts.some((a) => a.kind === "drop" || a.kind === "low") && <div className="report-actions"><button type="button" className="secondary" onClick={onReinforce}>Preparar un plan de refuerzo</button></div>}
-        </section>
-      )}
-
-      <div className="d-kpis ws-kpis">
-        <Kpi label="Entregas" value={`${s.done}/${s.assigned}`} hint={s.late ? `${s.late} sin entregar` : s.pending ? `${s.pending} abiertas` : "Al día"} />
-        <Kpi label={scoring.label} value={scoring.format(s.avgPct)} hint="de aciertos en lo entregado" />
-        <Kpi label="Cambio" value={fmtTrend(s.trend)} hint="últimas 3 frente a las anteriores" />
-        <Kpi label="Tiempo total" value={s.totalSec ? fmtDuration(s.totalSec) : "—"} />
-        <Kpi label="Última entrega" value={shortDate(s.lastAt)} />
-        {s.band?.global != null && <Kpi label="Puntaje Saber 11 estimado" value={`${s.band.global}/500`} hint={`Sesión 1 + Sesión 2 de ${s.band.code} · ${s.band.low}–${s.band.high}, estimado`} />}
-        {s.leaves > 0 && <Kpi label="Salidas en exámenes" value={String(s.leaves)} />}
-      </div>
-
-      <div className="d-two">
-        <section className="card t-card"><strong>Progreso</strong><ProgressLine items={s.items} /><span className="caption">Cada punto es una entrega, en orden. La línea punteada marca 50 %.</span></section>
-        <div className="ws-side-stack">
-          <section className="card t-card">
-            <strong>Por área</strong>
-            {s.areas.length ? <Bars rows={s.areas.map((a) => ({ label: a.name, value: a.pct, color: areaColor(a.name) }))} /> : <span className="caption">Aún sin entregas calificadas.</span>}
           </section>
-          <section className="card t-card">
-            <div className="section-head"><strong>Actividad por semana</strong><span className="caption">Últimas 8 semanas · {weeks.reduce((n, w) => n + w.minutes, 0)} min</span></div>
-            <WeeklyBars weeks={weeks} />
-          </section>
-        </div>
-      </div>
-
-      {panels.filter((p) => (p.order ?? 100) < 50).map((p) => (
-        <section key={p.id} className="card t-card">
-          {p.title && <strong>{p.title}</strong>}
-          <p.Component student={s} api={api} courses={courses} assignments={assignments} guard={guard} />
-        </section>
-      ))}
-
       <section className="card t-card">
-        <div className="section-head">
-          <strong>Asignaciones e historial</strong>
-          <div className="segmented small" role="tablist">
-            {[["all", "Todas"], ["done", "Entregadas"], ["open", "Abiertas"], ["late", "Sin entregar"]].map(([id, label]) => (
-              <button key={id} type="button" role="tab" aria-selected={itemFilter === id} className={itemFilter === id ? "seg active" : "seg"} onClick={() => setItemFilter(id)}>{label}</button>
-            ))}
-          </div>
-        </div>
-        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
-          <table className="t-table">
-            <thead><tr><th>Asignación</th><th>Espacio</th><th>Tipo</th><th>Estado</th><th>Resultado</th><th>Tiempo</th><th>Salidas</th><th>Fecha</th><th /></tr></thead>
-            <tbody>
-              {[...items].reverse().map((i) => (
-                <tr key={`${i.id}-${i.memberId}`}>
-                  <td>{i.title}</td>
-                  <td>{courseName(i.courseId)}</td>
-                  <td>{KIND_LABEL[i.kind] ?? "—"}{byId.get(i.id)?.assignee_id ? " · personal" : ""}</td>
-                  <td>{i.done ? <span className="badge ok">Entregada{i.attempt?.mode === "paper" ? " · papel" : ""}</span> : i.late ? <span className="badge ws-late">Sin entregar</span> : <span className="badge pending">{STATE_LABEL[i.state] ?? "Abierta"}</span>}</td>
-                  <td>{i.done ? scoring.format(i.pct) : "—"}</td>
-                  <td>{i.sec ? fmtDuration(i.sec) : "—"}</td>
-                  <td>{i.done ? i.leaves || "—" : "—"}</td>
-                  <td>{i.done ? shortDate(i.at) : i.due ? `Entrega ${shortDate(i.due)}` : "—"}</td>
-                  <td>{onOpenAssignment && <button type="button" className="link" onClick={() => onOpenAssignment(i.id, i.done ? i.memberId : null)}>{i.done ? "Ver respuestas" : "Abrir"}</button>}</td>
-                </tr>
-              ))}
-              {items.length === 0 && <tr><td colSpan={9} className="caption">Nada en esta pestaña.</td></tr>}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="card t-card">
-        <strong>Notas del docente</strong>
+        <h2>Notas</h2>
         <span className="caption">Solo las ven los docentes del estudiante y la coordinación.</span>
         <form className="ws-note-form" onSubmit={addNote}>
           <textarea rows={3} aria-label="Nueva nota" maxLength={4000} placeholder="Ej.: Habló con el acudiente; acordamos entregar el simulacro el lunes." value={draft} onChange={(e) => setDraft(e.target.value)} />
@@ -725,17 +614,17 @@ export function StudentProfile({ api, userId, student: s, ws, store, guard, say,
           </ul>
         )}
       </section>
+        </div>
+      )}
 
-      {panels.filter((p) => (p.order ?? 100) >= 50).map((p) => (
+      {panels.filter((p) => p.id === view).map((p) => (
         <section key={p.id} className="card t-card">
-          {p.title && <strong>{p.title}</strong>}
           <p.Component student={s} api={api} courses={courses} assignments={assignments} guard={guard} />
         </section>
       ))}
     </div>
   );
 }
-
 
 // «Sociales 11 C, Lectura crítica 11 C, …» -> «11 C · 6 materias»: one short chip instead of a comma list.
 function courseSummary(ids, courseName) {

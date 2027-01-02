@@ -1,6 +1,7 @@
 import HomeRow from "../components/HomeRow.jsx";
 import ScreenHead, { PosterTabs } from "../components/ScreenHead.jsx";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PhoneScreen, { Options, usePhone } from "../components/PhoneScreen.jsx";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
 import { Select, confirmDialog } from "../components/Controls.jsx";
@@ -257,14 +258,17 @@ function CheerButton({ to, name, cheered, group = null, onSent, compact = false 
       <button type="button" className={"secondary small"} aria-expanded={open} aria-label={`Animar a ${name}`} onClick={() => setOpen(!open)}>
         <Icon name="hand" size={16} /><span className={compact ? "fr-cheer-label compact" : "fr-cheer-label"}>Animar</span>
       </button>
-      {open && (
-        <span className="fr-cheer-menu" role="menu">
-          {CHEERS.filter((c) => c.id !== "gracias").map((c) => <button key={c.id} type="button" role="menuitem" onClick={() => send(c.id)}>{c.label}</button>)}
-        </span>
-      )}
+      {open && <FrMenu title={`Animar a ${name}`} items={CHEERS.filter((c) => c.id !== "gracias").map((c) => ({ value: c.id, label: c.label }))} onPick={send} onClose={() => setOpen(false)} />}
       {err && <span className="caption fr-warn">{err}</span>}
     </span>
   );
+}
+
+// What to send or to whom: a small menu by the button; on a phone, its own screen.
+function FrMenu({ title, items, onPick, onClose }) {
+  const phone = usePhone();
+  if (phone) return <PhoneScreen title={title} onClose={onClose}>{(leave) => <Options label={title} items={items} value={null} onPick={(v) => leave(() => onPick(v))} />}</PhoneScreen>;
+  return <span className="fr-cheer-menu" role="menu">{items.map((o) => <button key={o.value} type="button" role="menuitem" onClick={() => onPick(o.value)}>{o.label}</button>)}</span>;
 }
 
 function FriendCard({ f, me, groups, reload }) {
@@ -321,7 +325,7 @@ function FriendCard({ f, me, groups, reload }) {
         {groups.length > 0 && (
           <span className="fr-invite">
             <button type="button" className="fr-text accent" onClick={() => setInviting(!inviting)} aria-expanded={inviting}><Icon name="plus" size={14} /> Invitar a un parche</button>
-            {inviting && <span className="fr-cheer-menu" role="menu">{groups.map((g) => <button key={g.id} type="button" role="menuitem" onClick={() => invite(g)}>{g.name}</button>)}</span>}
+            {inviting && <FrMenu title={`Invitar a ${f.name}`} items={groups.map((g) => ({ value: g.id, label: g.name }))} onPick={(id) => invite(groups.find((g) => g.id === id))} onClose={() => setInviting(false)} />}
           </span>
         )}
         <button type="button" className="fr-text" onClick={remove}>Quitar</button>
@@ -474,7 +478,7 @@ function InviteBar({ g, friends }) {
       {candidates.length > 0 && (
         <span className="fr-invite">
           <button type="button" className="secondary small" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="plus" size={14} /> Invitar amigos</button>
-          {open && <span className="fr-cheer-menu" role="menu">{candidates.map((f) => <button key={f.id} type="button" role="menuitem" onClick={() => invite(f)}>{f.name}</button>)}</span>}
+          {open && <FrMenu title="Invitar amigos" items={candidates.map((f) => ({ value: f.id, label: f.name }))} onPick={(id) => invite(candidates.find((f) => f.id === id))} onClose={() => setOpen(false)} />}
         </span>
       )}
       {note && <span className="caption fr-ok" role="status">{note}</span>}

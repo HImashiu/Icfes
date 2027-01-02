@@ -30,8 +30,12 @@ describe("grading settings screen", () => {
     const models = [{ id: "m", scope: "school", scope_id: "s1", model: { kind: "scale" } }];
     const { host, unmount } = await mount(<GradingSettings api={api} profile={{ ...profile, role: "teacher" }} courses={courses} assignments={assignments} models={models} reloadModels={reloadModels} guard={guard} />);
     expect(host.textContent).toContain("Así cambiarían las notas");
+    // One part open at a time: each is one tap away.
+    const open = (name) => act(async () => { [...host.querySelectorAll(".hm-row-go")].find((b) => b.textContent.includes(name)).click(); });
+    await open("Así cambiarían las notas");
     expect(host.textContent).toContain("Perfecto");
-    expect(host.textContent).toContain("30 de 50 aciertos"); // every method card shows a worked example
+    await open("Método");
+    expect(host.textContent).toContain("30 de 50 aciertos"); // every method shows a worked example
     expect(host.textContent).toContain("Escala propia"); // the chain says the school's scale applies until the class has its own
     const save = [...host.querySelectorAll("button")].find((b) => b.textContent === "Guardar para la clase");
     expect(save.disabled).toBe(false);

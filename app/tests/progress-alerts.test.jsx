@@ -118,12 +118,16 @@ describe("alert inbox", () => {
     const onFollowUp = vi.fn().mockResolvedValue();
     render(<AlertInbox attention={[]} alerts={alerts} hidden={0} contextName="todo" go={vi.fn()} onOpenStudent={onOpenStudent} onConvert={onConvert} onAnswer={onAnswer} onFollowUp={onFollowUp} />);
     expect(screen.getByText("Nueva")).toBeTruthy();
+    const open = (title) => fireEvent.click(screen.getAllByRole("button", { name: new RegExp(title) }).find((b) => b.className === "hm-row-go"));
+    open("Ana: tareas sin entregar"); // what to do about an alert shows when it is opened
     fireEvent.click(screen.getByRole("button", { name: "Ver perfil" }));
     expect(onOpenStudent).toHaveBeenCalledWith("ana@x.co");
+    open("«Funciones» quedó en 30 %");
     fireEvent.click(screen.getByRole("button", { name: /Repaso/ }));
     expect(onConvert).toHaveBeenCalledWith({ target: "clase", slug: "S11-A_1ra", keys: ["4"], title: "Repaso · Funciones" });
     fireEvent.click(screen.getByRole("button", { name: "Posponer una semana: «Funciones» quedó en 30 %" }));
     expect(onAnswer).toHaveBeenCalledWith([alerts[1]], "snoozed", { days: 7 });
+    open("Ana: tareas sin entregar");
     fireEvent.click(screen.getByRole("button", { name: "A seguimiento" }));
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith([alerts[0]], "done"));
     expect(onFollowUp).toHaveBeenCalledWith(alerts[0]);
@@ -131,7 +135,8 @@ describe("alert inbox", () => {
 
   it("filters by level", () => {
     render(<AlertInbox attention={[]} alerts={alerts} hidden={2} contextName="todo" go={vi.fn()} onOpenStudent={vi.fn()} onAnswer={vi.fn()} onRestore={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "Actividades · 1" }));
+    fireEvent.click(screen.getByLabelText("Tipo de alerta"));
+    fireEvent.click(screen.getByRole("option", { name: /^Actividades/ }));
     expect(screen.queryByText("Ana: tareas sin entregar")).toBeNull();
     expect(screen.getByText(/2 resueltas o pospuestas/)).toBeTruthy();
   });
@@ -157,17 +162,21 @@ describe("question bank into teaching material", () => {
     fireEvent.click(await screen.findByLabelText("Elegir la pregunta 3"));
     fireEvent.click(screen.getByLabelText("Elegir la pregunta 1"));
     expect(screen.getByText("2 elegidas")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Usarlas en…" }));
     fireEvent.click(screen.getByRole("button", { name: /Quiz/ }));
-    expect(await screen.findByRole("tab", { name: /Preguntas \(2\)/ })).toBeTruthy();
+    expect(await screen.findByText(/^Quiz · \d de 2$/)).toBeTruthy();
     expect(window.location.hash).toBe("#docente/actividades/nueva/quiz");
+    while (!screen.queryByRole("button", { name: /^Opciones/ })) fireEvent.click(screen.getByRole("button", { name: /^Seguir/ }));
+    expect(screen.getByRole("button", { name: /^2 preguntas/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Opciones/ }));
     expect(screen.getByLabelText(/Permitir pistas/).checked).toBe(false);
-    expect(screen.getAllByRole("button", { name: /^1\. Pregunta 1/ })[0]).toBeTruthy();
   });
 
   it("turns chosen questions into slides: a class saved and opened in Clases para proyectar", async () => {
     window.location.hash = "#docente/biblioteca/banco";
     render(<TeacherLive auth={auth} exams={exams} fetchExam={vi.fn().mockResolvedValue(bundle)} onExit={() => {}} />);
     fireEvent.click(await screen.findByLabelText("Elegir la pregunta 2"));
+    fireEvent.click(screen.getByRole("button", { name: "Usarlas en…" }));
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Diapositivas/ })); });
     await waitFor(() => expect(api.saveLesson).toHaveBeenCalledWith(expect.objectContaining({ exam_slug: "S11-A_1ra", items: [{ type: "q", key: "2" }] })));
     expect(window.location.hash).toBe("#docente/biblioteca/clases");

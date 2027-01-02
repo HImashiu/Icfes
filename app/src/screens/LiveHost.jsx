@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon.jsx";
+import Empty from "../components/Empty.jsx";
+import HomeRow from "../components/HomeRow.jsx";
+import Rows from "../components/Rows.jsx";
 import QuestionView from "../components/QuestionView.jsx";
 import {
   GOALS, LETTERS, MODES, classProgress, classShare, distribution, gameReport, isOpenNow, isPaused, liveMessage, modeOf, reaskOf,
@@ -530,7 +533,6 @@ export function LiveSection({ api, courses, exams, fetchExam, guard, AssignBuild
   if (creating) {
     return (
       <>
-        <header className="t-head"><div><h1>Nueva sala en vivo</h1><span className="caption">Elige las preguntas; el modo de juego se ajusta en la sala de espera.</span></div></header>
         <AssignBuilder api={api} courses={courses} exams={exams} fetchExam={fetchExam} guard={guard} onCancel={() => setCreating(false)}
           live={{ onCreate: async ({ keys, slug, seconds, title, course, at }) => {
             if (at) {
@@ -550,30 +552,11 @@ export function LiveSection({ api, courses, exams, fetchExam, guard, AssignBuild
   }
   return (
     <>
-      <header className="t-head same">
-        <div><h1>En vivo</h1><span className="caption">Juego en clase con preguntas ICFES: los estudiantes responden desde el celular. Tres modos, pausa, volver a preguntar después de discutir e informe al final.</span></div>
+      <div className="lb">
+        <span className="caption">Responden desde el celular, todos a la vez. Al final queda el informe.</span>
         <button type="button" className="primary" onClick={() => setCreating(true)}><Icon name="plus" size={18} />Nueva sala</button>
-      </header>
+      </div>
       {notice && <p className="notice" role="status">{notice}</p>}
-      {programmed.length > 0 && (
-        <section className="lv-past" aria-label="Juegos programados">
-          <span className="label">Programados</span>
-          <ul className="lv-past-list">
-            {programmed.map((s) => (
-              <li key={s.id} className="card lv-past-row lv-sched-row">
-                <span className="lv-sched-when"><Icon name="clock" size={18} /></span>
-                <span className="lv-qmain"><b>{s.title || "En vivo"}</b>
-                  <span className="caption">{whenLabel(s.scheduled_at)} · {s.question_keys.length} preguntas{courseName(s) ? ` · ${courseName(s)}` : ""} · código {s.code}</span></span>
-                <span className="lv-controls">
-                  <button type="button" className="link" onClick={() => close(s)}>Cancelar</button>
-                  <button type="button" className="secondary" onClick={() => openNow_(s)}>Abrir ahora</button>
-                </span>
-              </li>
-            ))}
-          </ul>
-          <span className="caption">Los estudiantes de su curso lo ven en Inicio y pueden entrar desde la hora programada. «Abrir ahora» abre la sala ya.</span>
-        </section>
-      )}
       {openNow.length > 0 && (
         <section className="live-rooms" aria-label="Salas abiertas">
           <span className="label">Salas abiertas</span>
@@ -592,30 +575,33 @@ export function LiveSection({ api, courses, exams, fetchExam, guard, AssignBuild
           </div>
         </section>
       )}
-      {open.length === 0 && (
-        <div className="card t-card empty-card">
-          <span className="drop-ico"><Icon name="play" size={26} /></span>
-          <strong>Todavía no hay salas abiertas</strong>
-          <span className="caption">Crea una y empieza ya, o prográmala para un día y una hora: su curso la ve en Inicio.</span>
-        </div>
-      )}
-      {past.length > 0 && (
-        <section className="lv-past" aria-label="Juegos anteriores">
-          <span className="label">Juegos anteriores</span>
-          <ul className="lv-past-list">
-            {past.map((s) => (
-              <li key={s.id} className="card lv-past-row">
-                <span className="lv-qmain"><b>{s.title || "En vivo"}</b>
-                  <span className="caption">{new Date(s.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })} · {s.question_keys.length} preguntas · {MODES.find((m) => m.id === modeOf(s)).label}{courses.find((c) => c.id === s.course_id) ? ` · ${courses.find((c) => c.id === s.course_id).name}` : ""}</span></span>
-                <span className="lv-controls">
-                  <button type="button" className="link" onClick={() => replay(s, s.question_keys.filter((k, i) => reaskOf(s, i) == null))}>Jugar otra vez</button>
-                  <button type="button" className="secondary" onClick={() => setReport(s)}>Ver informe</button>
-                </span>
-              </li>
+      {open.length === 0 && past.length === 0 && <div className="card t-card"><Empty title="Tu primer juego en vivo" action="Nueva sala" onAction={() => setCreating(true)}>Empieza ya o prográmalo para un día y una hora: su curso lo ve en Inicio.</Empty></div>}
+      <div className={programmed.length && past.length ? "d-two" : "al"}>
+      {programmed.length > 0 && (
+        <section className="card hm-list">
+          <h2>Programados</h2>
+          <ul>
+            {programmed.map((s) => (
+              <HomeRow key={s.id} icon="clock" color="#FFB547" disabled title={s.title || "En vivo"} sub={`${whenLabel(s.scheduled_at)}${courseName(s) ? ` · ${courseName(s)}` : ""} · código ${s.code}`}>
+                <span className="st-do"><button type="button" className="link" onClick={() => openNow_(s)}>Abrir ahora</button><button type="button" className="link" onClick={() => close(s)}>Cancelar</button></span>
+              </HomeRow>
             ))}
           </ul>
         </section>
       )}
+      {past.length > 0 && (
+        <section className="card hm-list">
+          <h2>Juegos anteriores</h2>
+          <Rows items={past} first={6}>
+            {(s) => (
+              <HomeRow key={s.id} icon="chart" color="#8AB4FF" title={s.title || "En vivo"} sub={`${new Date(s.created_at).toLocaleDateString("es-CO", { day: "numeric", month: "short" })} · ${s.question_keys.length} preguntas${courseName(s) ? ` · ${courseName(s)}` : ""}`} onClick={() => setReport(s)}>
+                <span className="st-do"><button type="button" className="link" onClick={() => replay(s, s.question_keys.filter((k, i) => reaskOf(s, i) == null))}>Jugar otra vez</button></span>
+              </HomeRow>
+            )}
+          </Rows>
+        </section>
+      )}
+      </div>
     </>
   );
 }

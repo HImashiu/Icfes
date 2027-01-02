@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
 import { DateField, confirmDialog } from "../../components/Controls.jsx";
 import { GUARDIAN_VERSION as CONSENT_VERSION, GUARDIAN_TEXT, hasGuardianAuth } from "../../lib/consent.js";
+import Sections from "../../components/Sections.jsx";
 import { GRADES, gradeLabel } from "../../lib/spaces.js";
 import { ACCESS_LABEL, ROLE_LABEL, accessOf, grantText } from "../../lib/colegio.js";
 import { areaColor } from "../../lib/brand.js";
@@ -63,9 +64,14 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
   return (
     <>
       {missing && <p className="notice">Para guardar estos ajustes falta ejecutar la migración 0020 en Supabase. Mientras tanto se muestran los valores de siempre.</p>}
-      <div className="aj-grid">
-        <section className="card t-card">
-          <h2>Colegio</h2>
+      <Sections label="Ajustes" items={[
+        { id: "colegio", icon: "school", color: "#8AB4FF", title: "Colegio", sub: `${school?.name || "Sin nombre"} · ${grades.length} ${grades.length === 1 ? "grado" : "grados"}` },
+        { id: "periodos", icon: "clock", color: "#FFB547", title: "Año y periodos", sub: `${s.year ?? YEAR} · ${(s.periods?.length ? s.periods : DEFAULT_PERIODS).length} periodos` },
+        { id: "docentes", icon: "users", color: "#C79BFF", title: "Entrada de docentes", sub: s.teachers_create_classes === false ? "Solo coordinación crea clases" : "Pueden crear sus clases" },
+        { id: "acudientes", icon: "shield", color: recorded ? "#5ED3B4" : "#FF8A7A", hot: consents !== null && !recorded, title: "Autorización de acudientes", sub: consents === null ? "…" : recorded ? "Registrada" : "Falta registrarla" },
+      ]}>
+        {(part) => (<>
+        {part === "colegio" && <>
           <label className="aj-field">
             <span>Nombre</span>
             <span className="aj-inline">
@@ -95,12 +101,11 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
                 );
               })}
             </div>
-            <span className="caption">Marcados: {grades.map(gradeLabel).join(", ")}. Solo estos se ofrecen al crear cursos y en los filtros. Toca un grado para agregarlo o quitarlo.</span>
+            <span className="caption">Solo los marcados se ofrecen al crear cursos.</span>
           </div>
-        </section>
+        </>}
 
-        <section className="card t-card">
-          <h2>Año y periodos</h2>
+        {part === "periodos" && <>
           <label className="aj-field">
             <span>Año lectivo</span>
             <input inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Año lectivo" />
@@ -122,10 +127,9 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
             </div>
             <span className="caption">Sirven para leer resultados y notas por periodo.</span>
           </div>
-        </section>
+        </>}
 
-        <section className="card t-card">
-          <h2>Docentes</h2>
+        {part === "docentes" && <>
           <div className="aj-field">
             <span>Código de docente</span>
             <strong className="aj-code">{code ?? "…"}</strong>
@@ -143,10 +147,9 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
             <span><strong>Un co-docente agregado desde la lista de la clase entra como «Solo ve»</strong><span className="caption">Útil para practicantes o jefes de área. Siempre puedes cambiarlo por clase.</span></span>
             <Switch on={s.coteacher_access === "view"} label="Co-docentes solo ven" onChange={(v) => !missing && save({ coteacher_access: v ? "view" : "edit" }, "permiso de co-docentes")} />
           </div>
-        </section>
+        </>}
 
-        <section className="card t-card">
-          <h2>Autorización de acudientes</h2>
+        {part === "acudientes" && <>
           {recorded ? (
             <div className="aj-status ok">
               <Icon name="check" size={18} strokeWidth={3} />
@@ -164,8 +167,9 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
             </>
           )}
           <span className="cg-badge warn aj-draft">Texto legal en borrador ({CONSENT_VERSION}): revisarlo con un abogado antes de usarlo con estudiantes reales</span>
-        </section>
-      </div>
+        </>}
+        </>)}
+      </Sections>
     </>
   );
 }
@@ -180,7 +184,7 @@ export function MyAccount({ api, profile, courses, members, grants, guard, setNo
   return (
     <div className="aj-grid">
       <section className="card t-card">
-        <h2>Mi cuenta</h2>
+        <h2>Mis datos</h2>
         <label className="aj-field">
           <span>Nombre que ven estudiantes y colegas</span>
           <span className="aj-inline">

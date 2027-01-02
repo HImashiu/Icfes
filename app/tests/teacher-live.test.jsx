@@ -31,8 +31,8 @@ describe("TeacherLive", () => {
     const api = fakeApi();
     goTo("#docente/estudiantes/clases");
     render(<TeacherLive auth={auth(api)} exams={[]} fetchExam={vi.fn()} onExit={() => {}} />);
-    await screen.findByText(/^11-A/);
-    fireEvent.click(await screen.findByRole("button", { name: "Ver lista" }));
+    await screen.findByRole("heading", { name: "Curso 11A" });
+    fireEvent.click(await screen.findByRole("button", { name: /Agregar estudiantes/ }));
     fireEvent.change(await screen.findByPlaceholderText(/nombre,apellidos,correo/), { target: { value: "nombre,apellidos,correo\nA,B,a@c.co\nC,D,nope\nE,F,e@c.co" } });
     expect(await screen.findByText(/2 válidos, 1 con problema/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Agregar 2" }));
@@ -47,10 +47,28 @@ describe("TeacherLive", () => {
     return { exam: { title: "S11-A", questions: qs, sections: [{ name: "Matemáticas", questions: qs }] }, key: new Map(qs.map((q) => [q.key, "A"])), enrich: null, figures: null };
   };
   const openBuilder = async (api) => {
+    await new Promise((r) => setTimeout(r, 60)); // the steps of the test before leave the history
     goTo("#docente/actividades/nueva");
     render(<TeacherLive auth={auth(api)} exams={[{ slug: "S11-A_1ra", title: "S11-A", status: "ready", sections: ["Matemáticas"] }]} fetchExam={vi.fn().mockResolvedValue(bundle())} onExit={() => {}} />);
     await screen.findByLabelText("Elegir pregunta 1");
   };
+
+  // One step per screen: the questions, the dates, and a last look before anything is assigned.
+  const review = () => {
+    fireEvent.click(screen.getByRole("button", { name: /^Seguir con/ }));
+    expect(screen.getByRole("heading", { name: "¿Para cuándo?" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Seguir" }));
+    expect(screen.getByRole("heading", { name: "Revisa y asigna" })).toBeTruthy();
+  };
+
+  it("does not assign before the last step", async () => {
+    const api = fakeApi();
+    await openBuilder(api);
+    fireEvent.click(screen.getByLabelText("Elegir pregunta 1"));
+    review();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(api.createAssignment).not.toHaveBeenCalled();
+  });
 
   it("hand-picks questions, reorders them and saves the keys in that order with the chosen rules", async () => {
     const api = fakeApi();
@@ -58,11 +76,14 @@ describe("TeacherLive", () => {
     fireEvent.click(screen.getByLabelText("Elegir pregunta 3"));
     fireEvent.click(screen.getByLabelText("Elegir pregunta 1"));
     fireEvent.click(screen.getByLabelText("Subir pregunta 1"));
+    review();
+    fireEvent.click(screen.getByRole("button", { name: /^Opciones/ }));
     fireEvent.click(screen.getByLabelText("Intentos permitidos"));
     fireEvent.click(screen.getByRole("option", { name: "2" }));
     fireEvent.click(screen.getByLabelText("Mostrar respuestas y explicaciones"));
     fireEvent.click(screen.getByRole("option", { name: "Cuando cierre la asignación" }));
-    fireEvent.click(screen.getByRole("button", { name: "Asignar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Listo" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Asignar" }));
     await waitFor(() => expect(api.createAssignment).toHaveBeenCalled());
     expect(api.createAssignment.mock.calls[0][0]).toMatchObject({
       course_id: "c1", kind: "homework", exam_slug: "S11-A_1ra", scope: "all", question_keys: ["1", "3"], max_attempts: 2, reveal_policy: "after_close", status: "active",
@@ -72,8 +93,10 @@ describe("TeacherLive", () => {
   it("auto-fills a number of questions from the filtered bank", async () => {
     const api = fakeApi();
     await openBuilder(api);
+    fireEvent.click(screen.getByRole("button", { name: /^Que Cóndor las elija/ }));
     fireEvent.change(screen.getByLabelText("Cantidad automática"), { target: { value: "2" } });
     fireEvent.click(screen.getByRole("button", { name: "Elegir automáticamente" }));
+    review();
     fireEvent.click(screen.getByRole("button", { name: "Asignar" }));
     await waitFor(() => expect(api.createAssignment).toHaveBeenCalled());
     expect(api.createAssignment.mock.calls[0][0].question_keys).toEqual(["1", "3"]);
@@ -82,8 +105,8 @@ describe("TeacherLive", () => {
   it("refuses to assign with no questions", async () => {
     const api = fakeApi();
     await openBuilder(api);
-    fireEvent.click(screen.getByRole("button", { name: "Asignar" }));
-    expect(await screen.findByText("Elige al menos una pregunta.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Seguir" }).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Asignar" })).toBeNull();
     expect(api.createAssignment).not.toHaveBeenCalled();
   });
 });
@@ -103,8 +126,7 @@ describe("Dashboard and report", () => {
     });
     goTo("#docente/resultados/resumen");
     render(<TeacherLive auth={{ api, profile: { id: "t1", school_id: "s1", role: "school_admin", full_name: "Rec", email: "r@c.co" } }} exams={[]} fetchExam={vi.fn()} onExit={() => {}} />);
-    expect(await screen.findByText("Resumen del colegio")).toBeTruthy();
-    expect(await screen.findByText(/2 estudiantes · 1 actividades · 2 entregas · promedio 50 %/)).toBeTruthy();
+    expect(await screen.findByText("Puntaje Saber 11 estimado y categoría proyectada")).toBeTruthy();
     // The day-to-day overview is in Hoy, not repeated here.
     expect(screen.queryByText("Necesitan atención")).toBeNull();
   });
@@ -122,7 +144,9 @@ describe("Dashboard and report", () => {
     goTo("#docente/actividades/lista");
     render(<TeacherLive auth={auth(api)} exams={[]} fetchExam={fetchExam} onExit={() => {}} />);
     fireEvent.click(await screen.findByText("Tarea mate"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Análisis del grupo/ }));
     expect(await screen.findByText("Lo que muestran los datos")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Pregunta por pregunta/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Tabla" }));
     expect(await screen.findByText("Revisar clave")).toBeTruthy();
   });

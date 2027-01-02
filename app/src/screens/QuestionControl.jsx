@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QuestionView from "../components/QuestionView.jsx";
 import Icon from "../components/Icon.jsx";
+import Sheet from "./teacher/Sheet.jsx";
 import { confirmDialog, Select } from "../components/Controls.jsx";
 import { UseHistory } from "../components/QuestionUse.jsx";
 import { areaColor } from "../lib/brand.js";
@@ -27,7 +28,7 @@ export default function QuestionControl({ api, profile, exams, fetchExam, guard,
   const [sel, setSel] = useState([]);
   const [open, setOpen] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(null); // "rules" | "whole"
 
   const loadControl = useCallback(() => guard(async () => setQc(await loadQuestionControl(api))), [api, guard]);
   useEffect(() => { loadControl(); }, [loadControl]);
@@ -95,22 +96,49 @@ export default function QuestionControl({ api, profile, exams, fetchExam, guard,
 
   return (
     <>
-      <header className="t-head">
-        <div>
-          <h1>Control de preguntas</h1>
-          <span className="caption">Dónde ya se usó cada pregunta en el colegio, cuáles están reservadas para simulacros y cuáles no ven los estudiantes.</span>
-        </div>
-      </header>
 
-      <section className="card t-card qc-rules">
-        <button type="button" className="qc-rules-head" aria-expanded={rulesOpen} onClick={() => setRulesOpen(!rulesOpen)}>
-          <Icon name="shield" size={18} />
-          <span><strong>Reglas del colegio</strong>
-            <span className="caption">Tarea ↔ simulacro: {LEVELS.find(([v]) => v === rules.cross)[1].toLowerCase()} · Repetir: {LEVELS.find(([v]) => v === rules.repeat)[1].toLowerCase()} · Reservadas: {LEVELS.find(([v]) => v === rules.reserved)[1].toLowerCase()}</span>
-          </span>
-          <Icon name={rulesOpen ? "left" : "right"} size={14} strokeWidth={3} className="qc-chev" />
-        </button>
-        {rulesOpen && (
+      {!canHold && qc && <p className="notice">Para reservar y ocultar preguntas falta ejecutar la migración 0021 en Supabase. Mientras tanto ves el uso{qc.schoolWide ? "" : " de tus propias actividades"}.</p>}
+
+      <section className="card t-card qc-booklet">
+        <div className="lb">
+          <div className="qc-pick">
+            <Select value={slug} onChange={setSlug} aria-label="Cuadernillo" options={ready.map((e) => ({ value: e.slug, label: e.title ?? e.slug }))} />
+            <Select value={area} onChange={setArea} aria-label="Área" options={[{ value: "", label: "Todas las áreas" }, ...areas.map((a) => ({ value: a, label: a }))]} />
+            <Select value={show} onChange={setShow} aria-label="Cuáles ver" options={MAP_FILTERS.filter(([id]) => id === "all" || totals[id] || show === id).map(([id, label]) => ({ value: id, label: `${label} (${id === "all" ? totals.total : totals[id]})` }))} />
+          </div>
+          <div className="st-more">
+            {canHold && <button type="button" className="link" onClick={() => setRulesOpen("whole")}>Todo el cuadernillo</button>}
+            <button type="button" className="link" onClick={() => setRulesOpen("rules")}>Reglas del colegio</button>
+            <button type="button" className={selecting ? "secondary on" : "secondary"} aria-pressed={selecting} disabled={!canHold} onClick={() => { setSelecting(!selecting); setSel([]); }}>{selecting ? "Cancelar" : "Elegir varias"}</button>
+          </div>
+        </div>
+        <p className="qc-hint">{selecting ? <>Toca las que quieras reservar, ocultar o liberar. <button type="button" className="link" onClick={() => setSel(shown.map((r) => r.key))}>Elegir las {shown.length}</button></> : (wholeReserve || wholeHide) ? `Este cuadernillo está ${[wholeReserve && "reservado para simulacros", wholeHide && "oculto para los estudiantes"].filter(Boolean).join(" y ")}.` : "El número pequeño dice cuántas veces se usó. Toca una para ver dónde."}</p>
+        {!bundle && <Loading label="Cargando preguntas…" />}
+        <div className="qc-grid" role="list" aria-label={`Preguntas de ${title}`}>
+          {shown.map((r) => (
+            <button key={r.key} type="button" role="listitem" className={`qc-tile s-${r.state}${sel.includes(r.key) ? " picked" : ""}${r.repeated ? " rep" : ""}`}
+              style={{ "--area": areaColor(r.section) }} onClick={() => tap(r)}
+              aria-label={`Pregunta ${r.number}, ${STATE_LABEL[r.state]}${r.uses.length ? `, ${r.uses.length} usos` : ""}${r.reserve ? ", reservada" : ""}${r.hide ? ", oculta" : ""}`}>
+              <span className="qc-num">{r.number}</span>
+              <span className="qc-marks">
+                {r.reserve && <Icon name="lock" size={11} strokeWidth={2.8} />}
+                {r.hide && <Icon name="eyeOff" size={11} strokeWidth={2.8} />}
+                {r.uses.length > 1 && <span className="qc-count">{r.uses.length}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+        {bundle && shown.length === 0 && <p className="caption">Ninguna pregunta en este filtro.</p>}
+        <div className="qc-legend" aria-hidden="true">
+          {Object.entries(STATE_LABEL).map(([k, l]) => <span key={k}><i className={`qc-swatch s-${k}`} />{l}</span>)}
+          <span><Icon name="lock" size={12} />Reservada</span>
+          <span><Icon name="eyeOff" size={12} />Oculta</span>
+        </div>
+        {!qc?.schoolWide && qc && <p className="caption">Ves solo tus actividades. Con la migración 0021 ves el uso de todo el colegio.</p>}
+      </section>
+
+      {rulesOpen === "rules" && (
+        <Sheet title="Reglas del colegio" sub="Qué pasa cuando alguien usa una pregunta que ya se usó." onClose={() => setRulesOpen(null)}>
           <div className="qc-rules-body">
             {["cross", "repeat", "reserved"].map((k) => (
               <div key={k} className="qc-rule">
@@ -132,72 +160,18 @@ export default function QuestionControl({ api, profile, exams, fetchExam, guard,
             </div>
             {!admin && <p className="caption">Solo coordinación cambia las reglas.</p>}
           </div>
-        )}
-      </section>
-
-      {!canHold && qc && <p className="notice">Para reservar y ocultar preguntas falta ejecutar la migración 0021 en Supabase. Mientras tanto ves el uso{qc.schoolWide ? "" : " de tus propias actividades"}.</p>}
-
-      <section className="card t-card qc-booklet">
-        <div className="bank-filters">
-          <label className="field"><span className="label">Cuadernillo</span>
-            <Select value={slug} onChange={setSlug} aria-label="Cuadernillo" options={ready.map((e) => ({ value: e.slug, label: e.title ?? e.slug }))} />
-          </label>
-          <label className="field"><span className="label">Área</span>
-            <Select value={area} onChange={setArea} aria-label="Área" options={[{ value: "", label: "Todas" }, ...areas.map((a) => ({ value: a, label: a }))]} />
-          </label>
-        </div>
-        {canHold && (
+        </Sheet>
+      )}
+      {rulesOpen === "whole" && (
+        <Sheet title="Todo el cuadernillo" sub={title} onClose={() => setRulesOpen(null)}>
           <div className="qc-whole">
             <label className="check-row"><input type="checkbox" checked={wholeHide} disabled={busy || (whole.length > 0 && !whole.every(mine))} onChange={(e) => setWhole({ hide: e.target.checked })} />
               <span>Ocultar todo el cuadernillo a los estudiantes <span className="caption">(no aparece en su práctica libre; las actividades que asignes sí se ven)</span></span></label>
             <label className="check-row"><input type="checkbox" checked={wholeReserve} disabled={busy || (whole.length > 0 && !whole.every(mine))} onChange={(e) => setWhole({ reserve: e.target.checked })} />
               <span>Reservar todo el cuadernillo para simulacros <span className="caption">(nadie del colegio lo usa en tareas, juegos ni clases)</span></span></label>
           </div>
-        )}
-
-        <div className="qc-totals" role="group" aria-label="Filtrar">
-          {MAP_FILTERS.map(([id, label]) => {
-            const n = id === "all" ? totals.total : totals[id];
-            if (id !== "all" && !n && show !== id) return null;
-            return (
-              <button key={id} type="button" className={show === id ? "chip on" : "chip"} aria-pressed={show === id} onClick={() => setShow(id)}>
-                {label} <span className="muted">{n}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="qc-legend" aria-hidden="true">
-          {Object.entries(STATE_LABEL).map(([k, l]) => <span key={k}><i className={`qc-swatch s-${k}`} />{l}</span>)}
-          <span><Icon name="lock" size={12} />Reservada</span>
-          <span><Icon name="eyeOff" size={12} />Oculta</span>
-        </div>
-
-        <div className="qc-toolbar">
-          <button type="button" className={selecting ? "secondary on" : "secondary"} aria-pressed={selecting} disabled={!canHold} onClick={() => { setSelecting(!selecting); setSel([]); }}>
-            {selecting ? "Cancelar selección" : "Elegir varias"}
-          </button>
-          {selecting && <button type="button" className="link" onClick={() => setSel(shown.map((r) => r.key))}>Elegir las {shown.length}</button>}
-        </div>
-
-        {!bundle && <Loading label="Cargando preguntas…" />}
-        <div className="qc-grid" role="list" aria-label={`Preguntas de ${title}`}>
-          {shown.map((r) => (
-            <button key={r.key} type="button" role="listitem" className={`qc-tile s-${r.state}${sel.includes(r.key) ? " picked" : ""}${r.repeated ? " rep" : ""}`}
-              style={{ "--area": areaColor(r.section) }} onClick={() => tap(r)}
-              aria-label={`Pregunta ${r.number}, ${STATE_LABEL[r.state]}${r.uses.length ? `, ${r.uses.length} usos` : ""}${r.reserve ? ", reservada" : ""}${r.hide ? ", oculta" : ""}`}>
-              <span className="qc-num">{r.number}</span>
-              <span className="qc-marks">
-                {r.reserve && <Icon name="lock" size={11} strokeWidth={2.8} />}
-                {r.hide && <Icon name="eyeOff" size={11} strokeWidth={2.8} />}
-                {r.uses.length > 1 && <span className="qc-count">{r.uses.length}</span>}
-              </span>
-            </button>
-          ))}
-        </div>
-        {bundle && shown.length === 0 && <p className="caption">Ninguna pregunta en este filtro.</p>}
-        {!qc?.schoolWide && qc && <p className="caption">Ves solo tus actividades. Con la migración 0021 ves el uso de todo el colegio.</p>}
-      </section>
+        </Sheet>
+      )}
 
       {selecting && sel.length > 0 && (
         <div className="qc-bar" role="toolbar" aria-label="Acciones">

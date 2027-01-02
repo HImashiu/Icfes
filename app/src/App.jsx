@@ -1082,7 +1082,7 @@ export default function App() {
       )}
 
       {view === "custom" && selected && (
-        <CustomPractice key={selected.slug} bundle={selected} slug={selected.slug} preset={preset} onBack={() => setView("setup")}
+        <CustomPractice key={selected.slug} bundle={{ ...selected, exam: practiceExam }} slug={selected.slug} preset={preset} onBack={() => setView("setup")}
           onStart={(keys, opts) => startKeys(selected.slug, keys, opts)} />
       )}
 

@@ -1,3 +1,4 @@
+import Popup from "./Popup.jsx";
 import { useState } from "react";
 import { areaColor } from "../lib/brand.js";
 import { NATIONAL_SOURCE, TESTS, testOf } from "../lib/saber11.js";
@@ -44,10 +45,9 @@ export default function Saber11Report({ sim, showGlobal = true }) {
           );
         })}
       </div>
-      <button type="button" className="secondary small s11-how-btn" onClick={() => setHow((v) => !v)} aria-expanded={how}>
-        {how ? "Ocultar cómo se calcula" : "¿Cómo se calcula, igual que el ICFES?"}
-      </button>
+      <button type="button" className="secondary small s11-how-btn" onClick={() => setHow(true)}>¿Cómo se calcula, igual que el ICFES?</button>
       {how && (
+        <Popup title="Cómo se calcula" onClose={() => setHow(false)}>
         <div className="s11-how">
           <p><b>Reglas oficiales del ICFES que aplicamos tal cual</b></p>
           <ul>
@@ -65,6 +65,7 @@ export default function Saber11Report({ sim, showGlobal = true }) {
           </ul>
           <p className="caption">Por eso es un estimado con rango probable, no el resultado oficial del ICFES.</p>
         </div>
+        </Popup>
       )}
     </div>
   );

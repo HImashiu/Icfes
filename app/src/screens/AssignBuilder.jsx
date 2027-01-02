@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import QuestionView from "../components/QuestionView.jsx";
 import QuestionsPrint from "../components/QuestionsPrint.jsx";
 import Icon from "../components/Icon.jsx";
@@ -21,6 +20,12 @@ import { UseBadge, UseHistory } from "../components/QuestionUse.jsx";
 import { splitWeeks, weekDates } from "../lib/teacherTime.js";
 import "./teacher/time.css";
 import "./teacher/bank.css";
+import HomeRow from "../components/HomeRow.jsx";
+import ScreenHead from "../components/ScreenHead.jsx";
+import Sheet from "./teacher/Sheet.jsx";
+import { useOverlay } from "../lib/overlay.js";
+import { useMedia } from "../lib/media.js";
+import { areaOf, areaShort, groupOf } from "../lib/teaching.js";
 import Loading from "../components/Loading.jsx";
 import BankSnippet from "../components/BankSnippet.jsx";
 
@@ -34,7 +39,11 @@ const nextSlot = (now = new Date()) => {
   const hhmm = `${String(t.getHours()).padStart(2, "0")}:${String(Math.ceil(t.getMinutes() / 15) * 15 % 60).padStart(2, "0")}`;
   return TIME_SLOTS.find((x) => x >= hhmm) ?? TIME_SLOTS[16];
 };
-const PAGE = 40;
+const PAGE = 15;
+const HOW_MANY = [5, 10, 15, 20, 30];
+const TITLES = { quien: "¿Para quién es?", preguntas: "Elige las preguntas", elegidas: "Tus preguntas", cuando: "¿Para cuándo?", tipo: "¿Cómo la resuelven?", mas: "Opciones" };
+// Each step after the first is one more Back.
+function BackStep({ onBack, tell }) { tell.current = useOverlay(onBack); return null; }
 const REVEAL = [
   ["after_submit", "Al entregar"],
   ["after_close", "Cuando cierre la asignación"],
@@ -73,13 +82,24 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
   const [mates, setMates] = useState(true);
   const [limitShown, setLimitShown] = useState(PAGE);
   const [preview, setPreview] = useState(null);
-  const [panel, setPanel] = useState(seed?.keys?.length ? "mine" : "bank");
   const [autoCount, setAutoCount] = useState("10");
-  // Competencia, componente and dificultad chips stay folded behind «Filtros» until asked for (they are long lists).
   const [showMore, setShowMore] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
   const [weak, setWeak] = useState(null);
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  // One question per screen: who, which questions, when, and a last look from where each answer can be changed.
+  const steps = lesson ? ["preguntas", "listo"] : live ? ["preguntas", "cuando", "listo"]
+    : ["quien", "preguntas", "cuando", "listo"].filter((x) => !(x === "quien" && courses.length === 1) && !(x === "preguntas" && seed?.keys?.length));
+  const [trail, setTrail] = useState([steps[0]]);
+  const now = trail[trail.length - 1];
+  const leaveStep = useRef(null);
+  const top = () => { try { window.scrollTo(0, 0); } catch { /* jsdom */ } };
+  const open = (id) => { setMsg(null); setTrail([...trail, id]); top(); };
+  const back = () => (trail.length > 1 ? leaveStep.current?.() : onCancel());
+  const next = () => (trail.includes("listo") ? back() : open(steps[steps.indexOf(now) + 1]));
+  const roomy = useMedia("(min-width: 1000px)") || typeof window.matchMedia !== "function"; // the chosen ones beside the bank
 
   const [courseIds, setCourseIds] = useState(courses.length === 1 ? [courses[0].id] : []);
   const [kind, setKind] = useState(preset?.kind ?? "homework");
@@ -173,6 +193,7 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
     // The automatic pick never takes a question these students already met, whatever the "fresh" switch says.
     const keys = autoPick(filtered.filter((i) => !stale(i.key)), autoCount, { balance: filter.areas.length !== 1 });
     setPicked((mates ? withGroupMates(keys, items) : keys).filter((k) => !blocked(k)));
+    setAutoOpen(false);
   };
   const findWeak = () =>
     guard(async () => {
@@ -183,6 +204,7 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
       if (list.length === 0) throw new Error("Todavía no hay suficientes respuestas de este curso en este cuadernillo. Asigna una práctica primero.");
       setWeak(list);
       set("competencias", list.slice(0, 3).map((c) => c.competencia));
+      setAutoOpen(false);
     });
 
   const submit = (e) => {
@@ -285,117 +307,24 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
     </div>
   );
 
-  const moreFilters = filter.competencias.length + filter.componentes.length + filter.difficulty.length;
+  const moreFilters = filter.competencias.length + filter.componentes.length + filter.difficulty.length + (filter.onlyKeyed ? 1 : 0);
   const toggleChip = (on, label, title, onClick) => (
     <button type="button" className={on ? "chip bq-switch on" : "chip bq-switch"} aria-pressed={on} title={title} onClick={onClick}>
       <span className="bq-tick" aria-hidden="true">{on && <Icon name="check" size={12} strokeWidth={3.2} />}</span>{label}
     </button>
   );
-  const bank = (
-    <section className="card t-card b-bank bq" aria-label="Banco de preguntas" data-tour="ab-bank">
-      <div className="bq-head">
-        <strong>Banco de preguntas</strong>
-        <Select aria-label="Cuadernillo" value={slug} disabled={Boolean(lesson?.slug)} onChange={(v) => changeExam(v)}>
-          {ready.map((x) => <option key={x.slug} value={x.slug}>{x.title ?? x.slug}</option>)}
-        </Select>
-      </div>
-      <div className="bq-search">
-        <input type="search" placeholder="Buscar palabra, tema o competencia" aria-label="Buscar preguntas" value={filter.text} onChange={(e) => set("text", e.target.value)} />
-        {tagged && (
-          <button type="button" className={moreFilters ? "chip on bq-more" : "chip bq-more"} aria-expanded={showMore} onClick={() => setShowMore(!showMore)}>
-            <Icon name="sliders" size={14} strokeWidth={2.6} /> Filtros{moreFilters ? ` (${moreFilters})` : ""}
+  const notice = (pickedCheck.blocked.length > 0 || pickedCheck.warned.length > 0) && (
+        <p className={pickedCheck.blocked.length ? "notice error qu-notice" : "notice qu-notice"}>
+          {pickedCheck.blocked.length > 0 && <>{pickedCheck.blocked.length} no se {pickedCheck.blocked.length === 1 ? "puede" : "pueden"} usar aquí. </>}
+          {pickedCheck.warned.length > 0 && <>{pickedCheck.warned.length} ya {pickedCheck.warned.length === 1 ? "la vieron" : "las vieron"} estos estudiantes. </>}
+          <button type="button" className="link" onClick={() => setPicked(picked.filter((k) => !(pickedCheck.blocked.includes(k) || pickedCheck.warned.includes(k))))}>
+            {pickedCheck.warned.length ? "Quitar las repetidas" : "Quitar las bloqueadas"}
           </button>
-        )}
-      </div>
-      {areaFacet.length > 0 && (
-        <div className="chips-row bq-areas" role="group" aria-label="Área">
-          {areaFacet.map(([v, n]) => (
-            <button key={v} type="button" className={filter.areas.includes(v) ? "chip on" : "chip"} aria-pressed={filter.areas.includes(v)} onClick={() => toggleIn("areas", v)}>
-              <span className="dot" style={{ background: areaColor(v) }} aria-hidden="true" />{v} <span className="muted">{n}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {showMore && tagged && (
-        <div className="bq-filters">
-          {chips("competencias", compFacet, "Competencia")}
-          {chips("componentes", compoFacet, "Componente")}
-          {chips("difficulty", diffFacet, "Dificultad (estimada con IA)")}
-        </div>
-      )}
-      {!tagged && !loading && bundle && <p className="caption">Este cuadernillo todavía no tiene competencias ni dificultad generadas; puedes filtrar por área.</p>}
-      <div className="chips-row b-toggles bq-switches" role="group" aria-label="Opciones del banco">
-        {toggleChip(filter.onlyKeyed, "Solo con clave", "Solo preguntas que tienen clave de respuesta", () => set("onlyKeyed", !filter.onlyKeyed))}
-        {toggleChip(mates, "Traer las del mismo texto", "Al elegir una pregunta de un texto compartido se agregan las demás de ese texto", () => setMates(!mates))}
-        {toggleChip(fresh, anyUse ? "Solo sin usar en el colegio" : "Solo nuevas para estos estudiantes", anyUse ? "Oculta las preguntas que el colegio ya usó" : "Oculta las preguntas que estos cursos ya vieron", () => setFresh(!fresh))}
-      </div>
-      {!lesson && !live && courseIds.length === 0 && fresh && <p className="caption bq-hint">En el paso 2 eliges los cursos, y el banco oculta lo que ya vieron.</p>}
-      <div className="b-actions bq-actions" data-tour="ab-auto">
-        <p className="caption bq-count" aria-live="polite">
-          <strong>{filtered.length}</strong> de {items.length} preguntas
-          {hiddenStale > 0 && <> · <button type="button" className="link" onClick={() => setFresh(false)}>{hiddenStale} ya usadas, ocultas</button></>}
-          {nFilters > 0 && <> · <button type="button" className="link" onClick={() => { setFilter(EMPTY_FILTER); setWeak(null); }}>Quitar filtros ({nFilters})</button></>}
         </p>
-        <div className="bq-btns">
-          <span className="b-auto bq-auto">
-            <input aria-label="Cantidad automática" inputMode="numeric" value={autoCount} onChange={(e) => setAutoCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
-            <button type="button" className="secondary small" disabled={filtered.length === 0 || !autoCount} onClick={autoFill}>Elegir automáticamente</button>
-          </span>
-          <button type="button" className="secondary small" disabled={filtered.length === 0} onClick={() => add(filtered.map((i) => i.key))}>Agregar las {filtered.length}</button>
-          {courses.length > 0 && tagged && <button type="button" className="secondary small" disabled={!bundle} onClick={findWeak}>Según lo que el curso falla</button>}
-        </div>
-      </div>
-      {weak && (
-        <p className="notice">Lo más flojo del curso en este cuadernillo: {weak.slice(0, 3).map((c) => `${c.competencia} (${c.pct} %)`).join(", ")}. Filtré por esas competencias.</p>
-      )}
-      {loading && <Loading label="Cargando preguntas…" />}
-      <ul className="b-list bq-list">
-        {filtered.slice(0, limitShown).map((it) => {
-          const on = picked.includes(it.key);
-          const ck = checks.get(it.key);
-          const lock = ck?.level === "block" && !on;
-          return (
-            <li key={it.key} className={`b-row bq-row${on ? " on" : ""}${ck?.level === "block" ? " qu-blocked" : ""}`} style={{ "--area": areaColor(it.section) }}>
-              <label className="bq-pick">
-                <input type="checkbox" checked={on} disabled={lock} onChange={() => toggle(it.key)} aria-label={`Elegir pregunta ${it.number}`} />
-                <span className="b-body">
-                  <span className="bq-title"><strong>{it.number}</strong><span className="bq-area">{it.section}</span></span>
-                  {it.context && <BankSnippet text={it.context} className="bq-ctx" />}
-                  <BankSnippet text={it.preview || "(sin texto)"} />
-                  {(it.competencia || it.dificultad || it.groupSize > 1) && (
-                    <span className="bq-meta">{[it.competencia, it.dificultad && DIFFICULTY_LABEL[it.dificultad], it.groupSize > 1 && `Texto compartido · ${it.groupSize}`].filter(Boolean).join(" · ")}</span>
-                  )}
-                  <span className="chips-row bq-tags">
-                    {!it.hasKey && <span className="badge pending">Sin clave</span>}
-                    {it.keyDoubt && <span className="badge pending">Clave en duda</span>}
-                    <UseBadge check={ck} count={index.get(it.key)?.length ?? 0} />
-                  </span>
-                </span>
-              </label>
-              <button type="button" className="bq-see" aria-label={`Ver pregunta ${it.number}`} onClick={() => setPreview(it.key)}>Ver</button>
-            </li>
-          );
-        })}
-        {filtered.length === 0 && !loading && (
-          <li className="caption">{hiddenStale ? "Estos estudiantes ya vieron todas las preguntas que cumplen estos filtros. Prueba otro cuadernillo u otra área, o muestra las ya usadas." : "Ninguna pregunta cumple estos filtros."}</li>
-        )}
-      </ul>
-      {filtered.length > limitShown && <button type="button" className="secondary" onClick={() => setLimitShown(limitShown + PAGE)}>Mostrar más ({filtered.length - limitShown})</button>}
-    </section>
   );
-
-  const mine = (
-    <form className="card t-card b-mine assign-form" data-tour="ab-form" onSubmit={submit} aria-label={live ? "Tu sala" : lesson ? "Tu clase" : "Tu asignación"}>
-      <div className="section-head"><strong>{live ? "Tu sala" : lesson ? "Tu clase" : "Tu asignación"}</strong><span className="muted">{summary.total} preguntas</span></div>
-      {summary.total > 0 && (
-        <div className="b-summary">
-          <span className="chips-row">{summary.areas.map((a) => <span key={a.name} className="badge" style={{ borderLeft: `4px solid ${areaColor(a.name)}` }}>{a.name} · {a.n}</span>)}</span>
-          <span className="caption">
-            Unos {summary.minutes} min (estimado){summary.avgDifficulty ? ` · dificultad media ${summary.avgDifficulty}/5` : ""}
-            {summary.noKey ? ` · ${summary.noKey} sin clave` : ""}{summary.doubt ? ` · ${summary.doubt} con clave en duda` : ""}
-          </span>
-        </div>
-      )}
+  const nChosen = `${picked.length} ${picked.length === 1 ? "elegida" : "elegidas"}`;
+  const chosen = (
+    <>
       <ol className="b-picked">
         {picked.map((k, i) => {
           const it = byKey.get(k);
@@ -416,15 +345,6 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
         })}
         {picked.length === 0 && <li className="caption" style={{ display: "block" }}>Aún no hay preguntas. Elige en el banco o usa la selección automática.</li>}
       </ol>
-      {(pickedCheck.blocked.length > 0 || pickedCheck.warned.length > 0) && (
-        <p className={pickedCheck.blocked.length ? "notice error qu-notice" : "notice qu-notice"}>
-          {pickedCheck.blocked.length > 0 && <>{pickedCheck.blocked.length} no se {pickedCheck.blocked.length === 1 ? "puede" : "pueden"} usar aquí. </>}
-          {pickedCheck.warned.length > 0 && <>{pickedCheck.warned.length} ya {pickedCheck.warned.length === 1 ? "la vieron" : "las vieron"} estos estudiantes. </>}
-          <button type="button" className="link" onClick={() => setPicked(picked.filter((k) => !(pickedCheck.blocked.includes(k) || pickedCheck.warned.includes(k))))}>
-            {pickedCheck.warned.length ? "Quitar las repetidas" : "Quitar las bloqueadas"}
-          </button>
-        </p>
-      )}
       {picked.length > 1 && (
         <div className="report-actions">
           <button type="button" className="link" onClick={() => setPicked(sortByBooklet(picked, items))}>Ordenar como el cuadernillo</button>
@@ -432,17 +352,101 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
         </div>
       )}
 
-      <hr className="b-sep" />
-      {lesson ? (
-        !lesson.slug && <label className="field"><span className="label">Nombre de la clase</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Por ejemplo: Repaso de álgebra" /></label>
-      ) : live ? (
-        <>
-          <label className="field"><span className="label">Nombre de la sala (opcional)</span><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-          <label className="field"><span className="label">Tiempo por pregunta</span>
-            <Select value={seconds} onChange={(v) => setSeconds(v)}>
-              {[30, 45, 60, 90, 120, 180].map((n) => <option key={n} value={n}>{n} segundos</option>)}
-            </Select>
-            <span className="caption">Las preguntas ICFES con lectura necesitan 60 a 120 segundos.</span></label>
+    </>
+  );
+
+  const bank = (
+    <div className={roomy ? "ab-two" : undefined}>
+    <section className="bq ab-bank" aria-label="Banco de preguntas" data-tour="ab-bank">
+      {ready.length > 1 && !lesson?.slug && (
+        <label className="field ab-book"><span className="label">Cuadernillo</span>
+          <Select aria-label="Cuadernillo" value={slug} onChange={(v) => changeExam(v)}>
+            {ready.map((x) => <option key={x.slug} value={x.slug}>{x.title ?? x.slug}</option>)}
+          </Select></label>
+      )}
+      {picked.length === 0 && (
+        <div className="card hm-list" data-tour="ab-auto"><ul>
+          <HomeRow icon="bolt" color="#C8F04A" title="Que Cóndor las elija" sub="Tú dices cuántas" onClick={() => setAutoOpen(true)} />
+        </ul></div>
+      )}
+      <div className="bq-search">
+        <input type="search" placeholder="Buscar palabra o tema" aria-label="Buscar preguntas" value={filter.text} onChange={(e) => set("text", e.target.value)} />
+        <button type="button" className={moreFilters ? "secondary fl-btn on" : "secondary fl-btn"} aria-expanded={showMore} onClick={() => setShowMore(true)}><Icon name="filter" size={17} />Filtros{moreFilters ? <b>{moreFilters}</b> : null}</button>
+      </div>
+      {areaFacet.length > 1 && (
+        <div className="chips-row bq-areas" role="group" aria-label="Área">
+          {areaFacet.map(([v, n]) => (
+            <button key={v} type="button" className={filter.areas.includes(v) ? "chip on" : "chip"} aria-pressed={filter.areas.includes(v)} onClick={() => toggleIn("areas", v)}>
+              <span className="dot" style={{ background: areaColor(v) }} aria-hidden="true" />{v} <span className="muted">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="caption bq-count" aria-live="polite">
+        <strong>{filtered.length}</strong> de {items.length} preguntas
+        {hiddenStale > 0 && <> · <button type="button" className="link" onClick={() => setFresh(false)}>{hiddenStale} ya usadas, ocultas</button></>}
+        {nFilters > 0 && <> · <button type="button" className="link" onClick={() => { setFilter(EMPTY_FILTER); setWeak(null); }}>Quitar filtros</button></>}
+        {picked.length > 0 && <> · <button type="button" className="link" onClick={() => setAutoOpen(true)}>Elegir por mí</button></>}
+      </p>
+      {weak && <p className="notice">Lo que más le cuesta al curso en este cuadernillo: {weak.slice(0, 3).map((c) => `${c.competencia} (${c.pct} %)`).join(", ")}.</p>}
+      {loading && <Loading label="Cargando preguntas…" />}
+      <ul className="b-list bq-list">
+        {filtered.slice(0, limitShown).map((it) => {
+          const on = picked.includes(it.key);
+          const ck = checks.get(it.key);
+          const lock = ck?.level === "block" && !on;
+          return (
+            <li key={it.key} className={`b-row bq-row${on ? " on" : ""}${ck?.level === "block" ? " qu-blocked" : ""}`} style={{ "--area": areaColor(it.section) }}>
+              <label className="bq-pick">
+                <input type="checkbox" checked={on} disabled={lock} onChange={() => toggle(it.key)} aria-label={`Elegir pregunta ${it.number}`} />
+                <span className="b-body">
+                  <span className="bq-title"><strong>{it.number}</strong><span className="bq-area">{it.section}</span></span>
+                  <BankSnippet text={it.preview || "(sin texto)"} />
+                  {(it.competencia || it.dificultad || it.groupSize > 1) && (
+                    <span className="bq-meta">{[it.competencia, it.dificultad && DIFFICULTY_LABEL[it.dificultad], it.groupSize > 1 && `Texto compartido · ${it.groupSize}`].filter(Boolean).join(" · ")}</span>
+                  )}
+                  <span className="chips-row bq-tags">
+                    {!it.hasKey && <span className="badge pending">Sin clave</span>}
+                    {it.keyDoubt && <span className="badge pending">Clave en duda</span>}
+                    {["block", "warn"].includes(ck?.level) && <UseBadge check={ck} count={index.get(it.key)?.length ?? 0} />}
+                  </span>
+                </span>
+              </label>
+              <button type="button" className="bq-see" aria-label={`Ver pregunta ${it.number}`} onClick={() => setPreview(it.key)}>Ver</button>
+            </li>
+          );
+        })}
+        {filtered.length === 0 && !loading && (
+          <li className="caption">{hiddenStale ? "Estos estudiantes ya vieron todas las preguntas que cumplen estos filtros. Prueba otro cuadernillo u otra área, o muestra las ya usadas." : "Ninguna pregunta cumple estos filtros."}</li>
+        )}
+      </ul>
+      {filtered.length > limitShown && <button type="button" className="secondary" onClick={() => setLimitShown(limitShown + PAGE)}>Ver más · quedan {filtered.length - limitShown}</button>}
+    </section>
+    {roomy && <section className="card t-card ab-chosen" aria-label="Tus preguntas"><h2>{picked.length ? nChosen : "Tus preguntas"}</h2>{chosen}{notice}</section>}
+    </div>
+  );
+
+  // The classes, by subject: each curso is a pill.
+  const bySubject = [...courses.reduce((m, c) => { const k = areaOf(c) ? areaShort(areaOf(c)) : "Otras"; return m.set(k, [...(m.get(k) ?? []), c]); }, new Map())];
+  const who = (
+    <fieldset className="ab-who"><legend className="sr-only">Cursos</legend>
+      {bySubject.map(([name, list]) => (
+        <div key={name} className="ab-who-row">
+          {bySubject.length > 1 && <strong>{name}</strong>}
+          <span className="chips-row">
+            {list.map((c) => (
+              <label key={c.id} className={courseIds.includes(c.id) ? "chip bq-course on" : "chip bq-course"}>
+                <input type="checkbox" aria-label={c.name} checked={courseIds.includes(c.id)} onChange={() => setCourseIds(courseIds.includes(c.id) ? courseIds.filter((x) => x !== c.id) : [...courseIds, c.id])} />{name !== "Otras" && groupOf(c)?.name ? groupOf(c).name : c.name}
+              </label>
+            ))}
+          </span>
+        </div>
+      ))}
+    </fieldset>
+  );
+
+  const when = live ? (
+    <>
           <fieldset className="field"><legend className="label">Cuándo</legend>
             <div className="segmented small b-when" role="radiogroup" aria-label="Cuándo">
               <button type="button" role="radio" aria-checked={liveWhen === "now"} className={liveWhen === "now" ? "seg active" : "seg"} onClick={() => setLiveWhen("now")}>Empezar ahora</button>
@@ -463,24 +467,40 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
               <option value="">{liveWhen === "later" ? "Elegir curso…" : "Cualquiera con el código"}</option>
               {courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select></label>
-        </>
-      ) : (
-        <>
-      <fieldset className="field bq-courses"><legend className="label">Cursos{courseIds.length ? ` · ${courseIds.length} elegido${courseIds.length === 1 ? "" : "s"}` : ""}</legend>
-        {/* Grouped by grade as compact pills: a school with 25 classes fits in a few lines instead of a long list. */}
-        {[...new Set(courses.map((c) => c.grade ?? ""))].map((g) => (
-          <div key={g} className="bq-grade">
-            {g !== "" && courses.some((c) => (c.grade ?? "") !== g) && <span className="caption">Grado {g}</span>}
-            <span className="chips-row">
-              {courses.filter((c) => (c.grade ?? "") === g).map((c) => (
-                <label key={c.id} className={courseIds.includes(c.id) ? "chip bq-course on" : "chip bq-course"}>
-                  <input type="checkbox" checked={courseIds.includes(c.id)} onChange={() => setCourseIds(courseIds.includes(c.id) ? courseIds.filter((x) => x !== c.id) : [...courseIds, c.id])} /> {c.name}{c.grade && !courses.some((o) => (o.grade ?? "") !== (c.grade ?? "")) ? ` · Grado ${c.grade}` : ""}
-                </label>
+    </>
+  ) : (
+    <>
+      <label className="field"><span className="label">Abre</span><DateField value={opens} onChange={(v) => setOpens(v)} /></label>
+      <label className="field"><span className="label">Fecha de entrega</span><DateField value={due} min={isoDay(new Date())} onChange={(v) => setDue(v)} /></label>
+      {kind === "exam" && !paper && (
+        <label className="field"><span className="label">Tiempo en minutos (vacío = el estándar)</span>
+          <input inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))} placeholder={summary.total ? `≈ ${summary.minutes}` : ""} /></label>
+      )}
+      {routineAllowed && (
+        <div className="field wk" data-tour="ab-routine">
+          <div className="wk-head">
+            <span className="label">Repartir en semanas</span>
+            <div className="segmented small" role="radiogroup" aria-label="Repartir en semanas">
+              {WEEK_CHOICES.map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={weeks === n} className={weeks === n ? "seg active" : "seg"} disabled={n > 1 && picked.length < n} onClick={() => setWeeks(n)}>{n === 1 ? "No" : n}</button>
               ))}
-            </span>
+            </div>
           </div>
-        ))}
-      </fieldset>
+          <span className="caption">{routineOn
+            ? `Las ${picked.length} preguntas se reparten en ${weekPlan.length} actividades, una por semana, ya programadas: no tienes que volver a crearlas. Las de un mismo texto quedan juntas.`
+            : "Con muchas preguntas puedes repartirlas: una actividad por semana, ya programada."}</span>
+          {routineOn && (
+            <ol className="wk-list">
+              {weekPlan.map((w, i) => <li key={i}><strong>Semana {i + 1} · {w.keys.length} {w.keys.length === 1 ? "pregunta" : "preguntas"}</strong><span className="caption">{weekDay(w.opens)}{w.due ? ` → ${weekDay(w.due)}` : ""}</span></li>)}
+            </ol>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  const kindOnly = (
+    <>
       <fieldset className="field b-delivery" data-tour="ab-delivery"><legend className="label">Cómo la resuelven</legend>
         <div className="b-delivery-opts" role="radiogroup" aria-label="Cómo la resuelven">
           {DELIVERY.map((d) => (
@@ -495,34 +515,11 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
       <label className="field"><span className="label">Tipo</span>
         <Select value={kind} onChange={(v) => setKind(v)}>{KINDS.filter((k) => !paper || k.id !== "task").map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</Select>
         <span className="caption">{paper ? PAPER_KIND_HELP[kind] : KIND_HELP[kind]}</span></label>
-      <label className="field"><span className="label">Título (opcional)</span><input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-      <label className="field"><span className="label">Abre</span><DateField value={opens} onChange={(v) => setOpens(v)} /></label>
-      <label className="field"><span className="label">Fecha de entrega</span><DateField value={due} min={isoDay(new Date())} onChange={(v) => setDue(v)} /></label>
-      {routineAllowed && (
-        <div className="field wk" data-tour="ab-routine">
-          <div className="wk-head">
-            <span className="label">Rutina semanal · repartir en</span>
-            <div className="segmented small" role="radiogroup" aria-label="Repartir en semanas">
-              {WEEK_CHOICES.map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={weeks === n} className={weeks === n ? "seg active" : "seg"} disabled={n > 1 && picked.length < n} onClick={() => setWeeks(n)}>{n === 1 ? "No" : n}</button>
-              ))}
-            </div>
-            <span className="caption">semanas</span>
-          </div>
-          <span className="caption">{routineOn
-            ? `Las ${picked.length} preguntas se reparten en ${weekPlan.length} actividades, una por semana, ya programadas: no tienes que volver a crearlas. Las de un mismo texto quedan juntas.`
-            : "Elige muchas preguntas (por ejemplo 40 con «Elegir automáticamente») y repártelas en varias semanas: queda programada una tarea por semana."}</span>
-          {routineOn && (
-            <ol className="wk-list">
-              {weekPlan.map((w, i) => <li key={i}><strong>Semana {i + 1} · {w.keys.length} {w.keys.length === 1 ? "pregunta" : "preguntas"}</strong><span className="caption">{weekDay(w.opens)}{w.due ? ` → ${weekDay(w.due)}` : ""}</span></li>)}
-            </ol>
-          )}
-        </div>
-      )}
-      {kind === "exam" && !paper && (
-        <label className="field"><span className="label">Tiempo en minutos (vacío = el estándar)</span>
-          <input inputMode="numeric" value={limit} onChange={(e) => setLimit(e.target.value.replace(/\D/g, ""))} placeholder={summary.total ? `≈ ${summary.minutes}` : ""} /></label>
-      )}
+    </>
+  );
+
+  const extras = (
+    <>
       {!paper && <label className="field"><span className="label">Intentos permitidos</span>
         <Select value={attempts} onChange={(v) => setAttempts(v)}>
           <option value="">{kind === "exam" ? "Uno (simulacro)" : "Sin límite"}</option>
@@ -571,70 +568,99 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
           <button type="button" className="link" onClick={() => setDefs([...defs, { term: "", def: "" }])}>+ Agregar palabra</button>
         </div>
       )}
-        </>
+    </>
+  );
+
+  const names = courses.filter((c) => courseIds.includes(c.id)).map((c) => c.name);
+  const minutes = summary.total ? ` · unos ${summary.minutes} min` : "";
+  const rowsUl = (
+    <div className="card hm-list"><ul>
+      {!lesson && !live && courses.length > 1 && <HomeRow icon="users" color="#8AB4FF" title={names.length === 0 ? "Elige los cursos" : names.length > 2 ? `${names.length} cursos` : names.join(" y ")} sub={names.length > 2 ? names.join(", ") : "Para quién es"} onClick={() => open("quien")} />}
+      <HomeRow icon="book" color="#FFB347" title={`${summary.total} ${summary.total === 1 ? "pregunta" : "preguntas"}${minutes}`} sub={summary.areas.map((a) => `${a.name} ${a.n}`).join(" · ") || "Elige las preguntas"} onClick={() => open("preguntas")} />
+      {!lesson && !live && <HomeRow icon="clock" color="#5CD6B3" title={due ? `Hasta el ${weekDay(due)}` : "Sin fecha de entrega"} sub={routineOn ? `${weekPlan.length} semanas, una actividad por semana` : `Abre el ${weekDay(opens)}`} onClick={() => open("cuando")} />}
+      {live && <HomeRow icon="clock" color="#5CD6B3" title={liveAt ? whenLabel(liveAt.toISOString()) : "Ahora mismo"} sub={courses.find((c) => c.id === liveCourse)?.name ?? "Cualquiera con el código"} onClick={() => open("cuando")} />}
+      {!lesson && !live && <HomeRow icon={paper ? "print" : "expand"} color="#FF8A7A" title={`${KINDS.find((k) => k.id === kind)?.label ?? "Actividad"} ${paper ? "en papel" : "en línea"}`} sub={paper ? PAPER_KIND_HELP[kind] : KIND_HELP[kind]} onClick={() => open("tipo")} />}
+      {!lesson && !live && <HomeRow icon="sliders" color="#C79BFF" title="Opciones" sub={[REVEAL.find(([v]) => v === reveal)?.[1] && `Respuestas: ${REVEAL.find(([v]) => v === reveal)[1].toLowerCase()}`, proctor && "con monitoreo", hints && kind !== "exam" && !paper && "con pistas"].filter(Boolean).join(", ")} onClick={() => open("mas")} />}
+    </ul></div>
+  );
+  const last = (
+    <form className="ab-last" id="ab-send" data-tour="ab-form" onSubmit={submit} aria-label={live ? "Tu sala" : lesson ? "Tu clase" : "Tu asignación"}>
+      {!lesson?.slug && <label className="field"><span className="label">{lesson ? "Nombre de la clase" : live ? "Nombre de la sala (opcional)" : "Título (opcional)"}</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={lesson ? "Por ejemplo: Repaso de álgebra" : ""} /></label>}
+      {live && (
+          <label className="field"><span className="label">Tiempo por pregunta</span>
+            <Select value={seconds} onChange={(v) => setSeconds(v)}>
+              {[30, 45, 60, 90, 120, 180].map((n) => <option key={n} value={n}>{n} segundos</option>)}
+            </Select>
+            <span className="caption">Las preguntas ICFES con lectura necesitan 60 a 120 segundos.</span></label>
       )}
+      {rowsUl}
+      {(summary.noKey > 0 || summary.doubt > 0) && <p className="caption">{[summary.noKey ? `${summary.noKey} sin clave` : "", summary.doubt ? `${summary.doubt} con clave en duda` : ""].filter(Boolean).join(" · ")}</p>}
+      {notice}
       {!lesson && !live && picked.length > 0 && bundle && (
         <div className="b-convert">
           <span className="caption">Las mismas preguntas también como</span>
-          {onConvert && <button type="button" className="secondary small" onClick={() => onConvert({ target: "clase", slug, keys: picked, title: title.trim() })}><Icon name="play" size={14} /> Diapositivas</button>}
-          <button type="button" className="secondary small" onClick={() => setPrinting(true)}><Icon name="print" size={14} /> Hoja de trabajo</button>
+          {onConvert && <button type="button" className="link" onClick={() => onConvert({ target: "clase", slug, keys: picked, title: title.trim() })}>Diapositivas</button>}
+          <button type="button" className="link" onClick={() => setPrinting(true)}>Hoja de trabajo</button>
         </div>
       )}
       {msg && <p className="notice error" role="alert">{msg}</p>}
-      <div className="report-actions" data-tour="ab-submit">
-        <button type="button" className="secondary" onClick={onCancel}>Cancelar</button>
-        <button type="submit" className="primary" disabled={busy}>{busy ? "Guardando…" : lesson ? lesson.label ?? "Guardar clase" : live ? (liveWhen === "later" ? "Programar juego" : "Crear sala y empezar") : paper ? (courseIds.length > 1 ? `Crear para ${courseIds.length} cursos e imprimir` : "Crear e imprimir") : courseIds.length > 1 ? `Asignar a ${courseIds.length} cursos` : "Asignar"}</button>
-      </div>
     </form>
   );
 
-  const open = preview ? byKey.get(preview) : null;
-  // What is being made and the two steps, so whoever arrives from «Crear» knows where they are and what comes next.
+  const seen = preview ? byKey.get(preview) : null;
   const what = lesson ? "Clase para proyectar" : live ? "Juego en vivo" : preset?.label ?? (paper ? "Simulacro en papel" : KINDS.find((k) => k.id === kind)?.label ?? "Actividad");
-  const step2 = lesson ? "Tu clase" : live ? "Tu sala" : "Para quién y cuándo";
-  const toStep = (p) => { setPanel(p); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { /* jsdom */ } };
+  const title1 = now === "listo" ? (lesson ? "Tu clase" : live ? "Tu sala" : "Revisa y asigna") : now === "cuando" && live ? "¿Cuándo juegan?" : TITLES[now];
+  const n = steps.indexOf(now);
+  const ok = now === "quien" ? courseIds.length > 0 : now === "preguntas" ? picked.length > 0 : true;
   return (
-    <div className="builder">
-      <header className="bq-intro">
-        <div>
-          <strong>{lesson || live ? what : `Nueva ${what.charAt(0).toLowerCase()}${what.slice(1)}`}</strong>
-          <span className="caption">{preset?.note ? `${preset.note}. ` : ""}Elige las preguntas y luego {lesson ? "dale un título" : live ? "abre la sala" : "a qué cursos va y las fechas"}.</span>
-        </div>
-      </header>
-      <div className="segmented small b-tabs bq-steps" role="tablist" aria-label="Pasos">
-        <button type="button" role="tab" aria-selected={panel === "bank"} className={panel === "bank" ? "seg active" : "seg"} onClick={() => toStep("bank")}><span className="bq-n">1</span>Preguntas{picked.length ? ` (${picked.length})` : ""}</button>
-        <button type="button" role="tab" aria-selected={panel === "mine"} className={panel === "mine" ? "seg active" : "seg"} onClick={() => toStep("mine")}><span className="bq-n">2</span>{step2}</button>
+    <div className={`builder ab ab-${now}`}>
+      {trail.slice(1).map((_, i) => <BackStep key={i} tell={leaveStep} onBack={() => { setTrail((t) => t.slice(0, i + 1)); top(); }} />)}
+      <ScreenHead plain title={title1} onBack={back} backLabel={trail.length > 1 ? "Volver" : "Cancelar"}>{n >= 0 && <span className="pl-step">{what} · {n + 1} de {steps.length}</span>}</ScreenHead>
+      <div className={now === "preguntas" || now === "listo" ? "ab-body" : "card t-card assign-form ab-body"}>
+        {now === "quien" && who}{now === "preguntas" && bank}{now === "elegidas" && <>{chosen}{notice}</>}{now === "cuando" && when}{now === "tipo" && kindOnly}{now === "mas" && extras}{now === "listo" && last}
       </div>
-      {panel === "bank" && picked.length > 0 && createPortal(
-        // Portaled to #root: inside the animated page a fixed button would stick to the page, not the screen.
-        <button type="button" className="primary bq-next" onClick={() => toStep("mine")}>
-          {picked.length} {picked.length === 1 ? "elegida" : "elegidas"} · Siguiente <Icon name="right" size={16} strokeWidth={3} />
-        </button>,
-        document.getElementById("root") ?? document.body,
+      <div className="ab-foot">
+        {now === "preguntas" && !roomy && picked.length > 0 && <button type="button" className="link" onClick={() => open("elegidas")}>Ver las {picked.length}</button>}
+        {now === "listo"
+          ? <button key="send" type="submit" form="ab-send" className="primary" data-tour="ab-submit" disabled={busy}>{busy ? "Guardando…" : lesson ? lesson.label ?? "Guardar clase" : live ? (liveWhen === "later" ? "Programar juego" : "Crear sala y empezar") : paper ? (courseIds.length > 1 ? `Crear para ${courseIds.length} cursos e imprimir` : "Crear e imprimir") : courseIds.length > 1 ? `Asignar a ${courseIds.length} cursos` : "Asignar"}</button>
+          : <button key={now} type="button" className="primary" disabled={!ok} onClick={now === "elegidas" ? back : next}>{now === "elegidas" || trail.includes("listo") ? "Listo" : now === "preguntas" && picked.length ? `Seguir con ${picked.length}` : "Seguir"}</button>}
+      </div>
+      {autoOpen && (
+        <Sheet title="¿Cuántas preguntas?" sub={filter.areas.length ? `De ${filter.areas.join(" y ")}. Salen de las ${filtered.length} de la lista.` : `Salen de las ${filtered.length} de la lista, repartidas entre las materias.`} onClose={() => setAutoOpen(false)}
+          footer={<button type="button" className="primary" disabled={filtered.length === 0 || !autoCount} onClick={autoFill}>Elegir automáticamente</button>}>
+          <div className="ab-many">
+            {HOW_MANY.map((k) => <button key={k} type="button" aria-pressed={autoCount === String(k)} className={autoCount === String(k) ? "on" : ""} onClick={() => setAutoCount(String(k))}>{k}</button>)}
+            <input aria-label="Cantidad automática" inputMode="numeric" value={autoCount} onChange={(e) => setAutoCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+          </div>
+          <button type="button" className="link" disabled={filtered.length === 0} onClick={() => { add(filtered.map((i) => i.key)); setAutoOpen(false); }}>Agregar las {filtered.length}</button>
+          {courses.length > 0 && tagged && <button type="button" className="link" disabled={!bundle} onClick={findWeak}>Buscar lo que más le cuesta al curso</button>}
+        </Sheet>
       )}
-      <div className={`b-grid show-${panel}`}>{bank}{mine}</div>
+      {showMore && (
+        <Sheet title="Filtros" onClose={() => setShowMore(false)} footer={<button type="button" className="primary" onClick={() => setShowMore(false)}>Ver {filtered.length} preguntas</button>}>
+          <div className="bq bq-filters">
+            {toggleChip(fresh, anyUse ? "Solo sin usar en el colegio" : "Solo nuevas para estos estudiantes", "", () => setFresh(!fresh))}
+            {toggleChip(mates, "Traer las del mismo texto", "Al elegir una pregunta de un texto compartido se agregan las demás de ese texto", () => setMates(!mates))}
+            {toggleChip(filter.onlyKeyed, "Solo con clave", "Solo preguntas que tienen clave de respuesta", () => set("onlyKeyed", !filter.onlyKeyed))}
+            {tagged && <>{chips("difficulty", diffFacet, "Dificultad (estimada)")}{chips("competencias", compFacet, "Competencia")}{chips("componentes", compoFacet, "Componente")}</>}
+            {!tagged && !loading && bundle && <p className="caption">Este cuadernillo todavía no tiene competencias ni dificultad.</p>}
+          </div>
+        </Sheet>
+      )}
       {printing && bundle && <QuestionsPrint bundle={bundle} keys={picked} title={title.trim()} onClose={() => setPrinting(false)} />}
-      {open && bundle && createPortal(
-        // Portaled to #root so the page's stacking context cannot put the top bar or the phone bar over it.
-        <div className="b-modal bq-modal" role="dialog" aria-modal="true" aria-label={`Pregunta ${open.number}`} onClick={(e) => e.target === e.currentTarget && setPreview(null)}>
-          <div className="b-modal-card">
-            <div className="section-head">
-              <strong>Pregunta {open.number} · {open.section}</strong>
-              <span>
-                <button type="button" className={picked.includes(open.key) ? "secondary" : "primary"} disabled={!picked.includes(open.key) && blocked(open.key)} onClick={() => toggle(open.key)}>{picked.includes(open.key) ? "Quitar" : "Agregar"}</button>
-                <button type="button" className="link" onClick={() => setPreview(null)}>Cerrar</button>
-              </span>
-            </div>
-            <QuestionView question={open.question} answer={bundle.key?.get(open.key)} graded review={{ correctLetter: bundle.key?.get(open.key) ?? null }} figures={bundle.figures} examLabel={bundle.exam.title} report={false} />
-            {checks.get(open.key)?.level && (
-              <p className={checks.get(open.key).level === "block" ? "notice error" : "notice"}>{checks.get(open.key).reasons.join(". ")}.</p>
+      {seen && bundle && (
+        <Sheet wide title={`Pregunta ${seen.number}`} sub={seen.section} onClose={() => setPreview(null)}
+          footer={<button type="button" className={picked.includes(seen.key) ? "secondary" : "primary"} disabled={!picked.includes(seen.key) && blocked(seen.key)} onClick={() => { toggle(seen.key); setPreview(null); }}>{picked.includes(seen.key) ? "Quitar" : "Agregar"}</button>}>
+          <div className="ab-seen">
+            <QuestionView question={seen.question} answer={bundle.key?.get(seen.key)} graded review={{ correctLetter: bundle.key?.get(seen.key) ?? null }} figures={bundle.figures} examLabel={bundle.exam.title} report={false} />
+            {checks.get(seen.key)?.level && (
+              <p className={checks.get(seen.key).level === "block" ? "notice error" : "notice"}>{checks.get(seen.key).reasons.join(". ")}.</p>
             )}
-            <UseHistory uses={index.get(open.key) ?? []} hold={holdOf(qc?.holds ?? [], slug, open.key)} schoolWide={qc?.schoolWide !== false} />
-            <AiAnalysis row={bundle.enrich?.[String(open.number)]} correctLetter={bundle.key?.get(open.key) ?? null} meta={bundle.enrichMeta} />
+            <UseHistory uses={index.get(seen.key) ?? []} hold={holdOf(qc?.holds ?? [], slug, seen.key)} schoolWide={qc?.schoolWide !== false} />
+            <AiAnalysis row={bundle.enrich?.[String(seen.number)]} correctLetter={bundle.key?.get(seen.key) ?? null} meta={bundle.enrichMeta} />
             <p className="caption">La clave marcada es preliminar, no oficial.</p>
           </div>
-        </div>,
-        document.getElementById("root") ?? document.body,
+        </Sheet>
       )}
     </div>
   );

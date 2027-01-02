@@ -51,7 +51,7 @@ describe("Reinforcement", () => {
     };
     const setNotice = vi.fn();
     render(<Reinforcement api={api} courses={[{ id: "c1", name: "11-A" }]} exams={[{ slug: "X", title: "X", status: "ready", hasEnrich: true }]} fetchExam={vi.fn().mockResolvedValue(bundle)} guard={async (f) => f()} setNotice={setNotice} />);
-    fireEvent.click(screen.getByRole("button", { name: "Calcular planes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver los planes" }));
     expect(await screen.findByText("Aún sin suficientes respuestas")).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Asignar 1 plan" }));
     await waitFor(() => expect(api.createAssignment).toHaveBeenCalledTimes(1));

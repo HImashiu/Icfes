@@ -34,9 +34,10 @@ export function questionHistory(history, slug) {
 }
 
 // items: bankItems(); f: { areas, competencias, difficulty, source, count, order, seed }.
-export function matching(items, f, qh) {
+// graded: the server holds the key and grades (a student's device never has it), so no question is known to lack one.
+export function matching(items, f, qh, { graded = false } = {}) {
   return items.filter((it) => {
-    if (!it.hasKey) return false;
+    if (!graded && !it.hasKey) return false;
     if (f.areas?.length && !f.areas.includes(it.section)) return false;
     if (f.competencias?.length && !f.competencias.includes(it.competencia)) return false;
     if (f.difficulty?.length && !f.difficulty.includes(it.dificultad)) return false;

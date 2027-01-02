@@ -1,18 +1,16 @@
+import { addStep } from "../lib/overlay.js";
+import PhoneScreen from "../components/PhoneScreen.jsx";
 import Empty from "../components/Empty.jsx";
-import ScreenHead, { TONES } from "../components/ScreenHead.jsx";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import ScreenHead from "../components/ScreenHead.jsx";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Logo from "../components/Logo.jsx";
 import Wordmark from "../components/Wordmark.jsx";
-import { assignmentState, scorePct, whoOf } from "../lib/assignments.js";
 import { areaColor } from "../lib/brand.js";
-import { parseRoster } from "../lib/roster.js";
-import { CONSENT_VERSION, GUARDIAN_TEXT, hasGuardianAuth } from "../lib/consent.js";
 import AssignBuilder from "./AssignBuilder.jsx";
 import Dashboard from "./Dashboard.jsx";
 import Reinforcement from "./Reinforcement.jsx";
 import QuestionBuilder from "./QuestionBuilder.jsx";
 import { LiveSection } from "./LiveHost.jsx";
-import { FilePicker, confirmDialog } from "../components/Controls.jsx";
 import Icon from "../components/Icon.jsx";
 import BankEditor from "./BankEditor.jsx";
 import Sheet from "./Sheet.jsx";
@@ -37,22 +35,23 @@ import { BetaPill } from "../components/Beta.jsx";
 import { teacherFeatureIndex, teacherTour, teacherTourId, tourFrom } from "../lib/tours.jsx";
 import FeatureIndex from "../components/tour/FeatureIndex.jsx";
 import { demoEnabled, setDemo } from "../demo/mode.js";
-import { ActivityList, KIND_TABS, NewActivityMenu } from "./teacher/Activities.jsx";
+import { ActivityList, ActivityRow, KIND_TABS, NewActivityMenu, activityProgress } from "./teacher/Activities.jsx";
+import FilterBar from "../components/FilterBar.jsx";
+import Rows from "../components/Rows.jsx";
 import ContextSwitcher from "../components/ContextSwitcher.jsx";
 import Receipt, { Novedades } from "../components/Receipt.jsx";
 import { createWorkspaceStore } from "../lib/workspaceStore.js";
 import { createAlertStore } from "../lib/alertStore.js";
 import { DEFAULT_SETTINGS, questionItems } from "../lib/lesson.js";
-import { GRADES, SUBJECTS, gradeLabel, spaceName } from "../lib/spaces.js";
 import { Select } from "../components/Controls.jsx";
-import { ADMIN_NAV, HIDDEN_TABS, NAV, PRESETS, TABS, crumbs, navSection, normalize, parseRoute, posterOf, routeHash } from "../lib/teacherRoutes.js";
+import { DOORS, HIDDEN_TABS, MENU, NAV, PRESETS, TABS, headOf, navSection, normalize, parseRoute, routeHash } from "../lib/teacherRoutes.js";
+import HomeRow from "../components/HomeRow.jsx";
+import { useMedia } from "../lib/media.js";
 import { schoolGrades } from "../lib/colegio.js";
-import { areaOf, areaShort, buildContexts, contextColor, contextCourseIds, contextLabel, groupOf, scopeApi, validContext } from "../lib/teaching.js";
+import { areaOf, buildContexts, contextColor, contextCourseIds, contextLabel, scopeApi, validContext } from "../lib/teaching.js";
 import { assignmentReceipt, loadReceipts, markSeen, reinforcementReceipt, rosterReceipt, saveReceipt, scanReceipt } from "../lib/receipts.js";
 import Loading from "../components/Loading.jsx";
 
-const shortDate = (iso) => new Date(iso).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short" });
-const STATE_LABEL = { active: "Abierta", scheduled: "Programada", closed: "Cerrada", draft: "Borrador" };
 // Extra reads that older databases (or a missing migration) may refuse: they fall back to nothing.
 const soft = (fn) => Promise.resolve().then(fn).then((v) => v ?? []).catch(() => []);
 const ctxKey = (uid) => `condor:ctx:${uid}`;
@@ -130,7 +129,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
   const go = useCallback((next) => {
     const r = normalize(next);
     const hash = routeHash(r);
-    if (typeof location !== "undefined" && location.hash !== hash) history.pushState(null, "", hash);
+    if (typeof location !== "undefined" && location.hash !== hash) addStep(null, hash);
     setRoute(r); setNotice(null); setBell(false); setShownReceipt(null);
     if (!(r.section === "actividades" && r.tab === "nueva")) setSeed(null);
     if (typeof window !== "undefined" && window.scrollTo) try { window.scrollTo(0, 0); } catch { /* jsdom */ }
@@ -194,7 +193,12 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
 
   const showReceipt = (r) => { const { row, list } = saveReceipt(profile.id, r); setReceipts(list); setShownReceipt(row); };
   const openReceipt = (r) => { setReceipts(markSeen(profile.id)); setShownReceipt(r); setBell(false); };
-  const openStudent = (email) => { setFocusStudent(email); go({ section: "estudiantes", tab: "lista" }); };
+  const openStudent = (email) => {
+    if (email === "#queue") return go({ section: "estudiantes", tab: "seguimiento" });
+    const key = String(email).toLowerCase();
+    const m = members.find((x) => x.role === "student" && String(x.email).toLowerCase() === key);
+    return go(m ? { section: "estudiantes", tab: "ver", id: m.id } : { section: "estudiantes", tab: "lista" });
+  };
   const openStudents = (filters) => { setFocusStudent({ filters }); go({ section: "estudiantes", tab: "lista" }); };
   // Bank questions into a class for projecting (slides), or into any kind of activity (Nueva actividad, already chosen).
   const convert = async ({ target, slug, keys, title }) => {
@@ -218,40 +222,27 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
   // The sidebar folds down to an icon rail and back; the choice is remembered on this device.
   // Tutorial, every function and the example data live under one «Ayuda» entry (open while the example is on).
   const [help, setHelp] = useState(() => demoEnabled);
-  const [more, setMoreNow] = useState(false);
-  // «Más» closes with its slide down first (like «Crear»); the bar stays above the dimmed page while it is open.
-  const [moreLeaving, setMoreLeaving] = useState(false);
-  const setMore = (v) => {
-    if (v) { setMoreLeaving(false); setMoreNow(true); return; }
-    if (!more || moreLeaving) return;
-    setMoreLeaving(true);
-    setTimeout(() => { setMoreLeaving(false); setMoreNow(false); }, 170);
-  };
-  useEffect(() => {
-    document.body.classList.toggle("cx-more-open", more);
-    return () => document.body.classList.remove("cx-more-open");
-  }, [more]);
-  // The phone bar's «Crear» shows whether its sheet is open (the sheet lives in NewActivityMenu).
-  const [fabOpen, setFabOpen] = useState(false);
-  useEffect(() => {
-    const on = (e) => setFabOpen(Boolean(e.detail?.open));
-    window.addEventListener("condor:new-activity-state", on);
-    return () => window.removeEventListener("condor:new-activity-state", on);
-  }, []);
+  const [more, setMore] = useState(false); // the phone bar's «Más»
   const [rail, setRail] = useState(() => { try { return localStorage.getItem("condor.teacher.rail") === "1"; } catch { return false; } });
   const toggleRail = () => setRail((v) => { try { localStorage.setItem("condor.teacher.rail", v ? "0" : "1"); } catch { /* storage blocked */ } return !v; });
-  const r = route.section === "colegio" && !admin ? normalize({ section: "hoy" }) : route;
+  // On a phone the sections with many screens open on the list of them; on a computer, on their first tab.
+  const phone = useMedia("(max-width: 767px)");
+  const asked = route.section === "colegio" && !admin ? normalize({ section: "hoy" }) : route;
+  const r = asked.tab === "menu" && !phone ? normalize({ section: asked.section }) : asked;
+  const openSection = (section) => { setMore(false); go({ section, ...(phone && MENU.has(section) ? { tab: "menu" } : {}) }); };
   const activity = r.section === "actividad" ? allAssignments.find((a) => a.id === r.id) : null;
   const activityCourse = activity ? allCourses.find((c) => c.id === activity.course_id) : null;
-  const trail = crumbs(r, { activityTitle: activity?.title });
   const current = navSection(r);
   const tabs = r.section === "actividad" ? [] : (TABS[r.section] ?? []).filter(([id]) => !HIDDEN_TABS.has(id));
-  const poster = posterOf(r);
-  // The whole panel takes the colour of the section (an activity, that of its subject).
-  const tone = r.section === "actividad" ? (activityCourse && areaOf(activityCourse) ? areaColor(areaOf(activityCourse)) : "#C8F04A") : TONES[poster?.tone] ?? "#C8F04A";
+  const head = headOf(r);
+  const person = r.tab === "ver" ? members.find((m) => m.id === r.id) : null;
+  if (person) head.title = person.full_name || person.email;
+  // An activity takes the colour of its subject; everything else stays in the brand's.
+  const tone = r.section === "actividad" && activityCourse && areaOf(activityCourse) ? areaColor(areaOf(activityCourse)) : "#C8F04A";
+  const shownTab = ["tareas", "practicas", "simulacros"].includes(r.tab) ? "lista" : r.tab;
 
   return (
-    <div className={rail ? "teacher tl rail" : "teacher tl"} style={{ "--ctx": tint, "--tone": tone }}>
+    <div className={`teacher tl${rail ? " rail" : ""}${(head && (head.back || head.inner)) || r.section === "actividad" ? " inner" : ""}`} style={{ "--ctx": tint, "--tone": tone }}>
       <aside className="t-side" aria-label="Navegación docente">
         <div className="t-side-top">
           <span className="t-brand"><strong className="t-logo"><Logo size={30} /> <span><Wordmark height={20} /></span></strong><BetaPill className="t-beta" /></span>
@@ -261,12 +252,12 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
         </div>
         <nav data-tour="nav">
           {NAV.map((n) => (
-            <button key={n.section} data-tour={`nav-${n.section}`} type="button" className={current === n.section ? "t-nav active" : "t-nav"} aria-current={current === n.section ? "page" : undefined} title={rail ? n.label : undefined} onClick={() => go({ section: n.section })}>
+            <button key={n.section} data-tour={`nav-${n.section}`} type="button" className={current === n.section ? "t-nav active" : "t-nav"} aria-current={current === n.section ? "page" : undefined} title={rail ? n.label : undefined} onClick={() => openSection(n.section)}>
               <Icon name={n.icon} size={18} strokeWidth={2.4} /><span>{n.label}</span>
             </button>
           ))}
           {admin && (
-            <button type="button" data-tour="nav-colegio" className={r.section === "colegio" ? "t-nav active cx-colegio" : "t-nav cx-colegio"} aria-current={r.section === "colegio" ? "page" : undefined} title={rail ? "Colegio" : undefined} onClick={() => go({ section: "colegio" })}>
+            <button type="button" data-tour="nav-colegio" className={r.section === "colegio" ? "t-nav active cx-colegio" : "t-nav cx-colegio"} aria-current={r.section === "colegio" ? "page" : undefined} title={rail ? "Colegio" : undefined} onClick={() => openSection("colegio")}>
               <Icon name="school" size={18} strokeWidth={2.4} /><span>Colegio</span>
             </button>
           )}
@@ -304,7 +295,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
       <main className="t-main">
         <header className="tl-top">
           <span className="tl-menu-wrap">
-            <button type="button" className="icon-btn tl-exit" aria-label="Menú de la cuenta" aria-expanded={menu} onClick={() => setMenu(!menu)}><Logo size={26} /></button>
+            <button type="button" className="icon-btn tl-exit" aria-label="Menú de la cuenta" aria-expanded={menu} onClick={() => (phone ? setMore(true) : setMenu(!menu))}><Logo size={26} /></button>
             {menu && (
               <span className="tl-menu" role="menu">
                 <strong>{profile.full_name || profile.email}</strong>
@@ -317,14 +308,6 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
             )}
           </span>
           <span className="tl-ctx-wrap" data-tour="context"><ContextSwitcher contexts={contexts} value={context} onChange={pickContext} /></span>
-          <nav className="tl-crumbs" aria-label="Estás en">
-            {trail.map((c, i) => (
-              <span key={`${c.label}-${i}`} className="tl-crumb">
-                {i > 0 && <Icon name="right" size={12} strokeWidth={3} />}
-                {c.route && i < trail.length - 1 ? <button type="button" className="link" onClick={() => go(c.route)}>{c.label}</button> : <strong aria-current="page">{c.label}</strong>}
-              </span>
-            ))}
-          </nav>
           <span className="tl-spacer" />
           <button type="button" data-tour="live" className="tl-live" onClick={() => go({ section: "actividades", tab: "vivo" })} aria-label="Juego en vivo">
             <Icon name="bolt" size={15} /><span>Juego en vivo</span>
@@ -334,16 +317,14 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
           <span className="tl-bell-wrap" data-tour="bell"><Novedades receipts={receipts} open={bell} onToggle={(v) => { setBell(v); if (v) setReceipts(markSeen(profile.id)); }} onOpen={openReceipt} /></span>
         </header>
 
-        {r.section === "actividad" && activity && (
-          <button type="button" className="tl-back" onClick={() => go({ section: "actividades" })}><Icon name="left" size={16} strokeWidth={3} /> Actividades</button>
-        )}
-        {!poster && <span className="ph-wash" aria-hidden="true" />}
-        {poster && (
-          <ScreenHead teacher mark={poster.mark} tone={poster.tone} pre={poster.pre} title={poster.title} sub={poster.sub}>
-            {tabs.length > 1 && (
+        {head && (
+          <ScreenHead plain title={head.title} onBack={head.back ? () => go(head.back) : undefined} backLabel={head.backLabel}
+            inner={head.inner ? { title: head.inner, onBack: () => go({ section: r.section, tab: "menu" }), backLabel: `Volver a ${head.title}` } : null}>
+            {r.section === "hoy" && !r.tab && <span className="td-date">{new Date().toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" })}</span>}
+            {!head.back && tabs.length > 1 && r.section !== "hoy" && r.tab !== "menu" && (
               <div className="ph-tabs tl-tabs" role="tablist" aria-label="Pestañas">
-                {tabs.map(([id, label, short]) => (
-                  <button key={id} type="button" role="tab" data-tour={`tab-${id}`} aria-label={short ? label : undefined} aria-selected={r.tab === id} className={r.tab === id ? "ph-tab on" : "ph-tab"} onClick={() => go({ section: r.section, tab: id })}>{label}</button>
+                {tabs.map(([id, label]) => (
+                  <button key={id} type="button" role="tab" data-tour={`tab-${id}`} aria-selected={shownTab === id} className={shownTab === id ? "ph-tab on" : "ph-tab"} onClick={() => go({ section: r.section, tab: id })}>{label}</button>
                 ))}
               </div>
             )}
@@ -360,14 +341,18 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
         <div className="tl-page" key={viewKey} data-tour="page">
           {/* Until the classes arrive nothing here may say there are none. */}
           {!loaded && r.section !== "hoy" && <i data-boot-hold="soft" hidden />}
+          {r.tab === "menu" && (
+            <ul className="card t-card tl-doors">
+              {tabs.map(([id, label]) => { const [icon, color, sub] = DOORS[r.section][id]; return <HomeRow key={id} icon={icon} color={color} title={label} sub={sub} onClick={() => go({ section: r.section, tab: id })} />; })}
+            </ul>
+          )}
           {r.section === "hoy" && (
-            <Today api={api} profile={profile} courses={courses} readOnlyIds={contexts.readOnly} assignments={assignments} loaded={loaded} ws={ws} store={store} alertStore={alertStore} receipts={receipts} subject={context.subject} contextName={contextName}
+            <Today tab={r.tab} trialSpace={Boolean(trial?.code)} api={api} profile={profile} courses={courses} readOnlyIds={contexts.readOnly} assignments={assignments} loaded={loaded} ws={ws} store={store} alertStore={alertStore} receipts={receipts} subject={context.subject} contextName={contextName}
               go={go} onOpenStudent={openStudent} onOpenStudents={openStudents} onOpenReceipt={openReceipt} onReinforce={() => go({ section: "actividades", tab: "refuerzo" })} onConvert={convert}
               steps={firstSteps({ admin, courses: allCourses, assignments: allAssignments })} onTour={() => setTour({ id: "hoy" })} />
           )}
 
-          {r.section === "actividades" && r.tab === "lista" && <ActivityList api={api} members={members} courses={courses} assignments={assignments} contextName={contextName} go={go} loaded={loaded} />}
-          {r.section === "actividades" && KIND_TABS[r.tab] && <ActivityList key={r.tab} kind={KIND_TABS[r.tab].kind} api={api} members={members} courses={courses} assignments={assignments} contextName={contextName} go={go} loaded={loaded} />}
+          {r.section === "actividades" && shownTab === "lista" && <ActivityList kind={KIND_TABS[r.tab]?.kind ?? null} api={api} members={members} courses={courses} assignments={assignments} contextName={contextName} go={go} loaded={loaded} />}
           {r.section === "actividades" && r.tab === "nueva" && (
             courses.length === 0 ? <p className="caption">Primero necesitas una clase (Estudiantes › Listas de clase).</p> : (
               <AssignBuilder key={`${r.preset ?? "any"}-${seed?.at ?? 0}`} preset={PRESETS[r.preset] ?? null} seed={seed} onConvert={convert} api={baseApi} courses={courses.filter((c) => !contexts.subjects.some((s) => s.classes.some((k) => k.id === c.id && k.readOnly)))} exams={exams} fetchExam={fetchExam} guard={guard}
@@ -388,8 +373,8 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
               onScanned={(info) => { reload(); showReceipt(scanReceipt(info)); }} />
           )}
 
-          {r.section === "estudiantes" && r.tab === "lista" && (
-            <Students api={api} profile={profile} courses={courses} assignments={assignments} guard={guard} setNotice={setNotice} ws={ws} store={store}
+          {r.section === "estudiantes" && r.tab !== "clases" && (
+            <Students tab={r.tab} id={r.id} go={go} api={api} profile={profile} courses={courses} assignments={assignments} guard={guard} setNotice={setNotice} ws={ws} store={store}
               focus={focusStudent} onFocusDone={() => setFocusStudent(null)} onOpenAssignment={openAssignment} onReinforce={() => go({ section: "actividades", tab: "refuerzo" })} />
           )}
           {r.section === "estudiantes" && r.tab === "clases" && (
@@ -399,9 +384,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
 
           {r.section === "resultados" && r.tab === "resumen" && (
             <>
-              <Dashboard api={api} profile={profile} guard={guard} />
-              <ResultsInsights api={api} courses={courses} assignments={assignments} fetchExam={fetchExam} ws={ws} onOpenSheet={() => go({ section: "resultados", tab: "grafica" })} />
-              <p className="caption rs-more">Alertas, la semana y cada clase están en <button type="button" className="link" onClick={() => go({ section: "hoy" })}>Hoy</button>; cada estudiante con todo su trabajo, en <button type="button" className="link" onClick={() => go({ section: "estudiantes", tab: "lista" })}>Estudiantes</button>; la nota por estudiante y actividad, en la <button type="button" className="link" onClick={() => go({ section: "resultados", tab: "grafica" })}>Hoja de datos</button>.</p>
+              <ResultsInsights lead={() => <Dashboard api={api} profile={profile} guard={guard} />} api={api} courses={courses} assignments={assignments} fetchExam={fetchExam} ws={ws} onOpenSheet={() => go({ section: "resultados", tab: "grafica" })} />
             </>
           )}
           {r.section === "resultados" && r.tab === "actividades" && <ResultsByActivity api={api} courses={courses} assignments={assignments} go={go} contextName={contextName} />}
@@ -440,40 +423,31 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
       <nav className="tl-bottom" aria-label="Secciones">
         {NAV.slice(0, 4).map((n, i) => (<Fragment key={n.section}>
           {i === 2 && (
-            <button type="button" className={fabOpen ? "cx-fab open" : "cx-fab"} aria-label={fabOpen ? "Cerrar el menú Crear" : "Crear una actividad"} aria-expanded={fabOpen} onClick={() => window.dispatchEvent(new Event("condor:new-activity"))}>
+            <button type="button" className="cx-fab" aria-label="Crear una actividad" onClick={() => window.dispatchEvent(new Event("condor:new-activity"))}>
               <span className="cx-fab-ico"><Icon name="plus" size={22} strokeWidth={3.2} /></span><span>Crear</span>
             </button>
           )}
-          <button key={n.section} data-tour={`nav-${n.section}`} type="button" className={current === n.section ? "on" : ""} aria-current={current === n.section ? "page" : undefined} title={rail ? n.label : undefined} onClick={() => go({ section: n.section })}>
+          <button key={n.section} data-tour={`nav-${n.section}`} type="button" className={current === n.section ? "on" : ""} aria-current={current === n.section ? "page" : undefined} title={rail ? n.label : undefined} onClick={() => openSection(n.section)}>
             <Icon name={n.icon} size={21} /><span>{n.label}</span>
           </button>
         </Fragment>))}
         {/* Biblioteca, Colegio, Cuenta and Ayuda don't fit on a phone bar: they live in the «Más» sheet. */}
-        <button type="button" data-tour="nav-mas" className={["biblioteca", "colegio", "cuenta"].includes(current) || (more && !moreLeaving) ? "on" : ""} aria-expanded={more && !moreLeaving} onClick={() => setMore(!(more && !moreLeaving))}>
+        <button type="button" data-tour="nav-mas" className={["biblioteca", "colegio", "cuenta"].includes(current) || more ? "on" : ""} aria-expanded={more} onClick={() => setMore(true)}>
           <Icon name="menu" size={21} /><span>Más</span>
         </button>
       </nav>
       {more && (
-        <div className={moreLeaving ? "cx-sheet-wrap leaving" : "cx-sheet-wrap"} onClick={() => setMore(false)}>
-          <div className="cx-sheet" role="dialog" aria-label="Más secciones" onClick={(e) => e.stopPropagation()}>
-            <span className="cx-sheet-grip" aria-hidden="true" />
-            <div className="cx-sheet-me"><strong>{profile.full_name || profile.email}</strong><span className="caption">{admin ? "Coordinación" : "Docente"}{trial ? ` · Prueba gratis · ${trialLine}` : ""}</span></div>
-            {[
-              { to: { section: "biblioteca" }, icon: "school", label: "Biblioteca", sub: "Banco, mis preguntas, control" },
-              admin && { to: { section: "colegio" }, icon: "shield", label: "Colegio", sub: "Cursos, docentes, calificación" },
-              { to: { section: "cuenta" }, icon: "user", label: "Mi cuenta", sub: "Perfil, permisos, sesiones" },
-            ].filter(Boolean).map((x) => (
-              <button key={x.label} type="button" className={current === x.to.section ? "cx-sheet-row on" : "cx-sheet-row"} onClick={() => { setMore(false); go(x.to); }}>
-                <Icon name={x.icon} size={19} /><span><b>{x.label}</b><small>{x.sub}</small></span>
-              </button>
-            ))}
-            <div className="cx-sheet-pair">
-              <button type="button" className="secondary" onClick={() => { setMore(false); go({ section: "actividades", tab: "vivo" }); }}><Icon name="bolt" size={16} /> Juego en vivo</button>
-              <button type="button" className="secondary" onClick={() => { setMore(false); setTour({ id: "completo" }); }}><Icon name="map" size={16} /> Ayuda</button>
-            </div>
-            <ExampleDataSwitch className="tl-menu-switch" />
-          </div>
-        </div>
+        <PhoneScreen tab title="Más" onClose={() => setMore(false)}>
+          <div className="hm-list ps-rows"><ul>
+            <HomeRow icon="grid" color="#8AB4FF" title="Biblioteca" sub="Banco, mis preguntas, control" onClick={() => openSection("biblioteca")} />
+            {admin && <HomeRow icon="school" color="#FFB347" title="Colegio" sub="Cursos, docentes, calificación" onClick={() => openSection("colegio")} />}
+            <HomeRow icon="bolt" color="#C8F04A" title="Juego en vivo" sub="Preguntas proyectadas, responden desde el celular" onClick={() => { setMore(false); go({ section: "actividades", tab: "vivo" }); }} />
+            <HomeRow icon="user" color="#C79BFF" title="Mi cuenta" sub={`${profile.full_name || profile.email} · ${admin ? "Coordinación" : "Docente"}`} onClick={() => openSection("cuenta")} />
+            <HomeRow icon="map" color="#5CD6B3" title="Ayuda" sub="Todas las funciones, paso a paso" onClick={() => { setMore(false); setTour({ id: "completo" }); }} />
+            <HomeRow icon="left" color="#FF8A7A" title="App de estudiante" sub={trial ? `Prueba gratis · ${trialLine}` : "Lo que ven tus estudiantes"} onClick={() => { setMore(false); onExit(); }} />
+          </ul></div>
+          <ExampleDataSwitch className="tl-menu-switch" />
+        </PhoneScreen>
       )}
 
       {tour && loaded && (() => {
@@ -497,43 +471,33 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
   );
 }
 
-// Resultados › Por actividad: one row per activity with deliveries and average; each opens its page.
+// Resultados › Por actividad: one line per activity with deliveries and average; each opens its page.
 function ResultsByActivity({ api, courses, assignments, go, contextName }) {
-  const [rows, setRows] = useState(null);
+  const [data, setData] = useState(null);
+  const [space, setSpace] = useState("");
+  const [sort, setSort] = useState("recent");
   useEffect(() => {
     let alive = true;
-    (async () => {
-      const [attempts, members] = await Promise.all([api.reportAttempts ? api.reportAttempts() : api.allAttempts(), api.allMembers().catch(() => [])]);
-      const students = (id) => members.filter((m) => m.course_id === id && m.role === "student").length;
-      const out = assignments.map((a) => {
-        const done = attempts.filter((t) => t.assignment_id === a.id && t.submitted_at);
-        const who = new Set(done.map(whoOf).filter(Boolean)).size;
-        const pcts = done.map(scorePct).filter((p) => p != null);
-        return { a, who, of: a.assignee_id ? 1 : students(a.course_id), avg: pcts.length ? Math.round(pcts.reduce((x, y) => x + y, 0) / pcts.length) : null };
-      });
-      if (alive) setRows(out);
-    })().catch(() => alive && setRows([]));
+    Promise.all([api.reportAttempts ? api.reportAttempts() : api.allAttempts(), api.allMembers().catch(() => [])])
+      .then(([attempts, members]) => alive && setData(activityProgress(assignments, members, attempts)), () => alive && setData(new Map()));
     return () => { alive = false; };
   }, [api, assignments]);
   const byCourse = Object.fromEntries(courses.map((c) => [c.id, c]));
+  if (!data) return <Loading label="Cargando…" />;
+  const list = assignments.filter((a) => !space || a.course_id === space);
+  const avg = (a) => data.get(a.id)?.avg ?? 999;
+  if (sort === "low") list.sort((a, b) => avg(a) - avg(b));
+  if (assignments.length === 0) return <div className="card t-card"><Empty title="Sin actividades todavía" action="Crear la primera" onAction={() => go({ section: "actividades", tab: "nueva", preset: "tarea" })}>Aquí verás entregas y promedio de cada actividad de {contextName}.</Empty></div>;
   return (
-    <section className="card t-card">
-      <div className="section-head"><h2>Todas las actividades</h2><span className="caption">{contextName}</span></div>
-      <div className="ra-list">
-        {(rows ?? []).map(({ a, who, of, avg }) => {
-          const c = byCourse[a.course_id];
-          const area = c ? areaOf(c) : null;
-          return (
-            <button key={a.id} type="button" className="ra-row" onClick={() => go({ section: "actividad", id: a.id, tab: "resultados" })}>
-              <span className="ctx-dot" style={{ background: area ? areaColor(area) : "var(--accent)" }} aria-hidden="true" />
-              <span className="ra-main"><strong>{a.title}</strong><span className="caption">{c ? groupOf(c).name : a.courses?.name} · {STATE_LABEL[assignmentState(a)]} · {who} de {of} entregas</span></span>
-              <span className="ra-avg">{avg == null ? <span className="caption">—</span> : <><span className="td-track"><span style={{ width: `${avg}%`, background: avg < 50 ? "var(--flame)" : area ? areaColor(area) : "var(--accent)" }} /></span><b>{avg} %</b></>}</span>
-              <Icon name="right" size={16} strokeWidth={3} />
-            </button>
-          );
-        })}
-        {rows && rows.length === 0 && <Empty title="Sin actividades todavía" action="Crear la primera" onAction={() => go({ section: "actividades", tab: "nueva", preset: "tarea" })}>Aquí verás entregas y promedio de cada actividad de {contextName}.</Empty>}
-        {!rows && <Loading label="Cargando…" />}
+    <section className="al">
+      <div className="lb">
+        <div className="segmented small" role="group" aria-label="Orden">
+          {[["recent", "Recientes"], ["low", "Más bajas primero"]].map(([id, label]) => <button key={id} type="button" aria-pressed={sort === id} className={sort === id ? "seg active" : "seg"} onClick={() => setSort(id)}>{label}</button>)}
+        </div>
+        {courses.length > 1 && <FilterBar active={space ? 1 : 0}><Select aria-label="Clase" value={space} onChange={setSpace}><option value="">Todas las clases</option>{courses.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></FilterBar>}
+      </div>
+      <div className="card hm-list al-list">
+        <Rows key={`${space}|${sort}`} items={list} first={10}>{(a) => <ActivityRow key={a.id} a={a} course={byCourse[a.course_id]} go={go} prog={data.get(a.id)} tab="resultados" />}</Rows>
       </div>
     </section>
   );

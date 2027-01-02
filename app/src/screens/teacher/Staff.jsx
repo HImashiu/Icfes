@@ -5,9 +5,12 @@ import { areaColor } from "../../lib/brand.js";
 import { gradeLabel } from "../../lib/spaces.js";
 import { ACCESS_LABEL, ROLE_LABEL, ago, buildFeed, grantText, parseInvites, teacherStats } from "../../lib/colegio.js";
 import { AREAS, areaOf, areaShort, classLabel } from "../../lib/teaching.js";
+import HomeRow from "../../components/HomeRow.jsx";
+import Rows from "../../components/Rows.jsx";
 import Sheet from "./Sheet.jsx";
 import "./colegio.css";
 
+const initials = (n) => String(n).split(/[\s.@]+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("");
 const fold = (s) => String(s ?? "").trim().toLowerCase();
 
 // Colegio › Docentes: everyone on staff with what they teach and what they have done, pending invitations, and the
@@ -29,48 +32,28 @@ export default function Staff({ api, profile, staff, invites, courses, members, 
 
   return (
     <>
-      <section className="card t-card">
-        <div className="cm2-head">
-          <div><h2>Docentes</h2><span className="caption">{staff.length} en el equipo{pending.length ? ` · ${pending.length} ${pending.length === 1 ? "invitación pendiente" : "invitaciones pendientes"}` : ""}</span></div>
+      <div className="al">
+        <div className="lb">
+          {staff.length > 8 ? <input className="sf-find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar docente" aria-label="Buscar docente" />
+            : <span className="caption">{staff.length} en el equipo{pending.length ? ` · ${pending.length} ${pending.length === 1 ? "invitación pendiente" : "invitaciones pendientes"}` : ""}</span>}
           <button type="button" className="primary" onClick={() => setInviting(true)}><Icon name="plus" size={16} strokeWidth={2.8} /> Invitar docentes</button>
         </div>
-        {staff.length > 8 && <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar docente" aria-label="Buscar docente" />}
-        <div className="st-head" aria-hidden="true"><span>Docente</span><span>Clases</span><span>Estudiantes</span><span>Actividades</span><span>Última vez</span><span /></div>
-        <div className="st-list">
-          {shown.map((s) => (
-            <button key={s.person.id} type="button" className="st-row" onClick={() => setOpenId(s.person.id)}>
-              <span className="st-who">
-                <strong>{s.person.full_name || s.person.email}{s.person.id === profile.id && <span className="cg-badge">Tú</span>}{s.person.role === "school_admin" && <span className="cg-badge edit">Coordinación</span>}</strong>
-                <span className="st-areas">
-                  {s.areas.map((a) => <span key={a} className="cg-badge" style={{ boxShadow: `inset 3px 0 0 ${areaColor(a)}` }}>{areaShort(a)}</span>)}
-                  {s.viewOnly > 0 && <span className="cg-badge view">Solo ve {s.viewOnly}</span>}
-                  {!s.areas.length && !s.viewOnly && <span className="caption">Sin clases asignadas</span>}
-                </span>
-              </span>
-              <span className="st-num"><b>{s.classes}</b><span>{s.classes === 1 ? "clase" : "clases"}</span></span>
-              <span className="st-num"><b>{s.students}</b><span>estudiantes</span></span>
-              <span className="st-num"><b>{s.activities}</b><span>{s.recent ? `${s.recent} este mes` : "actividades"}</span></span>
-              <span className="st-num"><b>{s.lastAt ? ago(s.lastAt) : "—"}</b><span>creó algo</span></span>
-              <Icon name="right" size={16} strokeWidth={3} className="chev" />
-            </button>
-          ))}
-          {pending.map((i) => (
-            <div key={i.id} className="st-row pending" style={{ cursor: "default" }}>
-              <span className="st-who">
-                <strong>{i.full_name || i.email} <span className="cg-badge pending">Invitado</span>{i.role === "school_admin" && <span className="cg-badge edit">Coordinación</span>}</strong>
-                <span className="caption">{i.email} · entra con ese correo, sin código</span>
-              </span>
-              <span className="st-num"><b>—</b><span>clases</span></span>
-              <span className="st-num"><b>—</b><span>estudiantes</span></span>
-              <span className="st-num"><b>—</b><span>actividades</span></span>
-              <span className="st-num st-cancel"><button type="button" className="link" onClick={() => cancelInvite(i)}>Cancelar</button></span>
-              <span />
-            </div>
-          ))}
+        <div className="card hm-list al-list">
+          <Rows key={q} items={[...shown, ...(q ? [] : pending)]} first={12}>
+            {(s) => (s.person ? (
+              <HomeRow key={s.person.id} tile={initials(s.person.full_name || s.person.email)} color={s.areas[0] ? areaColor(s.areas[0]) : "#C8F04A"}
+                title={`${s.person.full_name || s.person.email}${s.person.id === profile.id ? " (tú)" : ""}`}
+                sub={[s.person.role === "school_admin" && "Coordinación", s.areas.map(areaShort).join(", "), s.classes > 0 ? `${s.classes} ${s.classes === 1 ? "clase" : "clases"}` : s.viewOnly ? `solo ve ${s.viewOnly}` : s.person.role !== "school_admin" && "sin clases", s.lastAt ? `creó algo ${ago(s.lastAt)}` : null].filter(Boolean).join(" · ")}
+                onClick={() => setOpenId(s.person.id)} />
+            ) : (
+              <HomeRow key={s.id} icon="clock" color="#FFB547" disabled title={s.full_name || s.email} sub={`Invitación pendiente${s.role === "school_admin" ? " · coordinación" : ""}${s.full_name ? ` · ${s.email}` : ""}`}>
+                <button type="button" className="link sf-cancel" aria-label={`Cancelar la invitación de ${s.email}`} onClick={() => cancelInvite(s)}>Cancelar</button>
+              </HomeRow>
+            ))}
+          </Rows>
           {staff.length === 0 && pending.length === 0 && <p className="cg-empty">Todavía no hay docentes. Invítalos con su correo: entran sin código.</p>}
         </div>
-        <p className="cg-help">Las cifras muestran el trabajo de cada docente para acompañarlo, no para compararlo con otros. Toca a alguien para ver y cambiar sus permisos.</p>
-      </section>
+      </div>
 
       {inviting && <InviteSheet api={api} courses={courses} teacherCode={teacherCode} guard={guard} setNotice={setNotice} reload={reload} onClose={() => setInviting(false)} />}
       {open && <TeacherProfile s={open} api={api} profile={profile} courses={courses} grants={grants} audit={audit} authorship={authorship} staff={staff} grades={grades}

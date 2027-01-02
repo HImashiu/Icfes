@@ -190,7 +190,6 @@ export default function Dashboards({ api, profile, courses, assignments, models 
   if (!board) {
     return (
       <div className="db db-empty-all">
-        <header className="t-head"><div><h1>Tableros</h1><span className="caption">Arma tu propio tablero con gráficas, tablas dinámicas e indicadores de la hoja de datos. Siempre muestran los datos de hoy.</span></div></header>
         <div className="card t-card db-start">
           <strong>Todavía no tienes tableros</strong>
           <span className="caption">Empieza con uno de ejemplo y cámbialo a tu gusto, o crea gráficas en la hoja de datos y toca «Al tablero».</span>

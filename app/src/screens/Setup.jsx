@@ -1,5 +1,7 @@
 import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useState } from "react";
+import PhoneScreen, { Options, usePhone } from "../components/PhoneScreen.jsx";
+import Popup from "../components/Popup.jsx";
 import HomeRow from "../components/HomeRow.jsx";
 import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
@@ -93,11 +95,69 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
   const did = (x) => history.find((h) => h.mode === "timed" && h.snapshot?.slug === x && (h.snapshot?.scope ?? "all") === "all");
   const doneText = (x) => { const h = did(x); return h ? `Hecha · ${Math.round(h.percent)} %` : "Sin hacer"; };
   const shutRow = (title, text) => <button type="button" className="su-more-plus" onClick={onPlus}><span><b>{title}</b> <span>{text}</span></span><Icon name="right" size={18} strokeWidth={3} /></button>;
+  const phone = usePhone();
+  const [asking, setAsking] = useState(false); // phone: what was picked is on its own screen, with how many
+  const [options, setOptions] = useState(false);
+  const pick = (then) => { then(); if (phone) setAsking(true); };
+  const role = (on) => (phone ? {} : { role: "radio", "aria-checked": on });
+  const look = (on) => (on && !phone ? " on" : "");
+  const group = (label) => (phone ? { role: "group", "aria-label": label } : { role: "radiogroup", "aria-label": label });
   const canOrder = !timed && scope === "all" && shown.length > 1;
+
+  const ticketTitle = scope !== "all" ? scope : !timed ? "Todas las áreas" : nowSession ? `Sesión ${nowSession}` : examsLeft === "half" ? "Medio simulacro" : "Examen completo";
+  const ticketSub = <>{timed ? `${fmtInt(runSize)} preguntas · ${formatDuration(minutes)}` : `Unos ${formatDuration(minutes)}`}{lastHere && !timed ? ` · la última vez, ${Math.round(lastHere.percent)} %` : ""}</>;
+  const perSize = (n) => formatDuration((timedSeconds(scoped) / 60) * (scoped.length ? n / scoped.length : 1));
+  const askList = timed
+    ? !shut && <Options label="Cómo quieres ver el examen" value={examView} onPick={pickView} items={[
+      { value: "book", label: "Como cuadernillo", sub: "Páginas que pasas con el dedo y hoja de respuestas" },
+      { value: "cards", label: "Una por una", sub: "Cada pregunta en su pantalla" }]} />
+    : <Options label="Cuántas preguntas" value={runSize} onPick={(n) => (n === "plus" ? onPlus() : setWant(n === most ? null : n))} items={[
+      ...[...sizes, most].map((n) => ({ value: n, label: `${fmtInt(n)} ${n === 1 ? "pregunta" : "preguntas"}`, sub: `Unos ${perSize(n)}${n === most && most < scoped.length && !quota?.pass ? " · todas las que te quedan hoy" : ""}` })),
+      ...(more > most ? [{ value: "plus", label: `${fmtInt(more)} preguntas`, sub: "Con Cóndor Plus", more: true }] : [])]} />;
+  const ticketNotes = (
+    <>
+    {access === "half" && <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Gratis tienes medio simulacro, una sola vez.</b> Es esta sesión: al empezar, las demás quedan cerradas.</span></p>}
+    {shut && <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Ya usaste tu medio simulacro gratis.</b> Tu puntaje de 0 a 500 sale con las dos sesiones.</span></p>}
+    </>
+  );
+  const ticketAsk = (
+    <>
+    {sizes.length > 0 && (
+      <div className="su-count" role="radiogroup" aria-label="Cuántas preguntas">
+        {[...sizes, null].map((x) => <button key={x ?? "all"} type="button" role="radio" aria-checked={runSize === (x ?? most)} aria-label={x ? `${x} preguntas` : `Todas las que quedan: ${most}`} className={runSize === (x ?? most) ? "on" : ""} onClick={() => setWant(x)}>{x ?? most}</button>)}
+        {more > most && <button type="button" className="su-shut" aria-label={`${more} preguntas, con Plus`} onClick={onPlus}><Icon name="lock" size={14} strokeWidth={3} /> {more}</button>}
+      </div>
+    )}
+    {timed && !shut && (
+      <div className="su-count su-view" role="radiogroup" aria-label="Cómo quieres ver el examen">
+        <button type="button" role="radio" aria-checked={examView === "book"} className={examView === "book" ? "on" : ""} onClick={() => pickView("book")}>Como cuadernillo<span>Páginas que pasas con el dedo y hoja de respuestas.</span></button>
+        <button type="button" role="radio" aria-checked={examView === "cards"} className={examView === "cards" ? "on" : ""} onClick={() => pickView("cards")}>Una por una<span>Cada pregunta en su pantalla.</span></button>
+      </div>
+    )}
+      {ticketNotes}
+    </>
+  );
+  const ticketGo = (
+    <>
+    {shut ? <PlusSlab title={`Con Plus son ${PLUS_EXAMS} completos al mes`} text="Las dos sesiones y tu puntaje de 0 a 500" onClick={onPlus} />
+      : <button type="button" className="primary big" onClick={() => onStart(scope, mode, shown, timed ? null : runSize)}>Empezar · {fmtInt(runSize)} preguntas</button>}
+    {shut && onInvite && <button type="button" className="secondary" onClick={onInvite}>Invitar a un amigo y ganar uno</button>}
+    </>
+  );
+  const ticketMore = (
+    <>
+    {access === "half" && onPlus && shutRow(`Con Plus son ${PLUS_EXAMS} completos al mes`, "Las dos sesiones y tu puntaje de 0 a 500")}
+    {!full && quota && !quota.pass && (
+      <p className="su-left"><b>Hoy te {quota.remaining === 1 ? "queda" : "quedan"} {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</b>{quota.later ? <span>Es tu primer día. Desde mañana son {fmtInt(quota.later)} cada día.</span> : null}</p>
+    )}
+    {!full && quota && !quota.pass && !quota.plus && onPlus && shutRow(`Con Plus son ${fmtInt(PLUS_DAILY_QUESTIONS)} al día`, "Mira qué trae")}
+    {!full && quota?.pass && <p className="su-left">Tienes el Pase total: hoy practicas sin límite.</p>}
+    </>
+  );
 
   const glyphs = <span className="su-glyphs" aria-hidden="true">{exam.sections.map((s) => <AreaGlyph key={s.name} area={s.name} />)}</span>;
   const areaTile = (s) => (
-    <button key={s.name} type="button" role="radio" aria-checked={scope === s.name} className={scope === s.name ? "su-tile on" : "su-tile"} style={{ "--c": areaColor(s.name) }} onClick={() => setScope(s.name)}>
+    <button key={s.name} type="button" {...role(scope === s.name)} className={`su-tile${look(scope === s.name)}`} style={{ "--c": areaColor(s.name) }} onClick={() => pick(() => setScope(s.name))}>
       <AreaGlyph area={s.name} />
       <strong>{s.name}</strong> <span className="su-n">{timed ? `${fmtInt(s.questions.length)} preguntas` : ins.weakest?.name === s.name ? `Te conviene · ${mine[s.name].pct} %` : mine[s.name] ? `${mine[s.name].pct} % de aciertos` : `${fmtInt(s.questions.length)} preguntas`}</span>
     </button>
@@ -123,12 +183,12 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
             {onPlus && quota && !quota.plus && !quota.pass && shutRow(`Con Plus son ${fmtInt(PLUS_DAILY_QUESTIONS)} preguntas al día`, `En vez de ${fmtInt(DEFAULT_DAILY_QUESTIONS)}`)}
           </div>
         ) : timed ? (
-          <div className="su-pick" role="radiogroup" aria-label="Qué presentas">
+          <div className="su-pick" {...group("Qué presentas")}>
             <div className={sessions ? "su-whole two" : "su-whole"}>
               {(sessions ?? [{ slug, n: sessionOf(slug) }]).map((x) => {
                 const on = scope === "all" && x.slug === slug;
                 return (
-                  <button key={x.slug} type="button" role="radio" aria-checked={on} className={on ? "su-tile all on" : "su-tile all"} disabled={x.status === "proximamente"} onClick={() => { setScope("all"); if (x.slug !== slug) onPickExam(x.slug); }}>
+                  <button key={x.slug} type="button" {...role(on)} className={`su-tile all${look(on)}`} disabled={x.status === "proximamente"} onClick={() => pick(() => { setScope("all"); if (x.slug !== slug) onPickExam(x.slug); })}>
                     {x.n ? <span className="glyph" aria-hidden="true">{x.n}</span> : glyphs}
                     <strong>{x.n ? `Sesión ${x.n}` : "Examen completo"}</strong> <span className="su-n">{x.n ? SESSION_HINT[x.n] : `${fmtInt(exam.questions.length)} preguntas`}</span>
                     {x.n && <span className="su-did">{x.status === "proximamente" ? "Próximamente" : doneText(x.slug)}</span>}
@@ -140,8 +200,8 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
             <div className="su-tiles small">{exam.sections.map(areaTile)}</div>
           </div>
         ) : (
-          <div className="su-pick su-tiles" role="radiogroup" aria-label="Qué practicar">
-            <button type="button" role="radio" aria-checked={scope === "all"} className={scope === "all" ? "su-tile all on" : "su-tile all"} onClick={() => setScope("all")}>
+          <div className="su-pick su-tiles" {...group("Qué practicar")}>
+            <button type="button" {...role(scope === "all")} className={`su-tile all${look(scope === "all")}`} onClick={() => pick(() => setScope("all"))}>
               {glyphs}
               <strong>Todas las áreas</strong> <span className="su-n">Un poco de cada prueba</span>
             </button>
@@ -149,35 +209,10 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
           </div>
         )}
 
-        {!spent && (
+        {!spent && !phone && (
           <div className="card su-summary" style={{ "--c": scope === "all" ? "#C8F04A" : areaColor(scope) }}>
-            <span className="su-sum-head">
-              <strong className="su-title">{scope !== "all" ? scope : !timed ? "Todas las áreas" : nowSession ? `Sesión ${nowSession}` : examsLeft === "half" ? "Medio simulacro" : "Examen completo"}</strong>
-              <span className="caption">{timed ? `${fmtInt(runSize)} preguntas · ${formatDuration(minutes)}` : `Unos ${formatDuration(minutes)}`}{lastHere && !timed ? ` · la última vez, ${Math.round(lastHere.percent)} %` : ""}</span>
-            </span>
-            {sizes.length > 0 && (
-              <div className="su-count" role="radiogroup" aria-label="Cuántas preguntas">
-                {[...sizes, null].map((x) => <button key={x ?? "all"} type="button" role="radio" aria-checked={runSize === (x ?? most)} aria-label={x ? `${x} preguntas` : `Todas las que quedan: ${most}`} className={runSize === (x ?? most) ? "on" : ""} onClick={() => setWant(x)}>{x ?? most}</button>)}
-                {more > most && <button type="button" className="su-shut" aria-label={`${more} preguntas, con Plus`} onClick={onPlus}><Icon name="lock" size={14} strokeWidth={3} /> {more}</button>}
-              </div>
-            )}
-            {timed && !shut && (
-              <div className="su-count su-view" role="radiogroup" aria-label="Cómo quieres ver el examen">
-                <button type="button" role="radio" aria-checked={examView === "book"} className={examView === "book" ? "on" : ""} onClick={() => pickView("book")}>Como cuadernillo<span>Páginas que pasas con el dedo y hoja de respuestas.</span></button>
-                <button type="button" role="radio" aria-checked={examView === "cards"} className={examView === "cards" ? "on" : ""} onClick={() => pickView("cards")}>Una por una<span>Cada pregunta en su pantalla.</span></button>
-              </div>
-            )}
-            {access === "half" && <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Gratis tienes medio simulacro, una sola vez.</b> Es esta sesión: al empezar, las demás quedan cerradas.</span></p>}
-            {shut && <p className="su-half"><Icon name="lock" size={17} strokeWidth={2.8} /><span><b>Ya usaste tu medio simulacro gratis.</b> Tu puntaje de 0 a 500 sale con las dos sesiones.</span></p>}
-            {shut ? <PlusSlab title={`Con Plus son ${PLUS_EXAMS} completos al mes`} text="Las dos sesiones y tu puntaje de 0 a 500" onClick={onPlus} />
-              : <button type="button" className="primary big" onClick={() => onStart(scope, mode, shown, timed ? null : runSize)}>Empezar · {fmtInt(runSize)} preguntas</button>}
-            {shut && onInvite && <button type="button" className="secondary" onClick={onInvite}>Invitar a un amigo y ganar uno</button>}
-            {access === "half" && onPlus && shutRow(`Con Plus son ${PLUS_EXAMS} completos al mes`, "Las dos sesiones y tu puntaje de 0 a 500")}
-            {!full && quota && !quota.pass && (
-              <p className="su-left"><b>Hoy te {quota.remaining === 1 ? "queda" : "quedan"} {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</b>{quota.later ? <span>Es tu primer día. Desde mañana son {fmtInt(quota.later)} cada día.</span> : null}</p>
-            )}
-            {!full && quota && !quota.pass && !quota.plus && onPlus && shutRow(`Con Plus son ${fmtInt(PLUS_DAILY_QUESTIONS)} al día`, "Mira qué trae")}
-            {!full && quota?.pass && <p className="su-left">Tienes el Pase total: hoy practicas sin límite.</p>}
+            <span className="su-sum-head"><strong className="su-title">{ticketTitle}</strong><span className="caption">{ticketSub}</span></span>
+            {ticketAsk}{ticketGo}{ticketMore}
           </div>
         )}
 
@@ -187,29 +222,34 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
               {goErrors && !spent && <HomeRow icon="repeat" color="#FF8FBF" title="Repasar tus errores" onClick={onRepechaje}
                 sub={`${errors < missed ? `${errors} de ${fmtInt(missed)}. Con Plus, todos` : `${errors} ${errors === 1 ? "pregunta" : "preguntas"}`} · no gasta tu cupo`} />}
               {onCustom && <HomeRow icon={freePlan ? "lock" : "pencil"} color="#C79BFF" title={<>Práctica a medida{freePlan && <em className="u-plus">Plus</em>}</>} sub="Eliges competencia y dificultad" onClick={onCustom} />}
+              {!spent && (sessions || canOrder) && <HomeRow icon="sliders" color="#E2E6DA" title="Más opciones" sub={[sessions && `Sesión ${nowSession ?? 1}`, canOrder && `empiezas por ${shown[0]}`].filter(Boolean).join(" · ")} onClick={() => setOptions(true)} />}
             </ul>
-            {!spent && (sessions || canOrder) && (
-              <details className="order-card">
-                <summary><span className="hm-row-ico" aria-hidden="true"><Icon name="sliders" size={20} /></span><span className="hm-row-text"><strong>Más opciones</strong><span>{[sessions && `Sesión ${nowSession ?? 1}`, canOrder && `empiezas por ${shown[0]}`].filter(Boolean).join(" · ")}</span></span><Icon name="right" size={18} strokeWidth={3} /></summary>
-                {sessionPicker}
-                {canOrder && (
-                  <ol className="order-list" aria-label="Orden de las áreas">
-                    {shown.map((name, i) => (
-                      <li key={name} className="order-row">
-                        <span className="n">{i + 1}</span>
-                        <span className="dot" style={{ background: areaColor(name) }} />
-                        <strong>{name}</strong>
-                        <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Subir ${name}`}>▲</button>
-                        <button type="button" disabled={i === shown.length - 1} onClick={() => move(i, 1)} aria-label={`Bajar ${name}`}>▼</button>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </details>
-            )}
           </div>
         )}
       </div>
+      {phone && asking && !spent && (
+        <PhoneScreen title={ticketTitle} sub={timed ? ticketSub : null} className="ps-ticket" onClose={() => setAsking(false)} footer={ticketGo}><strong className="ps-q">{timed ? (shut ? null : "¿Cómo lo quieres ver?") : "¿Cuántas preguntas?"}</strong>{askList}{ticketNotes}{timed && ticketMore}</PhoneScreen>
+      )}
+      {options && (
+        <Popup title="Más opciones" onClose={() => setOptions(false)}>
+            {sessionPicker && <div className="su-opt"><span className="label">Sesión</span>{sessionPicker}</div>}
+            {canOrder && <span className="label">En qué orden salen las áreas</span>}
+            {canOrder && (
+              <ol className="order-list"  aria-label="Orden de las áreas">
+                {shown.map((name, i) => (
+                  <li key={name} className="order-row">
+                    <span className="n">{i + 1}</span>
+                    <span className="dot" style={{ background: areaColor(name) }} />
+                    <strong>{name}</strong>
+                    <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Subir ${name}`}><Icon name="left" size={16} strokeWidth={3} /></button>
+                    <button type="button" disabled={i === shown.length - 1} onClick={() => move(i, 1)} aria-label={`Bajar ${name}`}><Icon name="right" size={16} strokeWidth={3} /></button>
+                  </li>
+                ))}
+              </ol>
+            )}
+        </Popup>
+      )}
+      {phone && !spent && !timed && quota && !quota.pass && <p className="su-left su-left-out"><b>Hoy te {quota.remaining === 1 ? "queda" : "quedan"} {fmtInt(quota.remaining)} de {fmtInt(quota.limit)} preguntas.</b></p>}
       <p className="footnote">
         Fuente: ICFES, Saber 11.{trimmed ? " Las preguntas salen al azar." : ""}{!timed && !exam.sections.some((s) => s.name === "Inglés") ? ` La sesión 1 no incluye Inglés${sessions ? ": está en la sesión 2" : ""}.` : ""}
         {month && <> Este mes hay {fmtInt(month.questions)}, las mismas para todos; el {monthDay(month.next)} salen otras.{!month.plus && month.plus_more > 0 && onPlus && <> <button type="button" className="link" onClick={onPlus}>Con Cóndor Plus hay {fmtInt(month.plus_more)} más</button></>}</>}

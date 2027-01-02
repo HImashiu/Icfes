@@ -75,7 +75,6 @@ export default function Dashboard({ api, profile, guard }) {
   if (data.courses.length === 0) {
     return (
       <>
-        <header className="t-head"><div><h1>Resumen</h1></div></header>
         <div className="card t-card"><strong>Empieza creando un curso</strong><span className="caption">En “Cursos y estudiantes” crea el primer curso y pega la lista de sus estudiantes. Cuando asignes trabajo y entreguen, aquí verás los resultados.</span></div>
       </>
     );
@@ -84,10 +83,6 @@ export default function Dashboard({ api, profile, guard }) {
   return (
     <>
       {admin && !guardian && <p className="notice">Falta registrar la autorización de acudientes del colegio (Ajustes) antes de que entren estudiantes menores de edad.</p>}
-      <header className="t-head">
-        <div><h1>{admin ? "Resumen del colegio" : "Resumen de mis cursos"}</h1><span className="caption">{s.students} estudiantes · {s.assignments} actividades · {s.deliveries} entregas · promedio {s.avgPct == null ? "—" : `${s.avgPct} %`}. Puntajes según la clave preliminar, no oficial.</span></div>
-        <button type="button" className="secondary no-print" onClick={() => window.print()}>Imprimir o guardar PDF</button>
-      </header>
       {pending ? (
         <div className="card t-card d-pending">
           <Icon name="clock" size={18} />

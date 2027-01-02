@@ -111,6 +111,7 @@ describe("Clases", () => {
     await screen.findByLabelText("Elegir pregunta 1");
     fireEvent.click(screen.getByLabelText("Elegir pregunta 3"));
     fireEvent.click(screen.getByLabelText("Elegir pregunta 1"));
+    fireEvent.click(screen.getByRole("button", { name: "Seguir con 2" }));
     fireEvent.change(screen.getByPlaceholderText(/Repaso de álgebra/), { target: { value: "Funciones" } });
     fireEvent.click(screen.getByRole("button", { name: "Crear clase" }));
     await waitFor(() => expect(api.saveLesson).toHaveBeenCalled());

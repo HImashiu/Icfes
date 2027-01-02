@@ -6,6 +6,8 @@ import { areaColor } from "../lib/brand.js";
 import { progressRows, questionsForAttempt } from "../lib/assignments.js";
 import { FORMULA_VARS, MODEL_KINDS, describeModel, formatValue, gradeMany, itemFromRow, normalizeModel, resolveModel, xpFactor } from "../lib/grading.js";
 import { classLabel, groupOf } from "../lib/teaching.js";
+import Sections from "../components/Sections.jsx";
+import { PosterTabs } from "../components/ScreenHead.jsx";
 import Gradebook from "./Gradebook.jsx";
 import "./results.css";
 import Loading from "../components/Loading.jsx";
@@ -65,15 +67,7 @@ export default function GradingSettings({ api, profile, courses, assignments, mo
   if (embedded) return <GradingWizard {...{ api, profile, courses, assignments, models, reloadModels, guard, setNotice, initialTarget, embedded, fetchExam }} />;
   return (
     <>
-      <header className="t-head gw-intro">
-        <div>
-          <h1>Calificación</h1>
-          <span className="caption">La calificación convierte las respuestas de cada estudiante en una nota: la que ves en los resultados, la que va a la planilla y la que exportas. No cambia lo que respondieron; si la cambias, todo se recalcula.</span>
-        </div>
-      </header>
-      <div className="seg-tabs gw-pages" role="tablist" aria-label="Calificación">
-        {[["metodo", "Cómo se califica"], ["planilla", "Notas finales"]].map(([id, l]) => <button key={id} type="button" role="tab" aria-selected={page === id} className={page === id ? "on" : ""} onClick={() => setPage(id)}>{l}</button>)}
-      </div>
+      <PosterTabs label="Calificación" value={page} onChange={setPage} tabs={[{ id: "metodo", label: "Cómo se califica" }, { id: "planilla", label: "Notas finales" }]} />
       {page === "metodo"
         ? <GradingWizard {...{ api, profile, courses, assignments, models, reloadModels, guard, setNotice, initialTarget, embedded, fetchExam }} />
         : <Gradebook {...{ api, profile, courses, assignments, models, guard, fetchExam, reloadModels, setNotice }} onEditRule={() => setPage("metodo")} />}
@@ -96,7 +90,6 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
   }, [models, target, profile.school_id]);
   const [draft, setDraft] = useState(() => normalizeModel(own?.model ?? inherited.model));
   const [busy, setBusy] = useState(false);
-  const [more, setMore] = useState(false);
   useEffect(() => { setDraft(normalizeModel(own?.model ?? inherited.model)); }, [targetKey, own?.id, own?.model, inherited.model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (patch) => setDraft((d) => normalizeModel({ ...d, ...patch }));
@@ -116,6 +109,17 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
   };
   const whereName = target.scope === "school" ? "todo el colegio" : target.scope === "course" ? `la clase ${target.name}` : `la actividad «${target.name}»`;
 
+  const extras = [draft.partial.hintCredit < 1 && "pistas", draft.partial.wrongPenalty > 0 && "errores que restan", Object.keys(draft.curves).length > 0 && "curvas por área", draft.xp.decay > 0 && "XP"].filter(Boolean).join(", ");
+  const nice = (v) => String(v).replace(".", ",");
+  const parts = [
+    { id: "donde", icon: "school", color: "#8AB4FF", title: "A qué se aplica", sub: target.scope === "school" ? "Todo el colegio" : target.name },
+    { id: "metodo", icon: "pencil", color: "#FFB547", title: "Método", sub: PLAIN[draft.kind].title.split(" (")[0] },
+    draft.kind === "scale" && { id: "escala", icon: "sliders", color: "#C79BFF", title: "Tu escala", sub: `De ${nice(draft.scale.min)} a ${nice(draft.scale.max)}; se aprueba con ${nice(draft.scale.pass)}` },
+    draft.kind === "formula" && { id: "escala", icon: "sliders", color: "#C79BFF", title: "Tu fórmula", hot: Boolean(formulaError), sub: formulaError ? "Tiene un error" : draft.formula.expr || "Escríbela" },
+    { id: "extra", icon: "plus", color: "#FF8FBF", title: "Ajustes opcionales", sub: extras ? `Puestos: ${extras}` : "Ninguno puesto" },
+    { id: "efecto", icon: "chart", color: "#5ED3B4", title: "Así cambiarían las notas", sub: "Míralo antes de guardar" },
+  ].filter(Boolean);
+
   const save = async () => {
     if (formulaError) return;
     setBusy(true);
@@ -133,12 +137,10 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
 
   return (
     <div className="gw">
-      {embedded && <p className="caption gw-lead">La calificación convierte las respuestas en la nota de esta actividad. Por defecto usa la de su clase; elige otra solo si esta actividad lo necesita.</p>}
-
-      <section className="card t-card gw-step">
-        <span className="gw-n">1</span>
-        <div className="gw-body">
-          <strong>¿A qué se aplica?</strong>
+      
+      <Sections label="Calificación" items={parts}>
+      {(part) => (<>
+      {part === "donde" && <div className="gw-body">
           <div className="gw-levels" role="radiogroup" aria-label="Nivel">
             {levels.map((l) => (
               <button key={l.id} type="button" role="radio" aria-checked={level === l.id} className={level === l.id ? "gw-level on" : "gw-level"} onClick={() => pickLevel(l.id)}>
@@ -151,14 +153,10 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
               options={targets.filter((t) => t.scope === level).map((t) => ({ value: t.key, label: t.scope === "assignment" ? `${t.name}${courses.find((c) => c.id === t.courseId) ? ` · ${groupOf(courses.find((c) => c.id === t.courseId)).name}` : ""}` : t.name }))} />
           )}
           <Chain target={target} models={models} profile={profile} courses={courses} />
-        </div>
-      </section>
+        </div>}
 
-      <section className="card t-card gw-step">
-        <span className="gw-n">2</span>
-        <div className="gw-body">
-          <strong>Elige el método</strong>
-          <span className="caption">Cada tarjeta muestra qué nota sacaría alguien con 30 de 50 aciertos (60 %).</span>
+      {part === "metodo" && <div className="gw-body">
+          <span className="caption">El número es la nota de alguien con 30 de 50 aciertos (60 %).</span>
           <div className="gw-kinds" role="radiogroup" aria-label="Método">
             {MODEL_KINDS.map((k) => {
               const ex = examples[k.id];
@@ -171,14 +169,11 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
               );
             })}
           </div>
-        </div>
-      </section>
+      {draft.kind === "irt" && <p className="notice">El puntaje IRT es provisional: se calibra con las respuestas de tu grupo (media 50 y desviación 10 por área) y las claves son preliminares. Con menos de 15 entregas en un área se usa el estimado Saber 11. Sirve para comparar dentro del grupo, no para predecir el puntaje oficial.</p>}{draft.kind === "icfes" && <p className="notice">La curva es provisional hasta calibrarla con resultados reales del ICFES. El puntaje completo sale de Sesión 1 + Sesión 2.</p>}
+        </div>}
 
-      {(draft.kind === "scale" || draft.kind === "formula") && (
-        <section className="card t-card gw-step">
-          <span className="gw-n">3</span>
+      {part === "escala" && (
           <div className="gw-body">
-            <strong>{draft.kind === "formula" ? "Tu fórmula" : "Tu escala"}</strong>
             {draft.kind === "scale" && <ScaleLine scale={draft.scale} />}
             {draft.kind === "formula" && (
               <>
@@ -202,21 +197,9 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
               <NumField label="Decimales" value={draft.scale.decimals} onChange={(v) => setIn("scale", { decimals: v })} />
             </div>
           </div>
-        </section>
       )}
-      {draft.kind === "irt" && <p className="notice">El puntaje IRT es provisional: se calibra con las respuestas de tu grupo (media 50 y desviación 10 por área) y las claves son preliminares. Con menos de 15 entregas en un área se usa el estimado Saber 11. Sirve para comparar dentro del grupo, no para predecir el puntaje oficial.</p>}
-      {draft.kind === "icfes" && <p className="notice">La curva es provisional hasta calibrarla con resultados reales del ICFES. El puntaje completo sale de Sesión 1 + Sesión 2.</p>}
 
-      <section className="card t-card gw-step">
-        <span className="gw-n">{draft.kind === "scale" || draft.kind === "formula" ? 4 : 3}</span>
-        <div className="gw-body">
-          <button type="button" className="gw-more" aria-expanded={more} onClick={() => setMore(!more)}>
-            <strong>Ajustes opcionales</strong>
-            <span className="caption">{[draft.partial.hintCredit < 1 && "pistas", draft.partial.wrongPenalty > 0 && "errores restan", Object.keys(draft.curves).length && "curvas", draft.xp.decay > 0 && "XP"].filter(Boolean).join(", ") || "Pistas, errores que restan, curvas por área y XP: todo apagado"}</span>
-            <span className="chev"><Icon name="right" size={14} strokeWidth={3} /></span>
-          </button>
-          {more && (
-            <>
+      {part === "extra" && <div className="gw-body">
               <fieldset className="grade-box"><legend className="label">Crédito parcial</legend>
                 <div className="grade-grid">
                   <NumField label="Respuesta correcta con pista vale" suffix="%" value={Math.round(draft.partial.hintCredit * 100)} onChange={(v) => setIn("partial", { hintCredit: v / 100 })} hint="100 % = las pistas no restan" />
@@ -254,12 +237,11 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
                 </div>
                 {draft.xp.decay > 0 && <span className="caption">Intento 1: 100 % · intento 2: {Math.round(xpFactor(draft, 2) * 100)} % · intento 3: {Math.round(xpFactor(draft, 3) * 100)} % · intento 5: {Math.round(xpFactor(draft, 5) * 100)} %.</span>}
               </fieldset>
-            </>
-          )}
-        </div>
-      </section>
+        </div>}
 
-      <RealPreview api={api} fetchExam={fetchExam} profile={profile} target={target} targets={targets} assignments={assignments} courses={courses} models={models} draft={draft} guard={guard} />
+      {part === "efecto" && <RealPreview api={api} fetchExam={fetchExam} profile={profile} target={target} targets={targets} assignments={assignments} courses={courses} models={models} draft={draft} guard={guard} />}
+      </>)}
+      </Sections>
 
       <div className="gw-save">
         <span className="caption">{own ? (dirty ? "Cambios sin guardar." : `Guardada para ${whereName}.`) : `${whereName[0].toUpperCase()}${whereName.slice(1)} aún no tiene calificación propia.`} {describeModel(draft)}.</span>
@@ -268,7 +250,6 @@ function GradingWizard({ api, profile, courses, assignments, models, reloadModel
           <button type="button" className="primary" disabled={busy || Boolean(formulaError) || (!dirty && Boolean(own))} onClick={save}>{busy ? "Guardando…" : dirty || !own ? `Guardar para ${target.scope === "school" ? "el colegio" : target.scope === "course" ? "la clase" : "la actividad"}` : "Guardado"}</button>
         </span>
       </div>
-      <span className="caption">Las notas usan la clave preliminar de cada cuadernillo, no la oficial. Cambiar la calificación no borra nada.</span>
     </div>
   );
 }
@@ -352,10 +333,8 @@ function RealPreview({ api, fetchExam, profile, target, assignments, courses, mo
   const order = items.map((_, i) => i).sort((a, b) => (before[a].rawPct ?? 0) - (before[b].rawPct ?? 0));
 
   return (
-    <section className="card t-card gw-step gw-preview">
-      <span className="gw-n"><Icon name="chart" size={16} /></span>
       <div className="gw-body">
-        <div className="section-head"><strong>Así cambiarían las notas</strong>
+        <div className="section-head">
           <label className="gw-all"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Comparar todos los métodos</label></div>
         {pool.length > 1 && (
           <Select aria-label="Actividad de ejemplo" value={chosen?.id ?? ""} onChange={setPick}
@@ -391,6 +370,5 @@ function RealPreview({ api, fetchExam, profile, target, assignments, courses, mo
         </div>
         <span className="caption">Ordenados por aciertos, de menos a más. Nada se guarda hasta que toques «Guardar». La nota final de la clase se arma en «Notas finales».</span>
       </div>
-    </section>
   );
 }

@@ -9,6 +9,7 @@ import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, 
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Icon from "./Icon.jsx";
+import PhoneScreen, { Options, usePhone } from "./PhoneScreen.jsx";
 
 /* ---------- Popover: a floating panel under (or above) its anchor, closed by outside clicks ---------- */
 
@@ -51,7 +52,13 @@ export function usePopover(anchorRef, open, onClose) {
   return { panelRef, style, up: pos?.up };
 }
 
-/* ---------- Select ---------- */
+// What a control asks for: its own label, or the one written next to it.
+const askOf = (el, aria) => {
+  const box = el?.closest("label, .field, .aj-field");
+  return aria["aria-label"] || box?.querySelector(".label, :scope > span:first-child")?.textContent?.trim() || "Elige";
+};
+
+/* ---------- Select: a list under the button; on a phone, a screen with only the options ---------- */
 
 const textOf = (node) => {
   if (node == null || typeof node === "boolean") return "";
@@ -88,7 +95,9 @@ export function Select({ value, onChange, options, children, placeholder = "Eleg
   const typed = useRef({ text: "", at: 0 });
   const uid = useId();
   const close = () => setOpen(false);
-  const { panelRef, style, up } = usePopover(anchorRef, open, close);
+  const phone = usePhone();
+  const [find, setFind] = useState("");
+  const { panelRef, style, up } = usePopover(anchorRef, open && !phone, close);
 
   const enabled = (i) => i >= 0 && i < items.length && !items[i].disabled;
   const step = (from, dir) => {
@@ -98,6 +107,7 @@ export function Select({ value, onChange, options, children, placeholder = "Eleg
   const show = () => {
     if (disabled) return;
     setActive(enabled(selected) ? selected : step(-1, 1));
+    setFind("");
     setOpen(true);
   };
   const choose = (i) => {
@@ -114,6 +124,7 @@ export function Select({ value, onChange, options, children, placeholder = "Eleg
 
   const onKeyDown = (e) => {
     const k = e.key;
+    if (phone && open) return;
     if (!open) {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(k)) { e.preventDefault(); show(); }
       return;
@@ -146,7 +157,22 @@ export function Select({ value, onChange, options, children, placeholder = "Eleg
         </span>
         <span className="ui-chevron" aria-hidden="true"><Icon name="right" size={16} strokeWidth={2.8} /></span>
       </button>
-      {open && createPortal(
+      {open && phone && (
+        <PhoneScreen title={askOf(anchorRef.current, aria)} onClose={close}>
+          {(leave) => {
+            const fold = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            const list = items.filter((o) => !find || fold(textOf(o.label)).includes(fold(find)));
+            return (
+              <>
+                {items.length > 12 && <input type="search" className="ps-find" value={find} placeholder="Buscar" aria-label="Buscar en la lista" onChange={(e) => setFind(e.target.value)} />}
+                <Options items={list} value={current} label={aria["aria-label"]} onPick={(v) => leave(() => { if (v !== current) onChange?.(v); })} />
+                {list.length === 0 && <p className="ps-sub">Nada con ese nombre.</p>}
+              </>
+            );
+          }}
+        </PhoneScreen>
+      )}
+      {open && !phone && createPortal(
         <div ref={panelRef} className={`ui-pop ${up ? "up" : ""}`} style={style}>
           <ul ref={listRef} id={`${uid}-list`} role="listbox" className="ui-list" aria-label={aria["aria-label"]}>
             {items.map((o, i) => (
@@ -195,7 +221,8 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
   const gridRef = useRef(null);
   const uid = useId();
   const close = () => setOpen(false);
-  const { panelRef, style, up } = usePopover(anchorRef, open, close);
+  const phone = usePhone();
+  const { panelRef, style, up } = usePopover(anchorRef, open && !phone, close);
   const today = toIso(new Date());
 
   const allowed = (d) => (!min || toIso(d) >= min) && (!max || toIso(d) <= max);
@@ -231,22 +258,8 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
   const days = Array.from({ length: 42 }, (_, i) => addDays(first, i - lead));
   const focusIso = toIso(focus);
 
-  return (
+  const calendar = (done) => (
     <>
-      <button type="button" ref={anchorRef} id={id} className={`ui-select ui-date ${open ? "open" : ""} ${className}`}
-        aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
-        onClick={() => (open ? close() : show())}
-        onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); show(); } }} {...aria}>
-        <span className={picked ? "ui-select-value" : "ui-select-value placeholder"}>{picked ? longDate(picked) : placeholder}</span>
-        <span className="ui-chevron cal" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="4" y="5.5" width="16" height="14.5" rx="3" fill="currentColor" fillOpacity="0.16" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
-          </svg>
-        </span>
-      </button>
-      {open && createPortal(
-        <div ref={panelRef} className={`ui-pop ui-cal ${up ? "up" : ""}`} style={style} role="dialog" aria-label={aria["aria-label"] ?? "Elegir fecha"}
-          onBlur={(e) => { const to = e.relatedTarget; if (to && !e.currentTarget.contains(to) && !anchorRef.current?.contains(to)) close(); }}>
           <div className="ui-cal-head">
             <button type="button" className="ui-icon-btn" aria-label="Mes anterior" onClick={() => setFocus((f) => addMonths(f, -1))}><Icon name="left" size={18} strokeWidth={2.8} /></button>
             <strong id={`${uid}-month`} aria-live="polite">{monthTitle(focus)}</strong>
@@ -262,14 +275,35 @@ export function DateField({ value, onChange, min, max, placeholder = "Elegir fec
                 <button key={iso} type="button" data-iso={iso} tabIndex={iso === focusIso ? 0 : -1} disabled={!ok}
                   aria-pressed={iso === value} aria-label={longDate(d)}
                   className={`ui-day${off ? " off" : ""}${iso === today ? " today" : ""}${iso === value ? " on" : ""}`}
-                  onClick={() => pick(iso)}>{d.getDate()}</button>
+                  onClick={() => done(iso)}>{d.getDate()}</button>
               );
             })}
           </div>
           <div className="ui-cal-foot">
-            {allowed(new Date()) ? <button type="button" className="ui-text-btn" onClick={() => pick(today)}>Hoy</button> : <span />}
-            {clearable && value ? <button type="button" className="ui-text-btn" onClick={() => pick("")}>Borrar</button> : null}
+            {allowed(new Date()) ? <button type="button" className="ui-text-btn" onClick={() => done(today)}>Hoy</button> : <span />}
+            {clearable && value ? <button type="button" className="ui-text-btn" onClick={() => done("")}>Borrar</button> : null}
           </div>
+    </>
+  );
+
+  return (
+    <>
+      <button type="button" ref={anchorRef} id={id} className={`ui-select ui-date ${open ? "open" : ""} ${className}`}
+        aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); show(); } }} {...aria}>
+        <span className={picked ? "ui-select-value" : "ui-select-value placeholder"}>{picked ? longDate(picked) : placeholder}</span>
+        <span className="ui-chevron cal" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="5.5" width="16" height="14.5" rx="3" fill="currentColor" fillOpacity="0.16" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+          </svg>
+        </span>
+      </button>
+      {open && phone && <PhoneScreen title={askOf(anchorRef.current, aria)} onClose={close} className="ps-cal">{(leave) => calendar((iso) => leave(() => { if (iso !== (value ?? "")) onChange?.(iso); }))}</PhoneScreen>}
+      {open && !phone && createPortal(
+        <div ref={panelRef} className={`ui-pop ui-cal ${up ? "up" : ""}`} style={style} role="dialog" aria-label={aria["aria-label"] ?? "Elegir fecha"}
+          onBlur={(e) => { const to = e.relatedTarget; if (to && !e.currentTarget.contains(to) && !anchorRef.current?.contains(to)) close(); }}>
+          {calendar(pick)}
         </div>,
         document.fullscreenElement || document.body,
       )}

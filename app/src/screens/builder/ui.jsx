@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import PhoneScreen, { usePhone } from "../../components/PhoneScreen.jsx";
 
 // Small app-styled controls for the question builder (no native selects, checkboxes or file buttons).
 
@@ -34,8 +35,13 @@ export function Segmented({ value, options, onChange, label }) {
   );
 }
 
-// A modal panel over the builder. Escape closes it.
-export function Dialog({ title, onClose, children, wide = false }) {
+// A modal panel over the builder; on a phone, a screen of its own. Escape closes it.
+export function Dialog(props) {
+  const phone = usePhone();
+  return phone ? <PhoneScreen title={props.title} onClose={props.onClose} className="ps-qb">{props.children}</PhoneScreen> : <Window {...props} />;
+}
+
+function Window({ title, onClose, children, wide = false }) {
   useEffect(() => {
     const esc = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", esc);

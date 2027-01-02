@@ -27,6 +27,7 @@ describe("Mis preguntas", () => {
     };
     render(<QuestionBuilder api={api} profile={{ id: "me" }} guard={async (fn) => fn()} setNotice={() => {}} />);
     expect(await screen.findByText(/2 respuestas · 50 % acierta/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Filtros/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Inglés/ }));
     await waitFor(() => expect(screen.queryByText("Pregunta q1")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: /^Inglés/ }));

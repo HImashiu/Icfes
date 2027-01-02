@@ -3,12 +3,16 @@ import { areaAverages, histogram, itemsCsv, itemStats, mean, round, bandFor, wea
 import { assignmentState, progressRows, questionsForAttempt, resultsCsv } from "../lib/assignments.js";
 import { areaColor } from "../lib/brand.js";
 import { bankItems } from "../lib/bank.js";
-import { DEFAULT_MODEL, MODEL_KINDS, SOURCE_LABEL, describeModel, formatValue, gradeMany, isAdjusted, itemFromRow, normalizeModel, valueRange } from "../lib/grading.js";
+import { DEFAULT_MODEL, MODEL_KINDS, describeModel, formatValue, gradeMany, isAdjusted, itemFromRow, normalizeModel, valueRange } from "../lib/grading.js";
 import { activityFindings, difficultyOf, groupRows, questionDetail, scoreStats } from "../lib/resultsAnalysis.js";
 import { groupOf } from "../lib/teaching.js";
 import QuestionView from "../components/QuestionView.jsx";
 import AutopsyCard from "../components/AutopsyCard.jsx";
 import Popup from "../components/Popup.jsx";
+import HomeRow from "../components/HomeRow.jsx";
+import Rows from "../components/Rows.jsx";
+import Sections from "../components/Sections.jsx";
+import { usePhone } from "../components/PhoneScreen.jsx";
 import Icon from "../components/Icon.jsx";
 import { Bars, Histogram, Kpi } from "./Dashboard.jsx";
 import StudentRun from "./StudentRun.jsx";
@@ -27,11 +31,12 @@ function download(name, text) {
   a.click();
   URL.revokeObjectURL(url);
 }
+const initials = (name) => String(name).split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 const toneOf = (pct) => difficultyOf(pct)?.tone ?? "none";
 
 // Informe de una actividad. Primero el análisis del grupo (notas, áreas, hallazgos, preguntas); la lista de estudiantes
 // queda plegada y agrupada por curso. Los detalles (un estudiante, una pregunta) se abren en una ventana.
-export default function AssignmentReport({ api, assignment, course = null, related = [], fetchExam, guard, reload, model: savedModel = DEFAULT_MODEL, modelSource = "default", onGrading, onOpenStudent, initialStudent = null }) {
+export default function AssignmentReport({ api, assignment, course = null, related = [], fetchExam, guard, reload, model: savedModel = DEFAULT_MODEL, doors = [], tools = null, onOpenStudent, initialStudent = null }) {
   const [data, setData] = useState(null);
   const [bundle, setBundle] = useState(null);
   const [board, setBoard] = useState(null);
@@ -41,7 +46,9 @@ export default function AssignmentReport({ api, assignment, course = null, relat
   const [sample, setSample] = useState(false);
   const [who, setWho] = useState("all"); // all | done | pending
   const [viewKind, setViewKind] = useState(""); // "" = the activity's own model; otherwise a model kind to look through
-  const [showStudents, setShowStudents] = useState(Boolean(initialStudent));
+  const phone = usePhone();
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => { if (!printing) return undefined; const t = setTimeout(() => { window.print(); setPrinting(false); }, 120); return () => clearTimeout(t); }, [printing]);
   const [openGroups, setOpenGroups] = useState(() => new Set());
   const [qMode, setQMode] = useState("map"); // map | table
   const [qOrder, setQOrder] = useState("number"); // number | hardest
@@ -163,72 +170,112 @@ export default function AssignmentReport({ api, assignment, course = null, relat
   const qIndex = question ? orderedItems.findIndex((i) => i.key === question) : -1;
   const q = question ? details.get(question) : null;
 
-  return (
-    <div className="ar2" id="report">
-      <GradingStrip model={savedModel} source={modelSource} onGrading={onGrading} />
-
-      <section className="card t-card ar2-head">
-        <div className="section-head">
-          <strong>{prog.done} de {prog.total} entregaron</strong>
-          <span className="muted">{prog.completion} %</span>
+  const nota = view.gradeAvg == null ? null : formatValue(model, view.gradeAvg);
+  const hard = sorted[0];
+  const parts = [
+    { id: "estudiantes", icon: "users", color: "#8AB4FF", title: "Estudiantes", sub: prog.total === 0 ? "El curso no tiene estudiantes" : prog.done === prog.total ? "Todos entregaron" : `Faltan ${prog.total - prog.done} de ${prog.total}` },
+    items.length > 0 && prog.done > 0 && { id: "preguntas", icon: "grid", color: "#FFB347", title: "Pregunta por pregunta", sub: hard ? `La más difícil: la ${hard.number}, con ${hard.pct} %` : `${items.length} preguntas` },
+    prog.done > 0 && { id: "analisis", icon: "chart", color: "#5CD6B3", title: "Análisis del grupo", sub: "Notas, áreas y competencias" },
+    assignment.proctor && { id: "vigila", icon: "shield", color: "#FF8A7A", title: "Monitoreo", sub: "Quién salió de la pestaña" },
+    ...doors,
+    { id: "mas", icon: "menu", color: "#E2E6DA", title: "Más", sub: "Exportar, cerrar o borrar" },
+  ].filter(Boolean);
+  const part = (id) => {
+    if (id === "estudiantes") return (
+      <div className="ar2-students">
+      {familyMsg && <p className="notice no-print" role="alert">{familyMsg}</p>}
+      {share && (
+        <div className="notice no-print" role="status" style={{ display: "grid", gap: 8 }}>
+          <strong>Informe de {share.name} listo</strong>
+          <input readOnly aria-label="Enlace del informe" value={reportUrl(share.token)} onFocus={(e) => e.target.select()} />
+          <div className="report-actions">
+            <button type="button" className="secondary" onClick={() => navigator.clipboard?.writeText(reportUrl(share.token))}>Copiar enlace</button>
+            <a className="secondary" href={whatsappLink(reportUrl(share.token), share.name)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
+            <a className="secondary" href={reportUrl(share.token)} target="_blank" rel="noreferrer">Ver como la familia</a>
+            <button type="button" className="link" onClick={() => guard(async () => { await api.revokeFamilyReport(share.token); setShare(null); })}>Retirar enlace</button>
+          </div>
+          <span className="caption">Quien tenga el enlace puede ver el informe, sin iniciar sesión. Envíalo solo a la familia.</span>
         </div>
-        <div className="progress thin"><span style={{ width: `${prog.completion}%` }} /></div>
-        {related.length > 0 && (
+      )}
+
+      {related.length > 0 && (
           <label className="ar2-related">
             <input type="checkbox" checked={withRelated} onChange={(e) => setWithRelated(e.target.checked)} />
             <span>Ver junto con {related.map((r) => (r.course ? groupOf(r.course).name : r.assignment.courses?.name)).join(", ")} (la misma actividad en otros cursos)</span>
           </label>
         )}
-      </section>
-
-      {prog.done > 0 && (
-        <>
-          <div className="d-kpis ar2-kpis">
-            <Kpi label={model.kind === "percent" ? "Promedio" : "Nota promedio"} value={view.gradeAvg == null ? null : formatValue(model, view.gradeAvg)} hint={isAdjusted(model) && view.avg != null ? `${view.avg} % de aciertos` : undefined} />
-            <Kpi label="Mediana" value={view.gradeStats.median == null ? null : formatValue(model, view.gradeStats.median)} hint={view.gradeStats.q1 != null ? `La mitad central: ${formatValue(model, view.gradeStats.q1)} a ${formatValue(model, view.gradeStats.q3)}` : undefined} />
-            {view.passed && <Kpi label="Aprueban" value={`${view.passed.yes}/${view.passed.of}`} hint={`${Math.round((view.passed.yes / view.passed.of) * 100)} % del grupo`} />}
-            <Kpi label="Entregaron" value={`${prog.done}/${prog.total}`} hint={prog.total - prog.done ? `faltan ${prog.total - prog.done}` : "todos"} />
-            {view.medianSec != null && <Kpi label="Tiempo típico" value={fmtDuration(view.medianSec)} hint="la mitad tardó menos" />}
-          </div>
-
-          <div className="d-two">
-            <section className="card t-card">
-              <span className="label">Distribución de {model.kind === "percent" ? "puntajes" : "notas"}</span>
-              <Histogram bins={view.hist} format={(b) => `${formatValue(model, b.from)}–${formatValue(model, b.to)}`} />
-              <span className="caption">Cada barra cuenta estudiantes en ese rango. Desviación: {view.pctStats.sd == null ? "—" : `${Math.round(view.pctStats.sd)} puntos de aciertos`}.</span>
-              {findings.length > 0 && (
-                <>
-                  <span className="label ar2-sub">Lo que muestran los datos</span>
-                  <ul className="ar2-findings">{findings.map((f, i) => <li key={i} className={`tone-${f.tone}`}>{f.text}</li>)}</ul>
-                </>
-              )}
-            </section>
-            <section className="card t-card">
-              <span className="label">Aciertos por área</span>
-              <Bars rows={view.areas.map((a) => ({ label: a.name, value: a.pct, color: areaColor(a.name) }))} />
-              {view.competencias.length > 0 && (
-                <>
-                  <span className="label ar2-sub">Competencias más bajas</span>
-                  <Bars rows={view.competencias.map((c) => ({ label: c.competencia, value: c.pct, color: c.pct < 40 ? "var(--bad)" : "var(--flame)" }))} />
-                </>
-              )}
-            </section>
-          </div>
-        </>
+            {prog.done > 0 && (
+              <div className="ar-tools no-print">
+                <div className="segmented small" role="group" aria-label="Quién aparece">
+                  {[["all", `Todos · ${rows.length}`], ["done", `Entregaron · ${prog.done}`], ["pending", `Faltan · ${rows.length - prog.done}`]].map(([id, l]) => (
+                    <button key={id} type="button" className={who === id ? "seg active" : "seg"} aria-pressed={who === id} onClick={() => setWho(id)}>{l}</button>
+                  ))}
+                </div>
+                <label className="ar-viewas"><span className="label">Ver notas como</span>
+                  <Select aria-label="Ver notas como" value={viewKind || savedModel.kind} onChange={(v) => setViewKind(v === savedModel.kind ? "" : v)}
+                    options={MODEL_KINDS.map((k) => ({ value: k.id, label: k.id === savedModel.kind ? `${k.label} (el de esta actividad)` : k.label }))} />
+                </label>
+              </div>
+            )}
+            {viewKind && <p className="caption no-print">Vista de comparación: así quedarían las notas con «{MODEL_KINDS.find((k) => k.id === viewKind)?.label}». No cambia nada guardado; para usarlo de verdad, cámbialo en Calificación.</p>}
+            {groups.map((g) => (
+              <div key={g.name} className="ar2-group">
+                {groups.length > 1 && (
+                  <button type="button" className="ar2-group-head" aria-expanded={groupOpen(g.name)} onClick={() => toggleGroup(g.name)}>
+                    <span className="chev"><Icon name="right" size={14} strokeWidth={3} /></span>
+                    <strong>{g.name}</strong>
+                    <span className="caption">{g.rows.filter((r) => r.done).length} de {g.n} entregaron{g.avg != null ? ` · ${g.avg} % de aciertos` : ""}</span>
+                  </button>
+                )}
+                {groupOpen(g.name) && (
+                  phone ? (
+                  <div className="hm-list"><Rows items={g.rows} first={12}>{(r) => (
+                    <HomeRow key={r.id} tile={initials(r.name)} color={r.done ? "#C8F04A" : "#E2E6DA"} title={r.name}
+                      sub={r.done ? [r.paper ? "En papel" : shortDate(r.at), !r.paper && fmtDuration(r.attempt?.duration_sec)].filter(Boolean).join(" · ") : r.joined ? "No ha entregado" : "No ha ingresado"}
+                      end={r.grade ? <b>{r.grade.display}</b> : null} onClick={() => (r.done ? setStudent(r.id) : onOpenStudent && r.email && onOpenStudent(r.email))} />
+                  )}</Rows></div>
+                  ) : (
+                  <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
+                    <table className="t-table m-cards">
+                      <thead><tr><th>Estudiante</th><th>Estado</th><th>{gradeLabel}</th>{isAdjusted(model) && <th>Aciertos</th>}{timed && <th>Banda estimada</th>}<th>Entregado</th><th>Tiempo</th><th>Intentos</th><th className="no-print" /></tr></thead>
+                      <tbody>
+                        {g.rows.map((r) => (
+                          <tr key={r.id} className={r.done ? "" : "ar-pending"}>
+                            <td className="m-main">{onOpenStudent && r.email ? <button type="button" className="link" title="Abrir su perfil completo" onClick={() => onOpenStudent(r.email)}>{r.name}</button> : r.name}</td>
+                            <td>{r.done ? <span className="badge ok">{r.paper ? "Entregado (papel)" : "Entregado"}</span> : <span className="badge pending">{r.joined ? "Pendiente" : "Sin ingresar"}</span>}</td>
+                            <td data-l={gradeLabel} className={r.grade ? "ar-grade" : "m-hide"} title={r.grade?.error ?? r.grade?.note ?? undefined}>{r.grade ? r.grade.display : "—"}{r.grade?.passed === false && <span className="badge pending"> no aprueba</span>}</td>
+                            {isAdjusted(model) && <td data-l="Aciertos" className={r.pct == null ? "m-hide" : ""}>{r.pct == null ? "—" : `${r.pct} %`}</td>}
+                            {timed && <td data-l="Banda" className={r.band?.global == null ? "m-hide" : ""}>{r.band?.global == null ? "—" : `${r.band.low}–${r.band.high}`}</td>}
+                            <td data-l="Entregado" className={r.at ? "" : "m-hide"}>{r.at ? shortDate(r.at) : "—"}</td>
+                            <td data-l="Tiempo" className={r.done && !r.paper ? "" : "m-hide"}>{r.done && !r.paper ? fmtDuration(r.attempt?.duration_sec) : "—"}</td>
+                            <td data-l="Intentos" className={r.attempts.length ? "" : "m-hide"}>{r.attempts.length || "—"}</td>
+                            <td className={r.done ? "no-print ar-actions" : "no-print m-hide"}>{r.done && <button type="button" className="link" onClick={() => setStudent(r.id)}>Ver detalle</button>}{r.done && <button type="button" className="link" onClick={() => family(r)}>Informe familiar</button>}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  )
+                )}
+              </div>
+            ))}
+            {rows.length === 0 && <p className="caption">El curso no tiene estudiantes.</p>}
+            {isAdjusted(model) && <span className="caption no-print">Calificación: {describeModel(model)}.{rows.find((r) => r.grade?.provisional)?.grade.note ? ` ${rows.find((r) => r.grade?.provisional).grade.note}` : ""}</span>}
+            {timed && <span className="caption">La banda (0–500) se calcula como el ICFES, con dificultad de preguntas estimada y clave preliminar: es un estimado, no el puntaje oficial.</span>}
+      {prog.done === 0 && bundle && view.questions.length > 0 && (
+        <button type="button" className="secondary no-print" onClick={() => setSample(true)}>Ver un ejemplo de reporte individual</button>
       )}
-
-      {items.length > 0 && prog.done > 0 && (
-        <section className="card t-card">
-          <div className="section-head ar2-qhead">
-            <div><strong>Preguntas</strong><span className="caption"> · toca una para ver qué respondió todo el grupo</span></div>
-            <div className="segmented small" role="group" aria-label="Vista">
-              {[["map", "Mapa"], ["table", "Tabla"]].map(([id, l]) => <button key={id} type="button" className={qMode === id ? "seg active" : "seg"} aria-pressed={qMode === id} onClick={() => setQMode(id)}>{l}</button>)}
-            </div>
-          </div>
+      </div>
+    );
+    if (id === "preguntas") return (
+      <div className="ar2-qs">
           <div className="ar2-qtools">
             <div className="chips-row" role="group" aria-label="Área">
               <button type="button" className={qArea ? "chip" : "chip on"} aria-pressed={!qArea} onClick={() => setQArea("")}>Todas · {items.length}</button>
               {areaNames.length > 1 && areaNames.map((a) => <button key={a} type="button" className={qArea === a ? "chip on" : "chip"} aria-pressed={qArea === a} onClick={() => setQArea(a)}><span className="dot" style={{ background: areaColor(a) }} />{a}</button>)}
+            </div>
+            <div className="segmented small" role="group" aria-label="Cómo ver las preguntas">
+              {[["map", "Mapa"], ["table", "Tabla"]].map(([id, l]) => <button key={id} type="button" className={qMode === id ? "seg active" : "seg"} aria-pressed={qMode === id} onClick={() => setQMode(id)}>{l}</button>)}
             </div>
             <div className="segmented small" role="group" aria-label="Orden">
               {[["number", "Por número"], ["hardest", "Más falladas"]].map(([id, l]) => <button key={id} type="button" className={qOrder === id ? "seg active" : "seg"} aria-pressed={qOrder === id} onClick={() => setQOrder(id)}>{l}</button>)}
@@ -277,85 +324,71 @@ export default function AssignmentReport({ api, assignment, course = null, relat
             {sorted.length > 0 && <button type="button" className="secondary" onClick={() => setBoard(0)}><Icon name="expand" size={16} /> Proyectar las más falladas</button>}
             {sorted.length >= 3 && <button type="button" className="secondary" onClick={reinforce}>Crear refuerzo con las más falladas</button>}
           </div>
-        </section>
-      )}
+      </div>
+    );
+    if (id === "analisis") return (
+      <div className="ar2-an">
+          <div className="d-kpis ar2-kpis">
+            <Kpi label="Mediana" value={view.gradeStats.median == null ? null : formatValue(model, view.gradeStats.median)} hint={view.gradeStats.q1 != null ? `La mitad central: ${formatValue(model, view.gradeStats.q1)} a ${formatValue(model, view.gradeStats.q3)}` : undefined} />
+          </div>
 
-      <section className="card t-card ar2-students">
-        <button type="button" className="ar2-toggle" aria-expanded={showStudents} onClick={() => setShowStudents(!showStudents)}>
-          <Icon name="users" size={18} />
-          <strong>Estudiantes</strong>
-          <span className="caption">{prog.done} entregaron · {prog.total - prog.done} faltan{view.groups > 1 ? ` · ${view.groups} cursos` : ""}</span>
-          <span className="ar2-toggle-cta">{showStudents ? "Ocultar" : "Mostrar lista"}<span className="chev"><Icon name="right" size={14} strokeWidth={3} /></span></span>
-        </button>
-        {showStudents && (
-          <>
-            {prog.done > 0 && (
-              <div className="ar-tools no-print">
-                <div className="segmented small" role="group" aria-label="Quién aparece">
-                  {[["all", `Todos · ${rows.length}`], ["done", `Entregaron · ${prog.done}`], ["pending", `Faltan · ${rows.length - prog.done}`]].map(([id, l]) => (
-                    <button key={id} type="button" className={who === id ? "seg active" : "seg"} aria-pressed={who === id} onClick={() => setWho(id)}>{l}</button>
-                  ))}
-                </div>
-                <label className="ar-viewas"><span className="label">Ver notas como</span>
-                  <Select aria-label="Ver notas como" value={viewKind || savedModel.kind} onChange={(v) => setViewKind(v === savedModel.kind ? "" : v)}
-                    options={MODEL_KINDS.map((k) => ({ value: k.id, label: k.id === savedModel.kind ? `${k.label} (el de esta actividad)` : k.label }))} />
-                </label>
-              </div>
-            )}
-            {viewKind && <p className="caption no-print">Vista de comparación: así quedarían las notas con «{MODEL_KINDS.find((k) => k.id === viewKind)?.label}». No cambia nada guardado; para usarlo de verdad, cámbialo en Calificación.</p>}
-            {groups.map((g) => (
-              <div key={g.name} className="ar2-group">
-                {groups.length > 1 && (
-                  <button type="button" className="ar2-group-head" aria-expanded={groupOpen(g.name)} onClick={() => toggleGroup(g.name)}>
-                    <span className="chev"><Icon name="right" size={14} strokeWidth={3} /></span>
-                    <strong>{g.name}</strong>
-                    <span className="caption">{g.rows.filter((r) => r.done).length} de {g.n} entregaron{g.avg != null ? ` · ${g.avg} % de aciertos` : ""}</span>
-                  </button>
-                )}
-                {groupOpen(g.name) && (
-                  <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
-                    <table className="t-table m-cards">
-                      <thead><tr><th>Estudiante</th><th>Estado</th><th>{gradeLabel}</th>{isAdjusted(model) && <th>Aciertos</th>}{timed && <th>Banda estimada</th>}<th>Entregado</th><th>Tiempo</th><th>Intentos</th><th className="no-print" /></tr></thead>
-                      <tbody>
-                        {g.rows.map((r) => (
-                          <tr key={r.id} className={r.done ? "" : "ar-pending"}>
-                            <td className="m-main">{onOpenStudent && r.email ? <button type="button" className="link" title="Abrir su perfil completo" onClick={() => onOpenStudent(r.email)}>{r.name}</button> : r.name}</td>
-                            <td>{r.done ? <span className="badge ok">{r.paper ? "Entregado (papel)" : "Entregado"}</span> : <span className="badge pending">{r.joined ? "Pendiente" : "Sin ingresar"}</span>}</td>
-                            <td data-l={gradeLabel} className={r.grade ? "ar-grade" : "m-hide"} title={r.grade?.error ?? r.grade?.note ?? undefined}>{r.grade ? r.grade.display : "—"}{r.grade?.passed === false && <span className="badge pending"> no aprueba</span>}</td>
-                            {isAdjusted(model) && <td data-l="Aciertos" className={r.pct == null ? "m-hide" : ""}>{r.pct == null ? "—" : `${r.pct} %`}</td>}
-                            {timed && <td data-l="Banda" className={r.band?.global == null ? "m-hide" : ""}>{r.band?.global == null ? "—" : `${r.band.low}–${r.band.high}`}</td>}
-                            <td data-l="Entregado" className={r.at ? "" : "m-hide"}>{r.at ? shortDate(r.at) : "—"}</td>
-                            <td data-l="Tiempo" className={r.done && !r.paper ? "" : "m-hide"}>{r.done && !r.paper ? fmtDuration(r.attempt?.duration_sec) : "—"}</td>
-                            <td data-l="Intentos" className={r.attempts.length ? "" : "m-hide"}>{r.attempts.length || "—"}</td>
-                            <td className={r.done ? "no-print ar-actions" : "no-print m-hide"}>{r.done && <button type="button" className="link" onClick={() => setStudent(r.id)}>Ver detalle</button>}{r.done && <button type="button" className="link" onClick={() => family(r)}>Informe familiar</button>}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-            ))}
-            {rows.length === 0 && <p className="caption">El curso no tiene estudiantes.</p>}
-            {isAdjusted(model) && <span className="caption no-print">Calificación: {describeModel(model)}.{rows.find((r) => r.grade?.provisional)?.grade.note ? ` ${rows.find((r) => r.grade?.provisional).grade.note}` : ""}</span>}
-            {timed && <span className="caption">La banda (0–500) se calcula como el ICFES, con dificultad de preguntas estimada y clave preliminar: es un estimado, no el puntaje oficial.</span>}
-          </>
-        )}
+          <div className="d-two">
+            <section className="card t-card">
+              <span className="label">Distribución de {model.kind === "percent" ? "puntajes" : "notas"}</span>
+              <Histogram bins={view.hist} format={(b) => `${formatValue(model, b.from)}–${formatValue(model, b.to)}`} />
+              <span className="caption">Cada barra cuenta estudiantes en ese rango. Desviación: {view.pctStats.sd == null ? "—" : `${Math.round(view.pctStats.sd)} puntos de aciertos`}.</span>
+              {findings.length > 0 && (
+                <>
+                  <span className="label ar2-sub">Lo que muestran los datos</span>
+                  <ul className="ar2-findings">{findings.map((f, i) => <li key={i} className={`tone-${f.tone}`}>{f.text}</li>)}</ul>
+                </>
+              )}
+            </section>
+            <section className="card t-card">
+              <span className="label">Aciertos por área</span>
+              <Bars rows={view.areas.map((a) => ({ label: a.name, value: a.pct, color: areaColor(a.name) }))} />
+              {view.competencias.length > 0 && (
+                <>
+                  <span className="label ar2-sub">Competencias más bajas</span>
+                  <Bars rows={view.competencias.map((c) => ({ label: c.competencia, value: c.pct, color: c.pct < 40 ? "var(--bad)" : "var(--flame)" }))} />
+                </>
+              )}
+            </section>
+          </div>
+      </div>
+    );
+    if (id === "vigila") return <ProctorPanel api={api} assignment={assignment} members={data.members} />;
+    return (
+      <div className="hm-list ps-rows"><ul>
+        {tools}
+        {prog.done > 0 && <HomeRow icon="bolt" color="#C8F04A" title="Crear refuerzo" sub="Con las 10 preguntas más falladas" onClick={reinforce} disabled={sorted.length < 3} />}
+        <HomeRow icon="chart" color="#8AB4FF" title="Notas en Excel (CSV)" sub="Una fila por estudiante" onClick={() => download(`${assignment.title}.csv`, resultsCsv(assignment.title, rows, isAdjusted(model) ? { label: `Nota (${MODEL_KINDS.find((k) => k.id === model.kind).label})`, of: (r) => r.grade?.display } : null))} />
+        {bundle && prog.done > 0 && <HomeRow icon="grid" color="#8AB4FF" title="Respuestas en Excel (CSV)" sub="Una columna por pregunta" onClick={() => download(`${assignment.title} · por pregunta.csv`, itemsCsv(assignment.title, view.questions, bundle.key, rows.filter((r) => r.done)))} />}
+        <HomeRow icon="print" color="#8AB4FF" title="Imprimir el informe" sub="O guardarlo en PDF" onClick={() => setPrinting(true)} />
+        {assignmentState(assignment) !== "closed" && <HomeRow icon="lock" color="#FFB347" title="Cerrar ahora" sub="Nadie más puede entregar" onClick={closeNow} />}
+        <HomeRow icon="x" color="#FF8A7A" title="Borrar la actividad" sub="Los intentos de los estudiantes se conservan" onClick={remove} />
+      </ul></div>
+    );
+  };
+
+  return (
+    <div className="ar2" id="report">
+      <section className="td-nums st-nums" aria-label="En números" data-tour="ap-steps">
+        <span><b>{prog.done}/{prog.total}</b><span>entregaron</span></span>
+        <span><b>{nota ?? "–"}</b><span>{model.kind === "percent" ? "de promedio" : "nota promedio"}</span></span>
+        {view.passed && <span><b>{view.passed.yes}/{view.passed.of}</b><span>aprueban</span></span>}
+        {view.medianSec != null && <span><b>{Math.max(1, Math.round(view.medianSec / 60))} min</b><span>tiempo típico</span></span>}
       </section>
-
-      {prog.done === 0 && bundle && view.questions.length > 0 && (
-        <button type="button" className="secondary no-print" onClick={() => setSample(true)}>Ver un ejemplo de reporte individual</button>
-      )}
+      <Sections items={parts} label="Partes de la actividad" start={initialStudent ? "estudiantes" : null} all={printing}>{part}</Sections>
       {sample && bundle && (
         <Popup title="Estudiante de ejemplo" subtitle="Datos inventados" onClose={() => setSample(false)} wide>
           <StudentRun name="Estudiante de ejemplo (datos inventados)" attempts={[sampleRunAttempt(view.questions.slice(0, 20), bundle.key)]} questions={view.questions.slice(0, 20)} answerKey={bundle.key} avgTimes={new Map()} onClose={() => setSample(false)} />
         </Popup>
       )}
-      {assignment.proctor && <ProctorPanel api={api} assignment={assignment} members={data.members} />}
-
       {openRow && openRow.attempts.length > 0 && bundle && (
         <Popup title={openRow.name} subtitle={`${assignment.title}${openRow.group ? ` · ${openRow.group}` : ""}`} onClose={() => setStudent(null)} wide
           actions={onOpenStudent && openRow.email ? <button type="button" className="secondary pp-act" onClick={() => onOpenStudent(openRow.email)}>Perfil completo</button> : null}>
+          {phone && <button type="button" className="secondary" onClick={() => { setStudent(null); family(openRow); }}>Informe para la familia</button>}
           <StudentRun key={student} name={openRow.name} attempts={openRow.attempts} questions={view.questions} answerKey={bundle.key} avgTimes={view.avgTimes} onClose={() => setStudent(null)} />
         </Popup>
       )}
@@ -365,21 +398,6 @@ export default function AssignmentReport({ api, assignment, course = null, relat
           onPrev={qIndex > 0 ? () => setQuestion(orderedItems[qIndex - 1].key) : null}
           onNext={qIndex < orderedItems.length - 1 ? () => setQuestion(orderedItems[qIndex + 1].key) : null}
           onClose={() => setQuestion(null)} />
-      )}
-
-      {familyMsg && <p className="notice no-print" role="alert">{familyMsg}</p>}
-      {share && (
-        <div className="notice no-print" role="status" style={{ display: "grid", gap: 8 }}>
-          <strong>Informe de {share.name} listo</strong>
-          <input readOnly aria-label="Enlace del informe" value={reportUrl(share.token)} onFocus={(e) => e.target.select()} />
-          <div className="report-actions">
-            <button type="button" className="secondary" onClick={() => navigator.clipboard?.writeText(reportUrl(share.token))}>Copiar enlace</button>
-            <a className="secondary" href={whatsappLink(reportUrl(share.token), share.name)} target="_blank" rel="noreferrer">Enviar por WhatsApp</a>
-            <a className="secondary" href={reportUrl(share.token)} target="_blank" rel="noreferrer">Ver como la familia</a>
-            <button type="button" className="link" onClick={() => guard(async () => { await api.revokeFamilyReport(share.token); setShare(null); })}>Retirar enlace</button>
-          </div>
-          <span className="caption">Quien tenga el enlace puede ver el informe, sin iniciar sesión. Envíalo solo a la familia.</span>
-        </div>
       )}
 
       {board !== null && sorted[board] && bundle && (() => {
@@ -395,31 +413,7 @@ export default function AssignmentReport({ api, assignment, course = null, relat
         );
       })()}
 
-      <span className="caption">Puntaje según la clave preliminar, no oficial.</span>
-      <div className="report-actions no-print">
-        <button type="button" className="secondary" onClick={() => download(`${assignment.title}.csv`, resultsCsv(assignment.title, rows, isAdjusted(model) ? { label: `Nota (${MODEL_KINDS.find((k) => k.id === model.kind).label})`, of: (r) => r.grade?.display } : null))}>Exportar CSV</button>
-        <button type="button" className="secondary" disabled={!bundle || prog.done === 0} onClick={() => download(`${assignment.title} · por pregunta.csv`, itemsCsv(assignment.title, view.questions, bundle.key, rows.filter((r) => r.done)))}>CSV por pregunta</button>
-        <button type="button" className="secondary" onClick={() => window.print()}>Imprimir o PDF</button>
-        {assignmentState(assignment) !== "closed" && <button type="button" className="secondary" onClick={closeNow}>Cerrar ahora</button>}
-        <button type="button" className="link" onClick={remove}>Borrar</button>
-      </div>
-    </div>
-  );
-}
-
-// What grading this activity uses and where it comes from, above the results. Without a chosen method the results
-// are plain percentages and the strip asks the teacher to choose first.
-export function GradingStrip({ model, source, onGrading }) {
-  const chosen = source !== "default";
-  return (
-    <div className={chosen ? "ar2-grading" : "ar2-grading ask"}>
-      <Icon name="pencil" size={18} />
-      <div>
-        {chosen
-          ? <><strong>Calificación: {describeModel(model)}</strong><span className="caption">Definida para {SOURCE_LABEL[source]}. Las notas de abajo ya la usan.</span></>
-          : <><strong>Aún no eliges cómo calificar</strong><span className="caption">Por ahora ves el porcentaje de aciertos. Elige el método (escala 1–5, estimado ICFES…) y mira cómo cambia cada nota antes de guardarlo.</span></>}
-      </div>
-      {onGrading && <button type="button" className={chosen ? "secondary" : "primary"} onClick={onGrading}>{chosen ? "Cambiar" : "Elegir cómo calificar"}</button>}
+      <span className="caption">Puntajes con la clave preliminar, no oficial.</span>
     </div>
   );
 }

@@ -1,0 +1,58 @@
+/* On a phone every choice, form, filter and detail is a screen of its own: white, over the page, with its name, the arrow
+   back and nothing else. Loaded last. */
+#root .ps { position: fixed; inset: 0; z-index: 740; display: flex; flex-direction: column; background: var(--surface); color: var(--text); outline: 0; overscroll-behavior: contain; animation: ps-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes ps-in { from { transform: translateX(100%); } }
+#root .ps-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 60px; padding: calc(8px + env(safe-area-inset-top)) 16px 8px 8px; }
+#root .ps-head h2 { flex: 1; min-width: 0; margin: 0; font: 800 21px/1.15 Figtree, sans-serif; letter-spacing: -0.01em; text-transform: none; color: var(--text); overflow-wrap: anywhere; }
+#root .ps-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--text); cursor: pointer; }
+#root .ps-back:active { background: var(--surface-2); }
+#root .ps-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 18px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+#root .ps-sub { margin: 0 0 4px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+#root .ps-foot { flex: none; display: flex; gap: 10px; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); }
+#root .ps-foot > button { flex: 1; min-height: 52px; } #root .ps-foot > .link { flex: none; }
+#root .ps-foot > span { display: contents; }
+/* A screen of the bottom bar («Más»): the bar stays in sight. */
+#root .ps-tab { z-index: 690; animation: ps-fade 0.16s ease-out; } @keyframes ps-fade { from { opacity: 0; } }
+#root .ps-tab .ps-head { padding-left: 18px; min-height: 68px; } #root .ps-tab .ps-head h2 { font: 800 30px/1 var(--cx-display); letter-spacing: -0.03em; text-transform: uppercase; }
+#root .ps-tab .ps-body { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+@media (max-width: 800px) { #root .tl-bottom { z-index: 700; } }
+/* The options of a choice. */
+#root .ps-list { list-style: none; margin: 0; padding: 0; }
+#root .ps-list li + li { border-top: 1px solid var(--line); }
+#root .ps-list button { width: 100%; min-height: 64px; padding: 12px 4px; display: flex; align-items: center; gap: 14px; border: 0; border-radius: 0; background: none; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+#root .ps-list button:active { background: var(--surface-2); }
+#root .ps-list button:disabled { opacity: 0.5; }
+#root .ps-list span { flex: 1; min-width: 0; display: grid; gap: 2px; } #root .ps-list b { font-size: 18px; font-weight: 700; line-height: 1.25; } #root .ps-list small { font-size: 14px; color: var(--text-2); }
+#root .ps-list i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+#root .ps-list [aria-selected="true"] b { font-weight: 800; } #root .ps-list button > svg { flex: none; color: var(--text); }
+#root .ps-list [aria-selected="true"] > svg { padding: 4px; box-sizing: content-box; border-radius: 50%; background: var(--accent); color: var(--cx-ink); }
+#root .ps-find { width: 100%; min-height: 50px; font-size: 16px; }
+/* What was a card on the page is the screen itself. */
+#root .ps .hm-list, #root .ps-body > .card, #root .ps-step .card.t-card, #root .ps .sx-open > .card { border: 0; box-shadow: none; padding: 0; margin: 0; background: none; border-radius: 0; animation: none; }
+#root .ps-step .ps-body > .card > h2:first-child, #root .ps-step .ps-body .ps-no { display: none; }
+#root .ps-step form.st-form, #root .ps-step .ps-body > .ro { flex: 1; display: flex; flex-direction: column; gap: 18px; max-width: none; }
+#root .ps-step .report-actions { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: auto -18px -24px; padding: 12px 18px 18px; background: var(--surface); }
+#root .ps-step .report-actions:empty { display: none; } #root .ps-step .report-actions > .primary { flex: 1; min-height: 52px; } #root .ps-step form .report-actions > .link { display: none; }
+#root .ps .field { max-width: none; width: 100%; } #root .ps .field > :is(input, .ui-select, textarea) { width: 100%; }
+#root .ps :is(.fl-stack, .st-panel, .st-fields, .qb-filters) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } #root .ps .fl-stack .ui-select { width: 100%; max-width: none; min-height: 54px; }
+#root .ps .ai-open { padding: 0; margin: 0; display: grid; gap: 18px; } #root .ps .ai-do { display: grid; gap: 10px; } #root .ps .ai-do > button { width: 100%; min-height: 52px; } #root .ps .ai-do > [hidden] { display: none; }
+/* Calendar: the month fills the width. */
+#root .ps-cal .ps-body { gap: 10px; } #root .ps-cal :is(.ui-cal-grid, .ui-cal-week) { width: 100%; }
+/* A page opened from another one: its name and the arrow are the top of the screen. */
+@media (max-width: 767px) { #root .teacher.inner .tl-top { display: none; } }
+.ui-dialog-back { z-index: 800; }
+@media (prefers-reduced-motion: reduce) { #root .ps { animation: none; } }
+@media print { #root .ps { position: static; } #root .ps-head, #root .ps-foot { display: none; } }
+/* Choices inside a full screen: a line with the question on the left and the answer on the right, like a phone's settings. */
+#root .ps .field:has(> .ui-select) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); }
+#root .ps .field:has(> .ui-select) > .label { flex: none; margin: 0; font-size: 17px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
+#root .ps :is(.field > .ui-select, .fl-stack > .ui-select) { min-height: 56px; padding: 0; border: 0; box-shadow: none; background: none; border-radius: 0; color: var(--text-2); }
+#root .ps .field > .ui-select { flex: 0 1 auto; width: auto; min-width: 0; text-align: right; }
+#root .ps .fl-stack > .ui-select { border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 700; color: var(--text); }
+#root .ps :is(.st-panel, .st-fields, .fl-stack) { gap: 0; } #root .ps .st-panel { gap: 18px; }
+#root .ps-q { font: 800 24px/1.15 var(--cx-display); } #root .ps-list.many li [aria-selected="true"] { font-weight: 700; }
+#root .ps-ticket .ps-foot { flex-wrap: wrap; } #root .ps-ticket .ps-foot > * { flex: 1 1 100%; } #root .su-left-out { margin: 0 2px; }
+#root .cp-go { display: grid; gap: 8px; justify-items: start; } #root .cp-go .primary { min-height: 56px; } #root .cp-go .caption { font-size: 14px; } #root .su-opt { display: grid; gap: 8px; }
+#root .sx-open .ps-list { margin: 0; } #root .order-row button svg { transform: rotate(90deg); }
+@media (max-width: 767px) { #root .cp-go, #root .cp-go .primary { width: 100%; } }
+@media (min-width: 768px) { #root .sx-open .ps-list button { border-radius: 14px; } }

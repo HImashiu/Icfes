@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { addStep } from "./overlay.js";
 
 // The phone's Back button (and the browser's): every screen of the student app is a step in the browser's history, so
 // going back shows the screen before instead of closing the app. The teacher panel keeps its own addresses.
@@ -47,6 +48,6 @@ export function useBackButton(place, restore, off = false) {
     const url = pathname + search + (!ANY_HASH.test(hash) || OWN_HASH[place.view]?.test(hash) || place.view === "login" ? hash : "");
     if (what === "back") window.history.back();
     else if (what === "replace") window.history.replaceState({ condor: { key, place, before: state?.before ?? null } }, "");
-    else if (what === "push") window.history.pushState({ condor: { key, place, before: state.key } }, "", url);
+    else if (what === "push") addStep({ condor: { key, place, before: state.key } }, url);
   }, [key, off]); // eslint-disable-line react-hooks/exhaustive-deps
 }

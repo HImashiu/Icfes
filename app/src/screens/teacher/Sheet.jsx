@@ -1,10 +1,16 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../../components/Icon.jsx";
+import PhoneScreen, { usePhone } from "../../components/PhoneScreen.jsx";
 import "./colegio.css";
 
-// A panel over the page: centered on a computer, a sheet from the bottom on a phone. Escape or the scrim closes it.
-export default function Sheet({ title, sub, onClose, children, footer, wide = false }) {
+// A panel over the page: centered on a computer, a screen of its own on a phone. Escape or the scrim closes it.
+export default function Sheet(props) {
+  const phone = usePhone();
+  return phone ? <PhoneScreen title={props.title} sub={props.sub} onClose={props.onClose} footer={props.footer}>{props.children}</PhoneScreen> : <Panel {...props} />;
+}
+
+function Panel({ title, sub, onClose, children, footer, wide = false }) {
   useEffect(() => {
     const esc = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", esc);

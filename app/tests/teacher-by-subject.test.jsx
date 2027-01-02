@@ -139,8 +139,8 @@ describe("new teacher shell", () => {
   it("shows coordination who teaches what, by curso and subject", async () => {
     window.location.hash = "#docente/colegio/cursos";
     render(<TeacherLive auth={auth(api())} exams={[]} fetchExam={vi.fn()} onExit={() => {}} />);
-    expect(await screen.findByRole("heading", { name: "Cursos y materias" })).toBeTruthy();
-    expect(await screen.findByText("eva@c.co")).toBeTruthy();
-    expect(screen.getByText("11B")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Cursos y materias/ })).toBeTruthy();
+    expect((await screen.findAllByText(/eva@c\.co/)).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/11B/).length).toBeGreaterThan(0);
   });
 });

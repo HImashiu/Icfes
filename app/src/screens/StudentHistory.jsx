@@ -114,4 +114,4 @@ export function StudentHistory({ student: s, api, assignments }) {
   );
 }
 
-if (!profilePanels.some((p) => p.id === "history")) profilePanels.push({ id: "history", title: "Historial completo", order: 10, Component: StudentHistory });
+if (!profilePanels.some((p) => p.id === "history")) profilePanels.push({ id: "history", title: "Historial completo", short: "Historial", order: 10, Component: StudentHistory });

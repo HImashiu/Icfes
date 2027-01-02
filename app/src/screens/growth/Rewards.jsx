@@ -1,3 +1,4 @@
+import Popup from "../../components/Popup.jsx";
 import { useEffect, useState } from "react";
 import HomeRow from "../../components/HomeRow.jsx";
 import Icon from "../../components/Icon.jsx";
@@ -13,6 +14,7 @@ export default function InvitePanel({ profile, onBack = null, demo = null }) {
   const firstName = String(profile?.full_name ?? "").split(" ")[0];
   const [code, setCode] = useState(demo?.code ?? null);
   const [refs, setRefs] = useState(demo ?? null);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -71,10 +73,11 @@ export default function InvitePanel({ profile, onBack = null, demo = null }) {
               })}
             </ul>
           )}
-          <details className="gr-rules"><summary>Cuándo cuenta un amigo</summary>
+          <button type="button" className="link gr-rules" onClick={() => setRulesOpen(true)}>Cuándo cuenta un amigo</button>
+          {rulesOpen && <Popup title="Cuándo cuenta un amigo" onClose={() => setRulesOpen(false)}>
             <p>{rulesLine(rules)}</p>
             <p>Cada amigo que cuenta te da además {rules.sim_friend === 1 ? "1 simulacro completo" : `${rules.sim_friend} simulacros completos`}. Tu amigo recibe {rules.base + rules.welcome} preguntas al día su primera semana y un simulacro completo extra.</p>
-          </details>
+          </Popup>}
           {refs?.invited_by && <p className="caption">Llegaste invitado por {refs.invited_by}.</p>}
         </div>
       </div>

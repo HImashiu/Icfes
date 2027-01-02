@@ -1,3 +1,4 @@
+import Popup from "../components/Popup.jsx";
 import Empty from "../components/Empty.jsx";
 import ScreenHead, { AreaGlyph, PosterTabs } from "../components/ScreenHead.jsx";
 import { useMemo, useState } from "react";
@@ -172,9 +173,10 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
       ))}
       {condor && <CondorNote condor={condor} now={now} onGoal={onGoal} />}
       </div>
-      {calendar.length > 0 && <div className={month ? "tk-month open" : "tk-month"}>
-        <button type="button" className="secondary" aria-expanded={month} onClick={() => setMonth((v) => !v)}>{month ? "Cerrar el calendario" : "Ver el calendario"}</button>
+      {calendar.length > 0 && <div className="tk-month">
+        <button type="button" className="secondary" onClick={() => setMonth(true)}>Ver el calendario</button>
         <div className="card sh-card"><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></div>
+        {month && <Popup title="Calendario" onClose={() => setMonth(false)}><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></Popup>}
       </div>}</div>
     </>
   );
@@ -191,16 +193,18 @@ function CondorNote({ condor, now, onGoal }) {
     <div className="tk-note">
       <p>Las deja Profesor Cóndor para tu meta de {condor.goal.target}: {condor.perDay} preguntas al día{left != null && left >= 0 ? `, a ${left} ${left === 1 ? "día" : "días"} del examen` : ""}.</p>
         {open && (
-          <ul className="condor-rules caption">
+          <Popup title="Cómo decido tus tareas" onClose={() => setOpen(false)}>
+          <ul className="condor-rules">
             <li>{diag.length ? `Primero mido ${diag.map((n) => areaShort(n.name)).join(", ")}: necesito al menos 10 respuestas tuyas en cada área.` : weak ? `Tu área con más distancia a la meta es ${areaShort(weak.name)} (${weak.pct} %, la meta pide ${weak.goalPct} %): aparece más días.` : "Vas cerca de tu meta en todas las áreas: subo el nivel de las preguntas."}</li>
             <li>Las preguntas nuevas van a tu nivel: si aciertas poco, empiezo por las fáciles; si aciertas mucho, por las difíciles.</li>
             <li>Cada pregunta que fallas vuelve a los 1, 3, 7 y 14 días hasta que la aciertes cuatro veces.</li>
             <li>{condor.help}</li>
             <li>Las tareas usan tus preguntas de práctica del día. Lo que no hagas hoy no se acumula.</li>
           </ul>
+          </Popup>
         )}
         <span className="condor-actions">
-          <button type="button" className="link" onClick={() => setOpen((v) => !v)}>{open ? "Ocultar" : "Cómo decido tus tareas"}</button>
+          <button type="button" className="link" onClick={() => setOpen(true)}>Cómo decido tus tareas</button>
           {onGoal && <button type="button" className="link" onClick={onGoal}>Cambiar mi meta</button>}
         </span>
     </div>

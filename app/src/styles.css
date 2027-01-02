@@ -2055,7 +2055,6 @@ button.seat { cursor: pointer; }
 .tl-live .icon { color: var(--flame); }
 .tl-live:hover { border-color: var(--flame); }
 .tl-new { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; box-shadow: 0 3px 0 var(--accent-shadow); white-space: nowrap; }
-.tl-back { display: none; }
 .tl-lead { margin: 0; }
 .tl-sub { margin: 4px 0 0; }
 .tl-page { display: grid; gap: 14px; min-width: 0; align-content: start; }
@@ -2268,7 +2267,6 @@ button.rc-dest:hover { border-color: var(--accent); }
   .tl-live, .tl-new { width: 38px; min-height: 38px; padding: 0; justify-content: center; border-radius: 12px; }
   .tl-live span, .tl-new span { display: none; }
   .nv-btn { width: 38px; height: 38px; }
-  .tl-back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--text-2); font-weight: 700; padding: 0; min-height: 28px; justify-self: start; }
   .seg-tabs { max-width: none; }
   .seg-tabs > button { min-height: 36px; font-size: 12.5px; padding: 0 4px; }
   /* Tabs take the width their words need (no "Refuer…"); on a very narrow phone the row slides sideways. */
@@ -2302,7 +2300,7 @@ button.rc-dest:hover { border-color: var(--accent); }
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; }
 }
-@media print { .tl-top, .tl-bottom, .tl-tabs, .tl-back { display: none !important; } }
+@media print { .tl-top, .tl-bottom, .tl-tabs { display: none !important; } }
 .ra-list { display: grid; gap: 2px; }
 .ra-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(120px, 220px) 16px; gap: 12px; align-items: center; width: 100%; min-height: 54px; padding: 8px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text); text-align: left; }
 .ra-row:hover { background: var(--surface-2); }

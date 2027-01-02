@@ -1,28 +1,28 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../../components/Icon.jsx";
-import { OwlPeek } from "../../components/Mascot.jsx";
+import HomeRow from "../../components/HomeRow.jsx";
 import { TeacherAnnouncements } from "../../components/Announcements.jsx";
 import MonthCalendar from "../../components/MonthCalendar.jsx";
 import { buildRoster, weeklySummary } from "../../lib/workspace.js";
-import { groupAlerts, progressAlerts, visibleAlerts } from "../../lib/progressAlerts.js";
+import { LIST_FILTER, groupAlerts, isGoodNews, progressAlerts, visibleAlerts } from "../../lib/progressAlerts.js";
 import WeekSummary from "../../components/WeekSummary.jsx";
 import AlertInbox from "./AlertInbox.jsx";
 import { todayModel } from "../../lib/today.js";
 import { areaColor } from "../../lib/brand.js";
 import { areaShort, contextColor } from "../../lib/teaching.js";
 import { FirstSteps } from "./Onboarding.jsx";
-import { BetaNote } from "../../components/Beta.jsx";
 import TeacherSpread from "./TeacherSpread.jsx";
 
-const greeting = (now = new Date()) => (now.getHours() < 12 ? "Buenos días" : now.getHours() < 19 ? "Buenas tardes" : "Buenas noches");
-const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const ATTN = { closing: ["clock", "#FFB547"], late: ["flag", "#FF8A7A"], opens: ["book", "#8AB4FF"], follow: ["user", "#C79BFF"], never: ["users", "#C79BFF"] };
+const LEVEL = { class: "users", activity: "book", student: "user" };
 const firstName = (p) => String(p.full_name || p.email || "").split(/[\s@]/)[0];
 
-// Hoy: the teacher's home. What needs attention first, then the week, each class and who needs support.
+// Hoy: the teacher's home. One screen with what needs attention and four numbers; the week, each class, the calendar
+// and the rest are one tap away, each on its own screen (`tab`).
 // What Hoy last loaded for this api: coming back to Hoy shows it at once and refreshes quietly (no «Preparando tu día…» every time).
 const dayCache = new WeakMap();
 
-export default function Today({ api, profile, courses, readOnlyIds = [], assignments, ws, store, alertStore, receipts, subject, contextName, go, onOpenStudent, onOpenStudents, onOpenReceipt, onReinforce, onConvert, steps = [], onTour, loaded = true }) {
+export default function Today({ tab = null, api, profile, courses, readOnlyIds = [], assignments, trialSpace = false, ws, store, alertStore, receipts, subject, contextName, go, onOpenStudent, onOpenStudents, onOpenReceipt, onReinforce, onConvert, steps = [], onTour, loaded = true }) {
   const [data, setData] = useState(() => dayCache.get(api) ?? null);
   const [error, setError] = useState(null);
   const [scanPick, setScanPick] = useState(false);
@@ -60,33 +60,25 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
   // Until both the classes and the results arrive: the page's own shape, never «you have no classes».
   if (!m || !loaded) {
     return (
-      <div className="td td-wait" data-boot-hold="soft" role="status" aria-label="Cargando tu día">
-        <section className="td-hero card"><div className="td-hello"><h1>{greeting(now)}, {firstName(profile)}</h1></div></section>
-        <div className="td-kpis" aria-hidden="true">{[0, 1, 2, 3].map((i) => <span key={i} className="td-kpi card"><i /><b /><i /></span>)}</div>
+      <div className="td td-home td-wait" data-boot-hold="soft" role="status" aria-label="Cargando tu día">
+        <section className="card hm-list" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} className="td-ghost" />)}</section>
+        <section className="td-nums" aria-hidden="true" />
       </div>
     );
   }
 
   if (courses.length === 0) {
     return (
-      <div className="td-empty card ob-empty">
-        <div className="ob-empty-head wl-poster">
-          <OwlPeek className="wl-owl" width={132} happy />
-          <div>
-            <h1><em>empecemos,</em> {firstName(profile)}</h1>
-            <p>{profile.role === "school_admin" ? "Tu colegio está listo para empezar. Arma los cursos y asigna la primera actividad." : "Tu espacio está listo. Crea tu clase (o espera a que coordinación te la asigne) y asigna la primera actividad."}</p>
-          </div>
-        </div>
+      <div className="td-empty card t-card">
+        <h2>Empecemos, {firstName(profile)}</h2>
+        <p className="caption">{profile.role === "school_admin" ? "Tu colegio está listo para empezar. Arma los cursos y asigna la primera actividad." : "Tu espacio está listo. Crea tu clase (o espera a que coordinación te la asigne) y asigna la primera actividad."}</p>
         <FirstSteps steps={steps} go={go} onTour={onTour} />
-        <TeacherSpread api={api} profile={profile} />
       </div>
     );
   }
 
-  const fresh = [...receipts.filter((r) => !r.seen).slice(0, 2).map((r) => ({ id: r.id, title: r.title, detail: r.detail, via: "Nuevo", receipt: r })), ...m.fresh.map((f) => ({ id: f.id, title: `${f.title} · ${f.group}`, detail: `${f.count} ${f.count === 1 ? "entrega" : "entregas"}${f.avgPct != null ? ` · ${f.avgPct} %` : ""}`, via: f.via, route: { section: "actividad", id: f.id, tab: "resultados" } }))].slice(0, 4);
+  const fresh = [...receipts.filter((r) => !r.seen).slice(0, 4).map((r) => ({ id: r.id, title: r.title, detail: r.detail, via: "Nuevo", receipt: r })), ...m.fresh.map((f) => ({ id: f.id, title: `${f.title} · ${f.group}`, detail: `${f.count} ${f.count === 1 ? "entrega" : "entregas"}${f.avgPct != null ? ` · ${f.avgPct} %` : ""}`, via: f.via, route: { section: "actividad", id: f.id, tab: "resultados" } }))].slice(0, 8);
   const k = m.kpis;
-  const delta = (d) => (d == null ? null : `${d > 0 ? "+" : ""}${d}`);
-
   // «Escanear hojas»: straight to the scanner of the paper activity (a short list first when there are several).
   const paperList = (assignments ?? []).filter((a) => a.delivery === "paper" && !a.assignee_id && !readOnlyIds.includes(a.course_id))
     .sort((a, b) => String(b.due_at ?? b.created_at ?? "").localeCompare(String(a.due_at ?? a.created_at ?? "")));
@@ -94,8 +86,33 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
   const scanStart = (list) => (list.length === 1 ? openScan(list[0]) : setScanPick(true));
   const scanCourse = (id) => (courses ?? []).find((c) => c.id === id)?.name ?? "";
 
+  const open = (a) => {
+    if (a.group) return LIST_FILTER.has(a.kind) && onOpenStudents ? onOpenStudents({ alert: a.kind }) : go({ section: "hoy", tab: "alertas" });
+    if (a.route?.student) return onOpenStudent(a.route.student);
+    if (a.route?.filters && onOpenStudents) return onOpenStudents(a.route.filters);
+    return go(a.route);
+  };
+  // What needs the teacher, in one list: today's deadlines first, then the progress alerts from strong to mild.
+  const grouped = groupAlerts(shownAlerts);
+  const todo = [
+    ...m.attention.map((a, i) => ({ id: `t${i}`, icon: ATTN[a.kind]?.[0] ?? "flag", color: ATTN[a.kind]?.[1], title: a.title, sub: a.detail, onClick: () => go(a.route) })),
+    ...grouped.filter((a) => !isGoodNews(a)).map((a) => ({ id: a.id, icon: a.group ? "users" : LEVEL[a.level], color: a.severity >= 4 ? "#FF8A7A" : a.severity >= 3 ? "#FFB547" : undefined, title: a.title, sub: a.detail, onClick: () => open(a) })),
+  ];
+  const good = grouped.filter(isGoodNews).length;
+  const setup = steps.some((st) => !st.done && st.id !== "resultados");
+  const to = (t) => () => go({ section: "hoy", tab: t });
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const weakest = [...m.areas].sort((a, b) => a.pct - b.pct)[0];
+  const ahead = m.events.filter((e) => Date.parse(e.at) >= Date.now()).length;
+  const nums = [
+    { id: "entregas", value: `${k.delivered}/${k.expected}`, label: "entregas esta semana", sub: k.missing ? `${count(k.missing, "estudiante debe", "estudiantes deben")} algo` : "Nadie debe nada", onClick: to("semana") },
+    { id: "promedio", value: k.avgPct == null ? "—" : `${k.avgPct} %`, label: "promedio del mes", sub: k.avgDelta == null ? "Últimas 4 semanas" : k.avgDelta === 0 ? "Igual que el mes anterior" : `${k.avgDelta > 0 ? "Subió" : "Bajó"} ${Math.abs(k.avgDelta)} desde el mes anterior`, onClick: () => go({ section: "resultados", tab: "resumen" }) },
+    { id: "abiertas", value: k.active, label: k.active === 1 ? "actividad abierta" : "actividades abiertas", sub: k.scheduled ? count(k.scheduled, "programada", "programadas") : `En ${count(courses.length, "clase", "clases")}`, onClick: () => go({ section: "actividades", tab: "lista" }) },
+    { id: "apoyo", value: k.followUps, label: k.followUps === 1 ? "necesita apoyo" : "necesitan apoyo", sub: `De ${count(m.students, "estudiante", "estudiantes")}`, onClick: () => (onOpenStudents ? onOpenStudents({ alert: "any" }) : go({ section: "estudiantes", tab: "lista" })) },
+  ];
+
   return (
-    <div className="td" style={{ "--ctx": tint }}>
+    <div className={tab ? "td" : "td td-home"} style={{ "--ctx": tint }}>
       {scanPick && (
         <div className="cx-sheet-wrap" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setScanPick(false); }}>
           <div className="cx-sheet td-scan" role="dialog" aria-label="Escanear hojas">
@@ -116,68 +133,44 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
           </div>
         </div>
       )}
-      <section className="td-hero card">
-        <div className="td-hello">
-          {(() => { const n = m.attention.length + groupAlerts(shownAlerts).filter((a) => a.severity >= 3).length; const extra = [k.active ? `${k.active} ${k.active === 1 ? "actividad abierta" : "actividades abiertas"}` : "", m.fresh.length ? `${m.fresh.length} con resultados nuevos` : ""].filter(Boolean).join(" · "); return (<>
-            <span className="caption td-date">{cap(now.toLocaleDateString("es-CO", { weekday: "long", day: "numeric", month: "long" }))} · {contextName}<span className="td-count">{n ? <><span className="cx-script">hoy hay</span> <span className="cx-stk">{n} {n === 1 ? "cosa" : "cosas"}</span></> : <><span className="cx-script">todo</span> <span className="cx-stk">al día</span></>}</span></span>
-            <h1>{greeting(now)}, {firstName(profile)}</h1>
-            {extra && <p>{extra}.</p>}
-          </>); })()}
-        </div>
-        <div className="td-actions">
-          <button type="button" className="primary" onClick={() => go({ section: "actividades", tab: "nueva" })}><Icon name="plus" size={18} strokeWidth={2.8} /> Nueva actividad</button>
-          <button type="button" className="secondary" onClick={() => scanStart(paperList)}><Icon name="camera" size={18} /> Escanear hojas</button>
-          <button type="button" className="secondary" onClick={() => go({ section: "biblioteca", tab: "clases" })}><Icon name="play" size={18} /> Proyectar clase</button>
-          <button type="button" className="secondary" onClick={() => go({ section: "actividades", tab: "vivo" })}><Icon name="bolt" size={18} /> Juego en vivo</button>
-        </div>
-        <OwlPeek className="td-peek" happy={!m.attention.length} />
-      </section>
-
-      <BetaNote who="teacher" />
-
-      {steps.some((st) => !st.done && st.id !== "resultados") && (
-        <section className="card ob-inline">
-          <div className="section-head"><h2>Primeros pasos</h2><span className="caption">Se marcan solos a medida que avanzas</span></div>
-          <FirstSteps steps={steps} go={go} onTour={onTour} />
-        </section>
+      {!tab && (
+        <>
+          <section className="card hm-list td-todo">
+            {setup ? <><h2>Primeros pasos</h2><FirstSteps steps={steps} go={go} onTour={onTour} /></> : (
+              <>
+                <div className="hm-title"><h2>Para atender</h2>{todo.length + good > 0 && <button type="button" className="link" onClick={to("alertas")}>Ver todo ({todo.length + good})</button>}</div>
+                {todo.length ? <ul>{todo.slice(0, 4).map(({ id, ...row }) => <HomeRow key={id} {...row} />)}</ul>
+                  : <p className="caption">Todo al día en {contextName}. Buen momento para preparar la próxima actividad.</p>}
+              </>
+            )}
+          </section>
+          <section className="td-nums" aria-label="Tus números">
+            {nums.map((n) => <button key={n.id} type="button" onClick={n.onClick}><b>{n.value}</b><span>{n.label}</span><small>{n.sub}</small></button>)}
+          </section>
+          <section className="card hm-list td-more">
+            <ul>
+              <HomeRow icon="camera" color="#C8F04A" title="Escanear hojas" sub={paperList.length ? "Califica con la cámara del celular" : "Primero crea un simulacro en papel"} onClick={() => scanStart(paperList)} />
+              <HomeRow icon="school" color="#8AB4FF" title="Mis clases" sub={`${count(courses.length, "clase", "clases")} · ${count(m.students, "estudiante", "estudiantes")}`} onClick={to("clases")} />
+              <HomeRow icon="chart" color="#FF8A7A" title="Dónde cuesta más" sub={weakest ? `${areaShort(weakest.name)}, con ${weakest.pct} %` : "Aparece con las primeras entregas"} onClick={to("cuesta")} />
+              <HomeRow icon="clock" color="#FFB547" title="Calendario" sub={ahead ? `${count(ahead, "fecha", "fechas")} por venir` : "Nada programado"} onClick={to("calendario")} />
+              <HomeRow icon="check" color="#5ED3B4" title="Resultados nuevos" sub={fresh.length ? `${count(fresh.length, "actividad", "actividades")} con entregas` : "Nada nuevo por ahora"} onClick={to("nuevos")} />
+              <HomeRow icon="chat" color="#C79BFF" title="Anuncios" sub="Avísale algo a una clase" onClick={to("anuncios")} />
+              {trialSpace && <HomeRow icon="users" color="#FF8FBF" title="Trae a tus colegas" sub="Invita a los docentes de tu colegio" onClick={to("colegas")} />}
+            </ul>
+          </section>
+        </>
       )}
 
-      <TeacherSpread api={api} profile={profile} stats={{ students: m.students, activities: assignments.length, avgPct: k.avgPct }} />
-
-      <div className="td-kpis">
-        <button type="button" className="td-kpi card" onClick={() => go({ section: "actividades", tab: "lista" })}>
-          <span className="label">Entregas de la semana</span>
-          <span className="td-kpi-row"><strong>{k.delivered}/{k.expected}</strong>{k.expected > 0 && <span className="td-pill ok">{Math.round((k.delivered / k.expected) * 100)} %</span>}</span>
-          <span className="caption">{k.missing ? `${k.missing} ${k.missing === 1 ? "estudiante debe" : "estudiantes deben"} algo` : "Nadie debe nada"}</span>
-        </button>
-        <button type="button" className="td-kpi card" onClick={() => go({ section: "resultados", tab: "resumen" })}>
-          <span className="label">Promedio · últimas 4 semanas</span>
-          <span className="td-kpi-row"><strong>{k.avgPct == null ? "—" : `${k.avgPct} %`}</strong>{k.avgDelta != null && <span className={k.avgDelta >= 0 ? "td-pill ok" : "td-pill warn"}>{delta(k.avgDelta)}</span>}</span>
-          <span className="caption">{k.avgDelta == null ? "Clave preliminar, no oficial" : "frente a las 4 semanas anteriores"}</span>
-        </button>
-        <button type="button" className="td-kpi card" onClick={() => go({ section: "actividades", tab: "lista" })}>
-          <span className="label">Actividades abiertas</span>
-          <span className="td-kpi-row"><strong>{k.active}</strong>{k.scheduled > 0 && <span className="td-pill">{k.scheduled} programadas</span>}</span>
-          <span className="caption">en {courses.length} {courses.length === 1 ? "clase" : "clases"} · {m.students} estudiantes</span>
-        </button>
-        <button type="button" className="td-kpi card" onClick={() => (onOpenStudents ? onOpenStudents({ alert: "any" }) : go({ section: "estudiantes", tab: "lista" }))}>
-          <span className="label">Necesitan apoyo</span>
-          <span className="td-kpi-row"><strong>{k.followUps}</strong>{k.followUps > 0 && <span className="td-pill warn">revisar</span>}</span>
-          <span className="caption">alertas fuertes o en seguimiento</span>
-        </button>
-      </div>
-
-      <div className="td-grid">
-        <div className="td-col">
+      {tab === "alertas" && (
           <AlertInbox attention={m.attention} alerts={shownAlerts} hidden={alerts.length - shownAlerts.length} contextName={contextName} go={go}
             onOpenStudent={onOpenStudent} onOpenStudents={onOpenStudents} onConvert={onConvert} onAnswer={answer}
             onFollowUp={store ? (a) => store.setFlags([a.email], { follow_up: true, follow_up_due: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), follow_up_reason: a.detail.slice(0, 300) }) : null}
             onRestore={alertStore ? () => answer([...(states ?? new Map()).entries()].filter(([, st]) => st.state !== "seen").map(([id, st]) => ({ id, sig: st.sig })), "seen") : null} />
-
-          {week && <WeekSummary week={week} courseName={courseName} compact onOpenStudent={onOpenStudent} onOpenQueue={() => onOpenStudent("#queue")} />}
-
+      )}
+      {tab === "semana" && week && <WeekSummary week={week} courseName={courseName} onOpenStudents={onOpenStudents} onOpenActivity={(id) => go({ section: "actividad", id, tab: "resultados" })} onOpenQueue={() => onOpenStudent("#queue")} />}
+      {tab === "clases" && (
           <section className="card td-card">
-            <div className="section-head"><h2>Mis clases</h2><span className="caption">Por curso y materia · promedio de sus últimas actividades</span></div>
+            <p className="caption">Por curso y materia. El número es el promedio de sus últimas actividades.</p>
             <div className="td-cursos">
               {m.cursos.filter((g) => g.students || g.classes.some((c) => c.last != null || c.active)).map((g) => (
                 <div key={g.name} className="td-curso">
@@ -210,9 +203,10 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
               return idle.length ? <p className="caption td-idle">Sin estudiantes ni actividades aún: {idle.map((g) => `${g.name} (${g.classes.length} ${g.classes.length === 1 ? "materia" : "materias"})`).join(", ")}.</p> : null;
             })()}
           </section>
-
+      )}
+      {tab === "cuesta" && (
           <section className="card td-card">
-            <div className="section-head"><h2>Dónde cuesta más</h2><span className="caption">{m.areas.length > 1 ? "Por área" : "Actividades con el promedio más bajo"}</span></div>
+            {m.areas.length > 1 && <h2>Por área</h2>}
             {m.areas.length > 1 ? m.areas.map((a) => (
               <div key={a.name} className="td-bar">
                 <span><span className="td-dot" style={{ background: areaColor(a.name) }} />{areaShort(a.name)}</span>
@@ -220,6 +214,7 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
                 <strong>{a.pct} %</strong>
               </div>
             )) : null}
+            {m.weakest.length > 0 && <h2>Actividades con el promedio más bajo</h2>}
             {m.weakest.map((w) => (
               <button key={w.id} type="button" className="td-bar link-row" onClick={() => go({ section: "actividad", id: w.id, tab: "resultados" })}>
                 <span>{w.title} <span className="caption">· {w.group}</span></span>
@@ -229,16 +224,15 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
             ))}
             {m.areas.length <= 1 && m.weakest.length === 0 && <p className="caption">Aparece cuando haya al menos 3 entregas en una actividad.</p>}
           </section>
-        </div>
-
-        <div className="td-col side">
-          <TeacherAnnouncements api={api} profile={profile} classes={courses.filter((c) => !readOnlyIds?.includes(c.id))} />
+      )}
+      {tab === "anuncios" && <TeacherAnnouncements api={api} profile={profile} classes={courses.filter((c) => !readOnlyIds?.includes(c.id))} />}
+      {tab === "calendario" && (
+        <section className="card td-card td-cal">
+          <MonthCalendar upcoming={8} events={m.events.map((e) => ({ at: e.at, label: e.label, color: e.kind === "opens" ? "var(--text-2)" : e.area ? areaColor(e.area) : tint, onClick: () => go({ section: "actividad", id: e.id }) }))} emptyText="No hay entregas este mes." />
+        </section>
+      )}
+      {tab === "nuevos" && (
           <section className="card td-card">
-            <MonthCalendar events={m.events.map((e) => ({ at: e.at, label: e.label, color: e.kind === "opens" ? "var(--text-2)" : e.area ? areaColor(e.area) : tint, onClick: () => go({ section: "actividad", id: e.id }) }))} emptyText="No hay entregas este mes." />
-          </section>
-
-          <section className="card td-card">
-            <h2>Resultados nuevos</h2>
             {fresh.length === 0 && <p className="caption">Cuando tus estudiantes entreguen o escanees hojas, aparecen aquí con un enlace.</p>}
             {fresh.map((f) => (
               <button key={f.id} type="button" className="td-fresh" onClick={() => (f.receipt ? onOpenReceipt(f.receipt) : go(f.route))}>
@@ -248,9 +242,8 @@ export default function Today({ api, profile, courses, readOnlyIds = [], assignm
               </button>
             ))}
           </section>
-
-        </div>
-      </div>
+      )}
+      {tab === "colegas" && <TeacherSpread api={api} profile={profile} stats={{ students: m.students, activities: assignments.length, avgPct: k.avgPct }} />}
     </div>
   );
 }

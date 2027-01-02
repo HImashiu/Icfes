@@ -1,3 +1,6 @@
+import { Step } from "../components/PhoneScreen.jsx";
+import Icon from "../components/Icon.jsx";
+import Rows from "../components/Rows.jsx";
 import Empty from "../components/Empty.jsx";
 import { useEffect, useState } from "react";
 import { confirmDialog, Select } from "../components/Controls.jsx";
@@ -107,15 +110,12 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
     return <Workspace api={api} profile={profile} guard={guard} initial={work.drafts} startAt={work.at}
       onClose={async (saved) => { setWork(null); setNotice(saved ? "Preguntas guardadas." : ""); await load(); }} />;
   }
+  const nf = areas.length + diffs.length + flags.length + (who !== "all" ? 1 : 0);
   const pv = preview ? rows.find((r) => r.id === preview) : null;
   const pvExam = pv ? teacherExam([pv]) : null;
   const pvStats = pv ? stats.get(pv.id) : null;
   return (
     <>
-      <header className="t-head">
-        <div><h1>Mis preguntas</h1><span className="caption">Escribe tus propias preguntas o tráelas de tu PDF, y úsalas en tareas y juegos en vivo.</span></div>
-        <button type="button" className="primary" onClick={() => setWork({ drafts: [], at: 0 })}>Nueva pregunta</button>
-      </header>
       {resume && (
         <div className="card t-card qb-resume">
           <span><b>{resume.drafts.length === 1 ? "Una pregunta quedó" : `${resume.drafts.length} preguntas quedaron`} sin guardar</b> la última vez.</span>
@@ -124,15 +124,18 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
           <button type="button" className="primary" onClick={() => setWork({ drafts: resume.drafts, at: 0 })}>Seguir donde iba</button>
         </div>
       )}
-      {rows.length > 0 && (
+      <div className="lb mq-bar">
+        {rows.length > 0 && <input className="qb-input" type="search" placeholder="Buscar en el texto, tema o competencia" aria-label="Buscar mis preguntas" value={filter} onChange={(e) => setFilter(e.target.value)} />}
+        {rows.length > 0 && <button type="button" className={nf ? "secondary fl-btn on" : "secondary fl-btn"} aria-expanded={more} onClick={() => setMore(!more)}><Icon name="filter" size={17} />Filtros{nf ? <b>{nf}</b> : null}</button>}
+        {rows.length > 0 && <button type="button" className="primary" onClick={() => setWork({ drafts: [], at: 0 })}><Icon name="plus" size={18} />Nueva pregunta</button>}
+      </div>
+      {more && rows.length > 0 && (
+        <Step title="Filtros" onClose={() => setMore(false)}>
         <div className="card t-card qb-filters">
-          <input className="qb-input" type="search" placeholder="Buscar en el texto, tema o competencia" aria-label="Buscar mis preguntas" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <div className="chips-row">
+          <div className="chips-row" role="group" aria-label="Área">
             {allAreas.map((a) => <button key={a} type="button" aria-pressed={areas.includes(a)} className={areas.includes(a) ? "chip on" : "chip"} onClick={() => setAreas(toggle(areas, a))}>{a} <span className="muted">{rows.filter((r) => areaOf(r) === a).length}</span></button>)}
           </div>
-          <button type="button" className="link" aria-expanded={more} style={{ justifySelf: "start" }} onClick={() => setMore(!more)}>{more ? "Menos filtros" : `Más filtros${diffs.length + flags.length + (who !== "all") ? ` (${diffs.length + flags.length + (who !== "all")} puestos)` : ""}`}</button>
-          {more && <>
-          <div className="chips-row">
+          <div className="chips-row" role="group" aria-label="Dificultad y contenido">
             {[1, 2, 3, 4, 5].map((d) => <button key={d} type="button" aria-pressed={diffs.includes(d)} className={diffs.includes(d) ? "chip on" : "chip"} onClick={() => setDiffs(toggle(diffs, d))}>{DIFFICULTY_LABEL[d]}</button>)}
             {FLAGS.map(([id, label]) => <button key={id} type="button" aria-pressed={flags.includes(id)} className={flags.includes(id) ? "chip on" : "chip"} onClick={() => setFlags(toggle(flags, id))}>{label}</button>)}
           </div>
@@ -142,8 +145,8 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
             </div>
             <Select value={sort} onChange={setSort} aria-label="Ordenar">{SORTS.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</Select>
           </div>
-          </>}
         </div>
+        </Step>
       )}
       {sel.length > 0 && (
         <div className="card t-card qb-bulk" role="toolbar" aria-label="Acciones con las elegidas">
@@ -158,7 +161,7 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
       {shown.length === 0 && (
         <div className="card t-card">
           {rows.length === 0
-            ? <Empty title="Aquí van tus preguntas">Escríbela, pégala desde Word o sácala de un PDF. Con «Nueva pregunta» eliges cómo.</Empty>
+            ? <Empty title="Aquí van tus preguntas" action="Nueva pregunta" onAction={() => setWork({ drafts: [], at: 0 })}>Escríbelas, pégalas desde Word o sácalas de un PDF. Después úsalas en tareas y juegos en vivo.</Empty>
             : <Empty small title="Ninguna coincide">Prueba con otra búsqueda o quita un filtro.</Empty>}
         </div>
       )}
@@ -168,8 +171,8 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
             <span className="caption">{shown.length === rows.length ? `${rows.length} ${rows.length === 1 ? "pregunta" : "preguntas"}` : `${shown.length} de ${rows.length}`}</span>
             {shown.some((r) => mineIds.has(r.id)) && <button type="button" className="link" onClick={() => setPicked(sel.length ? [] : shown.filter((r) => mineIds.has(r.id)).map((r) => r.id))}>{sel.length ? "Quitar selección" : "Elegir todas las mías"}</button>}
           </div>
-          <ul className="mq-grid">
-            {shown.map((r) => {
+          <Rows key={JSON.stringify([filter, areas, diffs, flags, who, sort])} items={shown} first={12} step={24} className="mq-grid">
+            {(r) => {
               const st = stats.get(r.id);
               const own = r.owner_id === profile.id;
               const words = plain(r.question_json?.stem_md || r.question_json?.group?.stimulus_md).slice(0, 220);
@@ -199,8 +202,8 @@ export default function QuestionBuilder({ api, profile, guard, setNotice }) {
                   </div>
                 </li>
               );
-            })}
-          </ul>
+            }}
+          </Rows>
         </>
       )}
       {pv && (

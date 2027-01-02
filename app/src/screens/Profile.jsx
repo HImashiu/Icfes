@@ -1,3 +1,4 @@
+import Popup from "../components/Popup.jsx";
 import ScreenHead from "../components/ScreenHead.jsx";
 import HomeRow from "../components/HomeRow.jsx";
 import Icon from "../components/Icon.jsx";
@@ -26,6 +27,7 @@ export default function Profile({ step = null, onStep, plus = null, teacherCodeE
   const staff = ready && auth.profile.role !== "student";
   const own = ready && !demoEnabled; // an account with the server behind it
   const student = own && !staff;
+  const [school, setSchool] = useState(false);
   const [sound, setSound] = useState(soundOn);
   const pickSound = (on) => { setSoundOn(on); setSound(on); if (on) play("correct"); };
   const ins = useMemo(() => practiceInsights(loadHistory()), []);
@@ -110,7 +112,8 @@ export default function Profile({ step = null, onStep, plus = null, teacherCodeE
               </div>
             </div>
             {own && <InstallRow />}
-            {student && <details className="pf-more"><summary>Mi colegio</summary><GrowthProfile profile={auth.profile} section="colegio" /></details>}
+            {student && <button type="button" className="quick-row" onClick={() => setSchool(true)}><Icon name="school" /><span>Mi colegio</span><Icon name="right" /></button>}
+            {school && <Popup title="Mi colegio" onClose={() => setSchool(false)}><GrowthProfile profile={auth.profile} section="colegio" /></Popup>}
             {student && <TeacherCode onDone={onTeacher} error={teacherCodeError} />}
             <button type="button" className="quick-row" onClick={onReports}><Icon name="flag" /><span>Mis reportes de errores</span><Icon name="right" /></button>
             {ready && auth.status !== "demo" && <button type="button" className="quick-row" onClick={auth.signOut}><Icon name="user" /><span>Cerrar sesión</span><Icon name="right" /></button>}

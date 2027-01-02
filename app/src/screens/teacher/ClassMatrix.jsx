@@ -5,6 +5,9 @@ import { parseRoster } from "../../lib/roster.js";
 import { gradeLabel } from "../../lib/spaces.js";
 import { ACCESS_LABEL, completeCurso, parseLabels } from "../../lib/colegio.js";
 import { MIXED, areaOf, areaShort, classMatrix, contextColor, groupOf } from "../../lib/teaching.js";
+import { PosterTabs } from "../../components/ScreenHead.jsx";
+import Sections from "../../components/Sections.jsx";
+import { useMedia } from "../../lib/media.js";
 import Sheet from "./Sheet.jsx";
 import "./colegio.css";
 
@@ -17,6 +20,7 @@ const readGrade = () => { try { return localStorage.getItem(GRADE_KEY) ?? ""; } 
 // a teacher with edit or view-only access, names a group director, and imports a curso's list once into all its
 // classes.
 export default function ClassMatrix({ api, profile, courses, members, directors, records, grades, staff, guard, setNotice, reload, onOpenClass, onOpenGroup, log }) {
+  const phone = useMedia("(max-width: 767px)");
   const [grade, setGrade] = useState(readGrade);
   const [creating, setCreating] = useState(false);
   const [cellOpen, setCellOpen] = useState(null); // { group, area }
@@ -28,7 +32,6 @@ export default function ClassMatrix({ api, profile, courses, members, directors,
   const countIn = (g) => m.groups.filter((x) => x.grade === g).length;
   const shown = m.groups.filter((g) => !grade || g.grade === grade);
   const missing = shown.reduce((n, g) => n + m.missingIn(g), 0);
-  const subjectsIn = (groupKey) => m.areas.filter((a) => a !== MIXED && m.cell(groupKey, a).length).length;
   const classesOf = useCallback((groupKey) => m.areas.flatMap((a) => m.cell(groupKey, a).map((x) => x.course)), [m]);
 
   // A cell without its class: the curso gets its missing subjects (and its students in them), then the cell's class.
@@ -98,25 +101,49 @@ export default function ClassMatrix({ api, profile, courses, members, directors,
     guard(async () => { await api.deleteGroup(group.record.id); await log("group_delete", { group: group.name }); await reload(); });
   };
 
+  const people = (g, a) => m.cell(g.key, a).flatMap((x) => x.teachers.map((t) => ({ ...t, courseId: x.course.id })));
+  const openAreas = (g) => m.areas.filter((a) => a !== MIXED || m.cell(g.key, a).length);
+  const cellBody = (g, a) => {
+    const list = people(g, a);
+    return (
+      <span className="cm2-cell-body">
+        {list.map((t) => (
+          <span key={`${t.courseId}-${t.email}`} className={`cm2-person ${t.access}`}>
+            <button type="button" className="link" onClick={() => onOpenClass(t.courseId)} title="Abrir esta clase">{t.name}</button>
+            {t.memberId && <button type="button" className={`cg-badge ${t.access}`} onClick={() => toggleAccess(t, g, a)} title={t.access === "edit" ? "Cambiar a solo ver" : "Cambiar a editar"}>{ACCESS_LABEL[t.access]}</button>}
+            {t.memberId && <button type="button" className="cm-x" aria-label={`Quitar a ${t.name}`} onClick={() => unassign(t, g, a)}><Icon name="x" size={12} strokeWidth={3} /></button>}
+          </span>
+        ))}
+        {a !== MIXED && (
+          <button type="button" className="cm2-add" aria-label={`${list.some((t) => t.access === "edit") ? "Agregar otro docente" : "Asignar docente"} a ${areaShort(a)} ${g.name}`} onClick={() => setCellOpen({ group: g, area: a })}>
+            <Icon name="plus" size={13} strokeWidth={3} /> {list.some((t) => t.access === "edit") ? "Otro" : "Asignar"}
+          </button>
+        )}
+      </span>
+    );
+  };
+  const actions = (g) => (
+    <span className="cm2-group-actions">
+      {classesOf(g.key).length > 0 && onOpenGroup && <button type="button" className="link" onClick={() => onOpenGroup(g.key)}>Ver curso</button>}
+      <button type="button" className="link" onClick={() => setImporting(g)}>Importar lista</button>
+      {classesOf(g.key).length === 0 && g.record && <button type="button" className="link" onClick={() => removeGroup(g)}>Borrar</button>}
+    </span>
+  );
+  const director = (g) => (
+    <Select value={g.director?.profile_id ?? ""} onChange={(v) => setDirector(g, v)} aria-label={`Director de grupo de ${g.name}`}>
+      <option value="">Sin director</option>
+      {teachers.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
+    </Select>
+  );
+  const used = grades.filter((g) => countIn(g) > 0);
+
   return (
-    <section className="card t-card cm2">
-      <div className="cm2-head">
-        <div>
-          <h2>Cursos y materias</h2>
-          <span className="caption">{shown.length} {shown.length === 1 ? "curso" : "cursos"}{grade ? ` de ${gradeLabel(grade)}` : ""} · {missing ? `${missing} ${missing === 1 ? "materia" : "materias"} sin docente` : "todo asignado"}</span>
-        </div>
+    <div className="al cm2">
+      <div className="lb">
+        {used.length > 1 || grade
+          ? <PosterTabs label="Grado" value={grade} onChange={pickGrade} tabs={[{ id: "", label: "Todos", note: m.groups.length }, ...grades.filter((g) => countIn(g) > 0 || g === grade).map((g) => ({ id: g, label: gradeLabel(g), note: countIn(g) }))]} />
+          : <span className="caption">{shown.length} {shown.length === 1 ? "curso" : "cursos"}</span>}
         <button type="button" className="primary" onClick={() => setCreating(true)}><Icon name="plus" size={16} strokeWidth={2.8} /> Nuevo curso</button>
-      </div>
-      <div className="cm2-filter">
-        <div className="cg-chips scroll" role="tablist" aria-label="Grado">
-          <button type="button" role="tab" aria-selected={!grade} className={!grade ? "cg-chip on" : "cg-chip"} onClick={() => pickGrade("")}>Todos <span className="n">{m.groups.length}</span></button>
-          {grades.map((g) => (
-            <button key={g} type="button" role="tab" aria-selected={grade === g} className={grade === g ? "cg-chip on" : "cg-chip"} onClick={() => pickGrade(g)}>
-              {gradeLabel(g)} <span className="n">{countIn(g)}</span>
-            </button>
-          ))}
-        </div>
-        <span className="cm2-legend"><span className="cg-badge edit">Edita</span> dicta la materia <span className="cg-badge view">Solo ve</span> lee sin cambiar nada</span>
       </div>
 
       {incomplete.length > 0 && (
@@ -125,77 +152,61 @@ export default function ClassMatrix({ api, profile, courses, members, directors,
           <button type="button" className="primary" onClick={completeAll}>Completar materias</button>
         </div>
       )}
-      {shown.length === 0 ? (
+      {shown.length === 0 && (
         <div className="cg-empty cm2-nogroup">
           {grade ? `Todavía no hay cursos de ${gradeLabel(grade)}.` : "Todavía no hay cursos."} <button type="button" className="link" onClick={() => setCreating(true)}>Crear {grade ? `cursos de ${gradeLabel(grade)}` : "el primero"}</button>
         </div>
-      ) : (
-        <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
-          <table className="cm2-table">
-            <thead>
-              <tr>
-                <th>Curso</th>
-                {m.areas.map((a) => <th key={a}><span className="ctx-dot" style={{ background: contextColor(a) }} aria-hidden="true" /> {a === MIXED ? "Varias" : areaShort(a)}</th>)}
-                <th>Director de grupo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((g) => {
-                const n = classesOf(g.key).length;
-                return (
+      )}
+      {shown.length > 0 && phone && (
+        <Sections key={grade} label="Cursos"
+          items={shown.map((g) => { const miss = m.missingIn(g); return { id: g.key, tile: g.name, color: miss ? "#FFB547" : "#5ED3B4", title: `Curso ${g.name}`, hot: miss > 0, sub: miss ? `${miss === 5 ? "Sin docentes" : `${miss} ${miss === 1 ? "materia" : "materias"} sin docente`}` : "Todas las materias con docente", end: <><b>{g.students}</b><small>estud.</small></> }; })}>
+          {(key) => {
+            const g = shown.find((x) => x.key === key);
+            return (
+              <>
+                {actions(g)}
+                <ul className="cm2-rows">
+                  {openAreas(g).map((a) => <li key={a}><span className="cm2-area"><span className="cg-dot" style={{ background: contextColor(a) }} />{a === MIXED ? "Varias" : areaShort(a)}</span>{cellBody(g, a)}</li>)}
+                  <li><span className="cm2-area">Director de grupo</span>{director(g)}</li>
+                </ul>
+              </>
+            );
+          }}
+        </Sections>
+      )}
+      {shown.length > 0 && !phone && (
+        <section className="card t-card">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Tabla: desliza para ver más">
+            <table className="cm2-table">
+              <thead>
+                <tr>
+                  <th>Curso</th>
+                  {m.areas.map((a) => <th key={a}><span className="ctx-dot" style={{ background: contextColor(a) }} aria-hidden="true" /> {a === MIXED ? "Varias" : areaShort(a)}</th>)}
+                  <th>Director de grupo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((g) => (
                   <tr key={g.key}>
                     <th scope="row" className="cm2-group">
-                      <span><strong>{g.name}</strong><span className="caption">{g.students} est. · {subjectsIn(g.key)} de 5 materias</span></span>
-                      <span className="cm2-group-actions">
-                        {n > 0 && onOpenGroup && <button type="button" className="link" onClick={() => onOpenGroup(g.key)}>Ver curso</button>}
-                        <button type="button" className="link" onClick={() => setImporting(g)}>Importar lista</button>
-                        {n === 0 && g.record && <button type="button" className="link" onClick={() => removeGroup(g)}>Borrar</button>}
-                      </span>
+                      <span><strong>{g.name}</strong><span className="caption">{g.students} {g.students === 1 ? "estudiante" : "estudiantes"}</span></span>
+                      {actions(g)}
                     </th>
-                    {m.areas.map((a) => {
-                      const cell = m.cell(g.key, a);
-                      const people = cell.flatMap((x) => x.teachers.map((t) => ({ ...t, courseId: x.course.id })));
-                      if (a === MIXED && !cell.length) return <td key={a} className="cm2-cell none" style={{ "--cm": "transparent" }} />;
-                      const editors = people.filter((t) => t.access === "edit");
-                      return (
-                        <td key={a} className={editors.length ? "cm2-cell" : "cm2-cell empty"} style={{ "--cm": contextColor(a) }}>
-                          <span className="cm2-cell-label"><span className="cg-dot" style={{ background: contextColor(a) }} />{a === MIXED ? "Varias" : areaShort(a)}</span>
-                          <span className="cm2-cell-body">
-                            {people.map((t) => (
-                              <span key={`${t.courseId}-${t.email}`} className={`cm2-person ${t.access}`}>
-                                <button type="button" className="link" onClick={() => onOpenClass(t.courseId)} title="Abrir esta clase">{t.name}</button>
-                                {t.memberId && <button type="button" className={`cg-badge ${t.access}`} onClick={() => toggleAccess(t, g, a)} title={t.access === "edit" ? "Cambiar a solo ver" : "Cambiar a editar"}>{ACCESS_LABEL[t.access]}</button>}
-                                {t.memberId && <button type="button" className="cm-x" aria-label={`Quitar a ${t.name}`} onClick={() => unassign(t, g, a)}><Icon name="x" size={12} strokeWidth={3} /></button>}
-                              </span>
-                            ))}
-                            {a !== MIXED && (
-                              <button type="button" className="cm2-add" onClick={() => setCellOpen({ group: g, area: a })}>
-                                <Icon name="plus" size={13} strokeWidth={3} /> {editors.length ? "Otro" : "Asignar"}
-                              </button>
-                            )}
-                          </span>
-                        </td>
-                      );
-                    })}
-                    <td className="cm2-dir">
-                      <Select value={g.director?.profile_id ?? ""} onChange={(v) => setDirector(g, v)} aria-label={`Director de grupo de ${g.name}`}>
-                        <option value="">Sin director</option>
-                        {teachers.map((p) => <option key={p.id} value={p.id}>{p.full_name || p.email}</option>)}
-                      </Select>
-                    </td>
+                    {m.areas.map((a) => (a === MIXED && !m.cell(g.key, a).length ? <td key={a} className="cm2-cell none" /> : <td key={a} className="cm2-cell">{cellBody(g, a)}</td>))}
+                    <td className="cm2-dir">{director(g)}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-      <p className="cg-help">Cada docente ve solo sus materias. «Solo ve» deja revisar actividades y resultados sin cambiarlos. El director de grupo lee todas las materias de su curso. Coordinación ve y edita todo.</p>
+      {shown.length > 0 && <p className="cg-help">{missing ? `${missing} ${missing === 1 ? "materia" : "materias"} sin docente. ` : ""}«Edita» dicta la materia; «Solo ve» la lee sin cambiar nada. Toca la etiqueta para cambiarla.</p>}
 
       {creating && <NewGroups api={api} profile={profile} grades={grades} initialGrade={grade || grades[grades.length - 1] || "11"} existing={m.groups} guard={guard} log={log} setNotice={setNotice} reload={reload} onDone={(g) => { setCreating(false); if (g) pickGrade(g); }} />}
       {cellOpen && <AssignSheet {...cellOpen} teachers={teachers} cell={m.cell(cellOpen.group.key, cellOpen.area)} courses={courses} members={members} onAssign={assign} onClose={() => setCellOpen(null)} />}
       {importing && <ImportSheet group={importing} targets={classesOf(importing.key)} api={api} guard={guard} log={log} setNotice={setNotice} reload={reload} onClose={() => setImporting(null)} />}
-    </section>
+    </div>
   );
 }
 

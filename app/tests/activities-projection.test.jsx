@@ -90,18 +90,20 @@ describe("activities", () => {
     { id: "2", course_id: "i", kind: "exam", title: "Simulacro inglés", opens_at: past, due_at: soon, status: "active", delivery: "paper" },
     { id: "3", course_id: "m", kind: "task", title: "Práctica en clase", opens_at: past, due_at: soon, status: "active" },
   ];
-  it("groups by subject and filters by kind", () => {
+  it("says the class and the subject on each line, and filters by subject and kind", () => {
     const go = vi.fn();
     render(<ActivityList courses={courses} assignments={rows} contextName="Todo" go={go} loaded />);
-    expect(screen.getByRole("heading", { name: /Matemáticas/ })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Inglés/ })).toBeTruthy();
-    expect(screen.getByText(/Simulacro en papel/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Inglés/ }));
+    expect(screen.getByText(/^Inglés .*en papel/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Materia"));
+    fireEvent.click(screen.getByRole("option", { name: "Inglés" }));
+    expect(screen.getByText("Simulacro inglés")).toBeTruthy();
     expect(screen.queryByText("Tarea de funciones")).toBeNull();
     cleanup();
     render(<ActivityList kind="homework" courses={courses} assignments={rows} contextName="Todo" go={go} loaded />);
     expect(screen.getByText("Tarea de funciones")).toBeTruthy();
     expect(screen.queryByText("Simulacro inglés")).toBeNull();
+    cleanup();
+    render(<ActivityList kind="homework" courses={courses} assignments={[]} contextName="Todo" go={go} loaded />);
     fireEvent.click(screen.getByRole("button", { name: "Nueva tarea" }));
     expect(go).toHaveBeenCalledWith({ section: "actividades", tab: "nueva", preset: "tarea" });
   });
