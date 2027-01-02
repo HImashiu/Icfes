@@ -347,7 +347,7 @@ body { transition: background-color 0.45s var(--cx-ease); }
 #root .cl-tile { padding: 12px 14px 12px 18px; border: 2.5px solid var(--cx-ink); border-radius: 17px; background: var(--c); color: var(--cx-ink); box-shadow: 0 4px 0 var(--cut); }
 #root .cl-tile .cg-row { flex-wrap: nowrap; } #root .cl-tile strong { font: 800 17px/1.15 var(--cx-display); letter-spacing: -0.01em; }
 #root .cl-tile > .cg-row .secondary { flex: none; background: var(--cx-cream); color: var(--cx-ink); border-color: var(--cx-ink); box-shadow: 0 3px 0 var(--cx-ink); }
-#root .cl-tile.open { flex-basis: 100%; background: var(--surface); color: var(--text); border-color: var(--edge); box-shadow: inset 9px 0 0 var(--c), 0 4px 0 var(--cut); }
+#root .cl-tile.open { flex-basis: 100%; background: var(--surface); color: var(--text); border-color: var(--c); box-shadow: 0 4px 0 var(--cut); }
 @media (min-width: 900px) { #root .test-main .q-split:not(.solo) > .q-context, #root .test-main .read-split > .read-text { align-self: start; align-content: start; } }
 #root .test-main .q-question { align-content: start; }
 /* Every sheet ends where its text ends: no blank ruled paper. On a tall window the text is larger instead. */

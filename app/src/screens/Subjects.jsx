@@ -7,6 +7,8 @@ import Icon from "../components/Icon.jsx";
 import Mascot from "../components/Mascot.jsx";
 import TaskRow, { dueText } from "../components/TaskRow.jsx";
 import { Select } from "../components/Controls.jsx";
+import { usePhone } from "../components/PhoneScreen.jsx";
+import { SubjectPhone, TasksPhone } from "./TasksPhone.jsx";
 import { StudentAnnouncements } from "../components/Announcements.jsx";
 import { activeAnnouncements } from "../lib/announcements.js";
 import { loadHistory } from "../lib/local.js";
@@ -28,6 +30,7 @@ const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w)
 // its own page. `tab` is "materias" or "tareas"; `subjectId` opens one subject.
 export default function Subjects({ onGo, condor = null, onGoal, announcements = [], independent = false, liveGames = [], assigned, classes, course, tab, subjectId, onTab, onOpenSubject, onBack, onStartAssigned, onOpenAssigned, onPracticeArea, onLogin }) {
   const now = Date.now();
+  const phone = usePhone();
   const subjects = useMemo(() => (assigned ? studentSubjects({ classes, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [assigned, classes]); // eslint-disable-line react-hooks/exhaustive-deps
   const teacherTasks = useMemo(() => (assigned ? studentTasks({ subjects, assignments: assigned.assignments, attempts: assigned.attempts, now }) : []), [subjects, assigned]); // eslint-disable-line react-hooks/exhaustive-deps
   // A student with no teacher: Profesor Cóndor's tasks join the list (lib/condorTeacher.js).
@@ -52,7 +55,15 @@ export default function Subjects({ onGo, condor = null, onGoal, announcements = 
   // one whose school hasn't added them yet) the page is just the subjects: no Tareas tab, no course tile.
   const hasClass = Boolean(classes?.length) || tasks.length > 0 || Boolean(condor);
   const subject = subjectId ? subjects.find((s) => s.id === subjectId) : null;
+  if (subject && phone) return <SubjectPhone subject={subject} who={<>{subject.teacher || subject.courseTeacher ? "Docente: " : subject.total ? "" : "Tu práctica: "}<b>{teacherLabel(subject, { independent })}</b>{subject.group ? ` · ${subject.group}` : ""}</>}
+    tasks={tasks.filter((t) => t.subject?.id === subject.id)} areas={subject.area ? ins.areas.filter((a) => a.name === subject.area) : [...ins.areas].reverse()} announcements={activeAnnouncements(announcements, { courseIds: subject.courseIds })}
+    now={now} onBack={onBack} onStart={onStartAssigned} onResult={onOpenAssigned} onPracticeArea={onPracticeArea} />;
   if (subject) return <SubjectPage onGo={onGo} independent={independent} announcements={activeAnnouncements(announcements, { courseIds: subject.courseIds })} subject={subject} tasks={tasks.filter((t) => t.subject?.id === subject.id)} ins={ins} now={now} onBack={onBack} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} onPracticeArea={onPracticeArea} />;
+
+  const calendar = [
+    ...events.map((e) => ({ ...e, onClick: () => { const a = assigned.assignments.find((x) => x.id === e.id); if (a) onStartAssigned(a); } })),
+    ...liveGames.filter((g) => g.scheduled_at).map((g) => ({ id: g.id, at: g.scheduled_at, color: contextColor(areaOf({ subject: g.subject, name: g.course_name })), label: `Juego en vivo · ${g.title || "En vivo"}` })),
+  ];
 
   return (
     <section className="subjects">
@@ -63,12 +74,11 @@ export default function Subjects({ onGo, condor = null, onGoal, announcements = 
         ]} />}
       </ScreenHead>
       {hasClass && tab === "tareas"
-        ? <TaskList calendar={[
-          ...events.map((e) => ({ ...e, onClick: () => { const a = assigned.assignments.find((x) => x.id === e.id); if (a) onStartAssigned(a); } })),
-          ...liveGames.filter((g) => g.scheduled_at).map((g) => ({ id: g.id, at: g.scheduled_at, color: contextColor(areaOf({ subject: g.subject, name: g.course_name })), label: `Juego en vivo · ${g.title || "En vivo"}` })),
-        ]} condor={condor} onGoal={onGoal} tasks={tasks} subjects={subjects} now={now} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} />
+        ? phone
+          ? <TasksPhone tasks={tasks} calendar={calendar} now={now} rest={Boolean(condor?.rest)} note={condor && <CondorNote condor={condor} now={now} onGoal={onGoal} />} onStart={onStartAssigned} onResult={onOpenAssigned} />
+          : <TaskList calendar={calendar} condor={condor} onGoal={onGoal} tasks={tasks} subjects={subjects} now={now} onStartAssigned={onStartAssigned} onOpenAssigned={onOpenAssigned} />
         : <SubjectGrid subjects={subjects} tasks={tasks} course={course} independent={independent} hasClass={hasClass} ins={ins} now={now} onOpenSubject={onOpenSubject} onTasks={() => onTab("tareas")} />}
-      {hasClass && tab !== "tareas" && tasks.some((t) => t.status === "pending") && (
+      {!phone && hasClass && tab !== "tareas" && tasks.some((t) => t.status === "pending") && (
         <section className="sj-next">
           <div className="tk-title"><span>Lo que sigue</span></div>
           <div className="tk-group">{tasks.filter((t) => t.status === "pending").slice(0, 4).map((t) => <TaskRow key={t.a.id} t={t} onStart={onStartAssigned} onOpen={onOpenAssigned} now={now} />)}</div>
@@ -142,7 +152,6 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
   const inFilter = (t, id) => id === "all" || t.status === id || (id === "pending" && (t.status === "scheduled" || t.status === "paper"));
   const count = (id) => tasks.filter((t) => inFilter(t, id) && (!subject || t.subject?.id === subject)).length;
   const [all, setAll] = useState(false); // the finished ones are many: six first
-  const [month, setMonth] = useState(false); // on a phone the calendar waits for its button
   // Filters only when there is something to filter: finished tasks, or many of several subjects.
   const chips = FILTERS.filter((f) => f.id === "all" || tasks.some((t) => inFilter(t, f.id)));
   const named = subjects.filter((x) => tasks.some((t) => t.subject?.id === x.id));
@@ -174,9 +183,7 @@ function TaskList({ calendar, condor, onGoal, tasks, subjects, now, onStartAssig
       {condor && <CondorNote condor={condor} now={now} onGoal={onGoal} />}
       </div>
       {calendar.length > 0 && <div className="tk-month">
-        <button type="button" className="secondary" onClick={() => setMonth(true)}>Ver el calendario</button>
         <div className="card sh-card"><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></div>
-        {month && <Popup title="Calendario" onClose={() => setMonth(false)}><MonthCalendar events={calendar} emptyText="No tienes entregas este mes." /></Popup>}
       </div>}</div>
     </>
   );

@@ -45,9 +45,8 @@
 
 /* One question: [check] number · area / context / text / tags, and «Ver» at the top right, inside the card. */
 #root .bq-list { gap: 8px; }
-#root .b-list > .bq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px 10px 10px 12px;
-  border-left: 5px solid var(--area, var(--line)); }
-#root .b-list > .bq-row.on { border-left-color: var(--area, var(--accent)); }
+#root .b-list > .bq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px 10px 10px 12px; }
+#root .b-list > .bq-row.on { border-color: var(--area, var(--accent)); background: color-mix(in srgb, var(--area, var(--accent)) 10%, var(--surface)); }
 #root .bq-pick { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; cursor: pointer; min-width: 0; margin: 0; font-weight: inherit; }
 #root .bq-pick > input { margin: 1px 0 0; width: 22px; height: 22px; }
 #root .bq-row.qu-blocked .bq-pick { cursor: not-allowed; }

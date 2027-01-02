@@ -100,7 +100,7 @@ export default function ContextSwitcher({ contexts, value, onChange }) {
                 </button>
                 <div className="ctx-classes">
                   {g.classes.map((c) => (
-                    <button key={c.id} type="button" role="option" aria-selected={value?.courseId === c.id} className={value?.courseId === c.id ? "ctx-chip on" : "ctx-chip"} onClick={() => pick({ subject: c.area, courseId: c.id })} style={{ boxShadow: `inset 3px 0 0 ${c.color}` }}>
+                    <button key={c.id} type="button" role="option" aria-selected={value?.courseId === c.id} className={value?.courseId === c.id ? "ctx-chip on" : "ctx-chip"} onClick={() => pick({ subject: c.area, courseId: c.id })}><i className="dot" style={{ background: c.color }} aria-hidden="true" />
                       {value?.courseId === c.id && <Icon name="check" size={13} strokeWidth={3.2} />}{c.name}{c.readOnly && <span className="ctx-ro"> · solo ve</span>}
                     </button>
                   ))}

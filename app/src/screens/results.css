@@ -230,7 +230,7 @@
 /* ---------- Student history (profile panel) ---------- */
 .sth { display: grid; gap: 12px; }
 .sth-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-.sth-move { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border-left: 4px solid var(--a); }
+.sth-move { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--a) 14%, var(--surface-2)); }
 .sth-move strong { font-size: 1.3rem; }
 .sth-sims { display: grid; gap: 6px; }
 .sth-sim-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -352,7 +352,7 @@
 @media (max-width: 640px) { .hd-wide { display: none; } .hd-narrow { display: inline; } }
 .hd-view { flex: 0 1 auto; }
 .hd-view button { padding-left: 14px; padding-right: 14px; white-space: nowrap; }
-.hd-child { display: block; height: 100%; margin-left: 10px; border-left: 2px solid var(--line); }
+.hd-child { display: block; height: 100%; margin-left: 10px; }
 .hd-group td { color: var(--text); }
 .hd-group-btn .caption { font-weight: 600; }
 .hd-grid .hd-group.main td, .hd-grid .hd-group.main td.fz { background: var(--surface); font-size: 0.85rem; }

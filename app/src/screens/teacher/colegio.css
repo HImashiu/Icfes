@@ -57,7 +57,7 @@
 .cm2-group .caption { display: block; }
 .cm2-group-actions { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 4px; }
 .cm2-group-actions .link { font-size: 12.5px; min-height: 0; padding: 0; line-height: 1.4; }
-.cm2-cell { min-width: 118px; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--cm) 55%, transparent); }
+.cm2-cell { min-width: 118px; }
 .cm2-cell.empty { background: color-mix(in srgb, var(--bad) 5%, transparent); }
 .cm2-cell-label { display: none; }
 .cm2-person { display: flex; align-items: center; gap: 6px; min-height: 28px; }

@@ -55,7 +55,7 @@
 .bv-cell { display: flow-root; padding-bottom: 12px; }
 .bv .bk-text p { margin: 0 0 0.55em; text-align: start; }
 .bv .bk-text p:last-child { margin-bottom: 0; }
-.bv .bk-range { margin: 0 0 4px; padding: 8px 12px; border-left: 5px solid var(--a, #1B1B19); background: #F0EDDF; font: 700 13.5px/1.35 Figtree, sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.bv .bk-range { margin: 0 0 4px; padding: 8px 12px; background: #F0EDDF; font: 700 13.5px/1.35 Figtree, sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .bv .bk-directions { margin: 0; font-style: italic; }
 .bv .bk-caption p { font: 12.5px/1.4 Figtree, sans-serif; color: var(--mute); }
 .bv .bk-figure, .bv .bk-crop { margin: 4px 0; text-align: center; }

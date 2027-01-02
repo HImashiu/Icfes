@@ -94,9 +94,9 @@
 /* The parts of a section on a phone: equal tabs across the whole width, the open one underlined. Numbers: three in a line, four in two lines. */
 @media (max-width: 767px) {
   #root .td-nums { --n: 2; gap: 18px 16px; } #root .td-nums b { font-size: 30px; } #root .td-nums:has(> :nth-child(3):last-child) { gap: 12px; } #root .td-nums:has(> :nth-child(3):last-child) b { font-size: 28px; } #root .td-nums:has(> :nth-child(3):last-child) > * > span { font-size: 14px; }
-  #root .tl .ph-tabs.ph-tabs:not(.ph-inner *) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 0; width: calc(100% + 32px); flex: 0 0 calc(100% + 32px); max-width: none; margin: 0 -16px; padding: 0; border-bottom: 1.5px solid var(--line); overflow-x: auto; overflow-y: hidden; }
-  #root .tl .ph-tabs.ph-tabs.ph-tabs .ph-tab { justify-content: center; min-width: 0; min-height: 48px; padding: 0 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--text-2); font: 700 15px/1.1 Figtree, sans-serif; text-align: center; transform: none; }
-  #root .tl .ph-tabs.ph-tabs.ph-tabs .ph-tab.on { color: var(--text); border-bottom-color: var(--accent); background: none; }
+  #root :is(.tl, .ph-plain) .ph-tabs.ph-tabs:not(.ph-inner *) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: 0; width: calc(100% + 32px); flex: 0 0 calc(100% + 32px); max-width: none; margin: 0 -16px; padding: 0; border-bottom: 1.5px solid var(--line); overflow-x: auto; overflow-y: hidden; }
+  #root :is(.tl, .ph-plain) .ph-tabs.ph-tabs.ph-tabs .ph-tab { justify-content: center; min-width: 0; min-height: 48px; padding: 0 8px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; color: var(--text-2); font: 700 15px/1.1 Figtree, sans-serif; text-align: center; transform: none; }
+  #root :is(.tl, .ph-plain) .ph-tabs.ph-tabs.ph-tabs .ph-tab.on { color: var(--text); border-bottom-color: var(--accent); background: none; }
   #root .al > .lb:has(> .segmented) { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; } #root .al > .lb > .segmented { flex: 0 1 auto; min-width: 0; } #root .al > .lb > .segmented ~ * { flex: none; margin: 0; } #root .al > .lb > .segmented > .seg { padding-inline: 8px; gap: 5px; }
 }
 @media (max-width: 767px) { #root .ph-plain > .td-date { text-wrap: balance; } }
@@ -124,7 +124,7 @@
 @media (max-width: 767px) {
   html { overscroll-behavior-y: none; }
   #root :is(.app, .teacher, .test, .gate), #root .tl .t-main { min-height: 100vh; min-height: 100svh; }
-  #root { --menu: calc(88px + env(safe-area-inset-bottom)); }
+  #root { --menu: calc(80px + env(safe-area-inset-bottom)); }
   #root:has(.ph-step .ph-back) { --menu: calc(20px + env(safe-area-inset-bottom)); }
   #root .app:not(.wide, :has(> :is(.teacher, .gate))) { padding-bottom: var(--menu); }
   #root .app :is(.home, .subjects) { padding-bottom: 0; }
@@ -133,4 +133,18 @@
   /* These two missed by a few pixels. */
   #root:has(.ph-step .ph-back) .sy-wrap.sy-wrap { gap: 14px; }
   #root .alb { gap: 10px; } #root .alb .alb-page { padding-bottom: 12px; } #root .alb .alb-page:not(.wide) .alb-slot { min-height: 0; aspect-ratio: auto; height: 134px; }
+}
+/* Tareas and the page of a subject: one line per task; the task itself, the finished ones and the calendar are screens. */
+#root .subjects { grid-template-columns: minmax(0, 1fr); }
+#root .tk-clear { display: grid; gap: 4px; } #root .tk-clear b { font: 800 21px/1.15 var(--cx-display); letter-spacing: -0.02em; } #root .tk-clear span { color: var(--text-2); }
+#root .ts-rows { list-style: none; margin: 0; padding: 0; }
+#root .ts-pct { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--text-2); font-size: 16px; } #root .ts-pct b { font: 800 56px/1 var(--cx-display); letter-spacing: -0.04em; color: var(--text); }
+#root .ts-facts { margin: 0; display: grid; } #root .ts-facts > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 15px 0; border-bottom: 1.5px solid var(--line); } #root .ts-facts dt { color: var(--text-2); } #root .ts-facts dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+#root .ts-why { margin: 0; color: var(--text-2); line-height: 1.45; }
+@media (max-width: 767px) {
+  #root .sp-phone { gap: 14px; } #root .sp-who { margin: -14px 0 2px; color: var(--text-2); } #root .sp-who b { color: var(--text); } #root .sp-phone > .primary { min-height: 54px; }
+  #root .ps .an-card, #root .ps .an-item { border: 0; box-shadow: none; } #root .ps .an-card { padding: 0; background: none; } #root .ps .an-card > .section-head { display: none; } #root .ps .an-card > .an-item { padding: 0 0 16px; background: none; gap: 8px; } #root .ps .an-card > .an-item + .an-item { padding-top: 16px; border-top: 1.5px solid var(--line); border-radius: 0; } #root .ps .an-item strong { font-size: 19px; } #root .ps .an-item .an-body { font-size: 16px; line-height: 1.5; } #root .ps .an-item .caption { font-size: 14px; }
+  /* Materias: the five subjects in one look. The teacher and the course are one tap away. */
+  #root .sj-grid > .sj-card.sj-card:not(.sj-course-card) { padding: 10px 14px 11px; gap: 6px; transform: none; } #root .sj-card .sj-teacher:has(+ * .sh-due), #root .sj-card:has(.sh-due) .sj-teacher, #root .sj-grid > .sj-course-card { display: none; }
+  #root .sj-card > .glyph { font-size: 62px; } #root .subjects > .ph-plain:has(.ph-tabs) { margin-bottom: 0; }
 }
