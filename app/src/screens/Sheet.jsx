@@ -1,3 +1,5 @@
+import HomeRow from "../components/HomeRow.jsx";
+import PhoneScreen, { Options, Step, usePhone } from "../components/PhoneScreen.jsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Select } from "../components/Controls.jsx";
 import Icon from "../components/Icon.jsx";
@@ -395,12 +397,15 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
     });
     setFx({ name: "", expr: "", editing: null });
     setFxError(null);
+    setTool(null);
   };
   const removeFormula = (name) => { setFormulas((f) => ({ ...f, [ds]: (f[ds] ?? []).filter((x) => x.name !== name) })); if (fx.editing === name) setFx({ name: "", expr: "", editing: null }); };
-  const editFormula = (f) => { setFx({ name: f.name, expr: f.expr, editing: f.name }); setFxError(null); requestAnimationFrame(() => fxRef.current?.focus()); };
+  const editFormula = (f) => { setTool("formula"); setFx({ name: f.name, expr: f.expr, editing: f.name }); setFxError(null); requestAnimationFrame(() => fxRef.current?.focus()); };
 
   const copyText = async (text, what) => { try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(null), 1800); } catch { /* clipboard blocked */ } };
 
+  const phone = usePhone();
+  const [tool, setTool] = useState(null); // phone: "menu" | "plantillas" | "columnas" | "formula" | "pivot", each on its own screen
   if (mode === "guided") {
     return (
       <>
@@ -418,11 +423,18 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
 
   return (
     <div ref={rootRef} className={full ? "hd full" : "hd"}>
-      <header className="t-head">
-        <div><h1>Hoja de datos</h1><span className="caption">Todos los resultados como en Excel o Google Sheets. Arrastra para seleccionar celdas y ver su suma y promedio; usa el menú ▾ de cada columna para ordenar, filtrar, agrupar o fijarla.</span></div>
-        <button type="button" className="link" onClick={() => setMode("guided")}>Gráficas guiadas</button>
-      </header>
+      {!phone && (<header className="t-head">
+          <div><h1>Hoja de datos</h1><span className="caption">Todos los resultados como en Excel o Google Sheets. Arrastra para seleccionar celdas y ver su suma y promedio; usa el menú ▾ de cada columna para ordenar, filtrar, agrupar o fijarla.</span></div>
+          <button type="button" className="link" onClick={() => setMode("guided")}>Gráficas guiadas</button>
+        </header>)}
 
+      {phone ? (
+        <div className="hd-bar hd-pbar">
+          <Select aria-label="Qué ver" value={ds === "entregas" && !groupBy ? "todas" : ds} onChange={(v) => { const d = v === "todas" ? "entregas" : v; if (d !== ds) switchDs(d); if (d === "entregas" && !piv) groupOn(v === "todas" ? null : "Estudiante", v !== "todas"); }}
+            options={DATASETS.flatMap((d) => (d.id === "entregas" ? [{ value: "entregas", label: "Entregas por estudiante" }, { value: "todas", label: "Todas las entregas" }] : [{ value: d.id, label: d.label }]))} />
+          <button type="button" className="secondary" onClick={() => setTool("menu")}><Icon name="sliders" size={17} /> Herramientas</button>
+        </div>
+      ) : (
       <div className="hd-bar">
         <div className="seg-tabs hd-ds" role="tablist" aria-label="Tabla">
           {DATASETS.map((d) => <button key={d.id} type="button" role="tab" title={d.hint} aria-selected={ds === d.id} className={ds === d.id ? "on" : ""} onClick={() => switchDs(d.id)}>{d.label}</button>)}
@@ -443,8 +455,34 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
         <button type="button" className="secondary" disabled={!rows.length} onClick={() => copyText(tableText(shownCols, rows), "all")}>{copied === "all" ? "Copiada" : "Copiar"}</button>
         <button type="button" className="secondary" disabled={!rows.length} onClick={() => download(`Cóndor · ${piv ? "tabla dinámica" : DATASETS.find((d) => d.id === ds).label}.csv`, tableText(shownCols, rows, ","))}>CSV</button>
       </div>
+      )}
+      {phone && tool === "menu" && (
+        <PhoneScreen title="Herramientas" onClose={() => setTool((t) => (t === "menu" ? null : t))}>{(leave) => (
+          <div className="hm-list ps-rows"><ul>
+            <HomeRow icon="grid" color="#8AB4FF" title="Plantillas" sub="La hoja ya ordenada para una pregunta" onClick={() => leave(() => setTool("plantillas"))} />
+            {!piv && <HomeRow icon="eyeOff" color="#C79BFF" title="Columnas" sub={hidden.length ? `${allCols.length - hidden.length} de ${allCols.length} a la vista` : "Todas a la vista"} onClick={() => leave(() => setTool("columnas"))} />}
+            {!piv && <HomeRow icon="plus" color="#C8F04A" title="Columna con fórmula" sub={(formulas[ds] ?? []).length ? `${formulas[ds].length} creadas` : "Como en Excel"} onClick={() => leave(() => setTool("formula"))} />}
+            <HomeRow icon="panel" color="#FFB347" title="Tabla dinámica" sub={pivot ? "Puesta" : "Cruza dos columnas"} onClick={() => leave(() => { setPivotOpen(true); if (!pivot && withFx) setPivot({ row: withFx.columns.find((c) => c.type === "text")?.id, col: null, value: withFx.columns.find((c) => c.type === "num")?.id, how: "avg", minN: 1 }); setTool("pivot"); })} />
+            <HomeRow icon="chart" color="#5CD6B3" title={chart ? "Quitar la gráfica" : "Gráfica"} sub="De lo que se ve en la hoja" onClick={() => leave(() => { setChart(chart ? null : "bar"); setNarrowView("chart"); })} />
+            <HomeRow icon="book" color="#5CD6B3" title="Gráficas guiadas" sub="Paso a paso" onClick={() => leave(() => setMode("guided"))} />
+            <HomeRow icon="sliders" color="#FF8FBF" title={colors ? "Quitar los colores" : "Colores"} sub="Verde las notas altas, rojo las bajas" onClick={() => leave(() => setColors(!colors))} />
+            <HomeRow icon="expand" color="#E2E6DA" title={full ? "Salir de pantalla completa" : "Pantalla completa"} onClick={() => leave(toggleFull)} />
+            <HomeRow icon="repeat" color="#E2E6DA" title="Copiar la hoja" sub="Para pegarla en Excel o Google Sheets" disabled={!rows.length} onClick={() => leave(() => copyText(tableText(shownCols, rows), "all"))} />
+            <HomeRow icon="print" color="#E2E6DA" title="Descargar en CSV" disabled={!rows.length} onClick={() => leave(() => download(`Cóndor · ${piv ? "tabla dinámica" : DATASETS.find((d) => d.id === ds).label}.csv`, tableText(shownCols, rows, ",")))} />
+          </ul></div>)}
+        </PhoneScreen>
+      )}
+      {phone && tool === "plantillas" && (
+        <PhoneScreen title="Plantillas" onClose={() => setTool(null)}>{(leave) => <Options label="Plantillas" value={null} items={TEMPLATES.map((t) => ({ value: t.id, label: t.label }))} onPick={(v) => leave(() => applyTemplate(v))} />}</PhoneScreen>
+      )}
+      {phone && tool === "columnas" && (
+        <PhoneScreen title="Columnas" onClose={() => setTool(null)} footer={(leave) => <button type="button" className="primary" onClick={() => leave()}>Ver la hoja</button>}>
+          <Options label="Columnas a la vista" value={allCols.filter((c) => !hidden.includes(c.id)).map((c) => c.id)} items={allCols.map((c) => ({ value: c.id, label: c.name }))} onPick={(id) => setPref({ hidden: hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id] })} />
+        </PhoneScreen>
+      )}
 
-      {pivotOpen && pivot && (
+      {(phone ? tool === "pivot" : pivotOpen) && pivot && (
+        <Step title="Tabla dinámica" onClose={() => setTool(null)}>
         <div className="card t-card hd-pivot">
           <div className="hd-pivot-grid">
             <label className="field"><span className="label">Filas</span><Select aria-label="Filas" value={pivot.row ?? ""} onChange={(v) => setPivot({ ...pivot, row: v })} options={colOptions} /></label>
@@ -456,13 +494,15 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
             <span className="caption">«% de unos» sirve con la columna Acierto (1 = correcta): da el porcentaje de aciertos. Los filtros de la hoja se aplican antes.</span>
             <span className="hd-menu-row">
               <button type="button" className="secondary" onClick={(e) => setAddMenu({ rect: e.currentTarget.getBoundingClientRect(), tile: { kind: "pivot", ds, formulas: formulas[ds] ?? [], filters, pivot, w: 2, h: 2 } })}><Icon name="plus" size={14} /> Al tablero</button>
-              <button type="button" className="link" onClick={() => { setPivot(null); setPivotOpen(false); }}>Quitar tabla dinámica</button>
+              <button type="button" className="link" onClick={() => { setPivot(null); setPivotOpen(false); setTool(null); }}>Quitar tabla dinámica</button>
             </span>
           </div>
         </div>
+        </Step>
       )}
 
-      {!piv && (
+      {!piv && (!phone || tool === "formula") && (
+        <Step title="Columna con fórmula" onClose={() => setTool(null)}>
         <form className="hd-fx" onSubmit={addFormula}>
           <span className="hd-namebox" title="Celda activa" aria-label="Celda activa">{ref || "—"}</span>
           <span className="hd-fx-tag">fx</span>
@@ -496,6 +536,8 @@ export default function Sheet({ api, profile, courses, assignments, models = [],
           {fx.editing && <button type="button" className="secondary" onClick={() => setFx({ name: "", expr: "", editing: null })}>Cancelar</button>}
           <button type="submit" className="primary" disabled={!fx.expr.trim()}>{fx.editing ? "Guardar" : <><span className="hd-wide">Agregar columna</span><span className="hd-narrow">Agregar</span></>}</button>
         </form>
+        {phone && fxError && <p className="notice error" role="alert">{fxError}</p>}
+        </Step>
       )}
       {fxError && <p className="notice error" role="alert">{fxError}</p>}
       {!piv && (formulas[ds] ?? []).length > 0 && (

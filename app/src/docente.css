@@ -116,7 +116,7 @@
   #root .teacher:has(.ab) :is(.tl-top, .tl-bottom) { display: none; }
   #root .ab { min-height: calc(100dvh - 24px); } #root .teacher:has(.ab) .t-main { padding-bottom: 0; }
   body:has(.ab) { background: var(--surface); } #root .ab .ab-bank { padding: 0; } #root .ab > .ph-plain { margin: 0 0 0 -10px; gap: 0; } #root .ab .ph-back { border: 0; box-shadow: none; background: none; color: var(--text); } #root .ab h1 { font: 800 21px/1.15 Figtree, sans-serif; letter-spacing: -0.01em; text-transform: none; }
-  #root .ab .ph-step { gap: 4px; } #root .ab .pl-step { padding-left: 48px; margin-top: -10px; font-size: 14px; font-weight: 600; }
+  #root .ab .ph-step { gap: 4px; } #root .ab .pl-step { flex: 1 1 100%; padding-left: 48px; margin-top: -10px; font-size: 14px; font-weight: 600; }
   #root .ab-who .bq-course { padding: 0 13px; min-width: 60px; justify-content: center; }
   #root .ab-body { flex: 1; } #root .ab-body.card { border: 0; box-shadow: none; background: none; padding: 4px 0; align-content: start; }
   #root .ab-foot { width: calc(100% + 32px); margin: 0 -16px; padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); background: var(--surface); } #root .ab-foot > .primary { flex: 1; min-width: 0; }

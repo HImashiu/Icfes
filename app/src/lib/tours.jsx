@@ -90,18 +90,19 @@ function actividadesSteps({ openTour }) {
 
 function nuevaSteps() {
   return [
-    { id: "n-banco", target: "ab-bank", title: "1. Elige las preguntas", bullets: [
+    { id: "n-quien", title: "1. Para quién es", text: "Una cosa por pantalla: primero la clase (o varias), luego las preguntas, la fecha y al final revisas todo antes de asignar. «Atrás» vuelve sin perder nada." },
+    { id: "n-banco", target: "ab-bank", title: "2. Elige las preguntas", bullets: [
       "Cuadernillo: cualquier sesión del ICFES (S11-A, B, C…) o tus propias preguntas.",
       "Filtros: área, competencia, componente, tipo de texto y dificultad (estimada con IA); buscar por palabra o tema.",
       "Ver: mira la pregunta completa antes de agregarla.",
       "Las que ya vio el grupo se ocultan («ya usadas, ocultas») para no repetir.",
     ] },
-    { id: "n-auto", target: "ab-auto", title: "Agregar en bloque", bullets: [
+    { id: "n-auto", target: "ab-auto", title: "O que Cóndor las elija", bullets: [
       "Agregar las N: todas las que cumplen los filtros (por ejemplo, el cuadernillo completo).",
       "Elegir automáticamente: escribe cuántas y se escogen variadas.",
       "Según lo que el curso falla: propone las competencias donde tu curso tiene más errores.",
     ] },
-    { id: "n-form", target: "ab-form", title: "2. Tu asignación", bullets: [
+    { id: "n-form", target: "ab-form", title: "3. Fecha y opciones", bullets: [
       "Lista de preguntas: ordenar ↑↓, quitar, Vaciar, Ordenar como el cuadernillo; tiempo estimado y dificultad media.",
       "Avisos de preguntas que el grupo ya vio o que el colegio reservó: Quitar las repetidas, Quitar las bloqueadas o Usar igual.",
       "Cursos: asigna a varios cursos a la vez.",
@@ -113,21 +114,15 @@ function nuevaSteps() {
       "También como Diapositivas o Hoja de trabajo con las mismas preguntas.",
     ] },
     { id: "n-entrega", target: "ab-delivery", title: "En línea o en papel", text: "«En línea» se resuelve en el celular o el computador. «En papel» crea el cuadernillo impreso y las hojas de burbujas que luego escaneas con el celular." },
-    { id: "n-asignar", target: "ab-submit", title: "3. Asignar", text: "Al asignar te llevamos a la página de la actividad y verás un recibo con todo lo que se guardó. En papel, el botón dice «Crear e imprimir» y te lleva directo a imprimir." },
+    { id: "n-asignar", target: "ab-submit", title: "4. Revisa y asigna", text: "La última pantalla muestra todo junto; toca una línea para cambiarla. Al asignar te llevamos a la página de la actividad y verás un recibo con todo lo que se guardó. En papel, el botón dice «Crear e imprimir» y te lleva directo a imprimir." },
   ];
 }
 
 function actividadSteps({ activityId }) {
   const at = (tab) => (activityId ? { section: "actividad", id: activityId, tab } : null);
   return seen([
-    { id: "ap-steps", route: at("resultados"), target: "ap-steps", title: "El recorrido de la actividad", text: "Cada actividad muestra en qué va: Crear, Entregar, Recoger, Calificar y Resultados, con lo que falta en cada paso." },
-    { id: "ap-actions", target: "ap-actions", title: "Imprimir y escanear", text: "Cualquier actividad se puede imprimir y calificar con hojas escaneadas, aunque la hayas creado en línea." },
-    { id: "ap-tools", target: "ap-tools", title: "Lo de todos los días, en un toque", bullets: [
-      "Dar más tiempo o Reabrir: +1 día, +3 días, +1 semana u otra fecha; los estudiantes la ven de inmediato.",
-      "Recordar a quienes faltan: la lista de quién no ha entregado y un mensaje listo para publicar en la clase, copiar o enviar por WhatsApp.",
-      "Usar en otra clase: las mismas preguntas y ajustes en otros cursos, con sus propias fechas.",
-    ] },
-    { id: "ap-res", route: at("resultados"), target: "ap-tab-resultados", title: "Resultados", bullets: [
+    { id: "ap-steps", route: at("resultados"), target: "ap-steps", title: "Cómo va", text: "Arriba, cuántos entregaron, la nota promedio y el tiempo. Debajo, cada parte abre aparte." },
+    { id: "ap-res", route: at("resultados"), target: "part-preguntas|part-estudiantes", title: "Estudiantes y preguntas", bullets: [
       "Mapa y tabla por pregunta: Por número o Más falladas, filtrado por área.",
       "Autopsia de cada pregunta: qué eligió cada estudiante. Proyectar las más falladas en clase.",
       "Crear refuerzo con las más falladas.",
@@ -135,12 +130,18 @@ function actividadSteps({ activityId }) {
       "Salidas de la pestaña si monitoreaste el examen.",
       "Informe familiar con su enlace, Exportar CSV, CSV por pregunta, Imprimir o PDF, Cerrar ahora y Borrar.",
     ] },
-    { id: "ap-papel", route: at("papel"), target: "ap-tab-papel", title: "En papel", bullets: [
+    { id: "ap-papel", target: "part-papel", title: "Imprimir o escanear", bullets: [
+      "Cualquier actividad se puede imprimir y calificar con hojas escaneadas, aunque la hayas creado en línea.",
       "Pasarla a en línea o hacerla solo en papel, y cuándo conviene cada una.",
       "Plano del salón: versiones del cuadernillo y puestos.",
       "Cuadernillo, Hojas de respuestas y Escanear hojas (cámara del celular o fotos).",
     ] },
-    { id: "ap-cal", route: at("calificacion"), target: "ap-tab-calificacion", title: "Calificación", text: "El modelo de nota de esta actividad, si quieres uno distinto al de la clase: porcentaje, escala del colegio, estimado Saber 11, IRT o tu propia fórmula." },
+    { id: "ap-cal", target: "part-calificacion", title: "Calificación", text: "El modelo de nota de esta actividad, si quieres uno distinto al de la clase: porcentaje, escala del colegio, estimado Saber 11, IRT o tu propia fórmula." },
+    { id: "ap-tools", target: "part-mas", title: "Más: lo de todos los días", bullets: [
+      "Dar más tiempo o Reabrir: +1 día, +3 días, +1 semana u otra fecha; los estudiantes la ven de inmediato.",
+      "Recordar a quienes faltan: la lista de quién no ha entregado y un mensaje listo para publicar en la clase, copiar o enviar por WhatsApp.",
+      "Usar en otra clase: las mismas preguntas y ajustes en otros cursos, con sus propias fechas.",
+    ] },
   ]);
 }
 

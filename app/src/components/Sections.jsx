@@ -17,7 +17,7 @@ export default function Sections({ items, children, label, start = null, all = f
     <div className="sx">
       <div className="sx-side">
         <nav className="card hm-list" aria-label={label}>
-          <ul>{items.map(({ id: k, ...row }) => <HomeRow key={k} {...row} on={!phone && k === id} onClick={row.onClick ?? (() => setOpen(k))} />)}</ul>
+          <ul>{items.map(({ id: k, ...row }) => <HomeRow key={k} tour={`part-${k}`} {...row} on={!phone && k === id} onClick={row.onClick ?? (() => setOpen(k))} />)}</ul>
         </nav>
         {foot}
       </div>

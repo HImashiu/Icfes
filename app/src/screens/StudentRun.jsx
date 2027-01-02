@@ -1,3 +1,4 @@
+import { usePhone } from "../components/PhoneScreen.jsx";
 import { useMemo, useState } from "react";
 import { areaColor } from "../lib/brand.js";
 import { fmtDuration, studentRun } from "../lib/studentRun.js";
@@ -21,10 +22,10 @@ export default function StudentRun({ name, attempts, questions, answerKey, avgTi
 
   return (
     <div className="card t-card student-run" id="student-run" aria-label={`Detalle de ${name}`}>
-      <div className="section-head">
+      {!usePhone() && (<div className="section-head">
         <strong>{name}</strong>
         <button type="button" className="link" onClick={onClose}>Cerrar</button>
-      </div>
+      </div>)}
       {attempts.length > 1 && (
         <label className="field">
           <span className="label">Intento</span>
@@ -38,7 +39,7 @@ export default function StudentRun({ name, attempts, questions, answerKey, avgTi
       </p>
       <div className="d-kpis">
         <Kpi label="Aciertos" value={`${run.correct}/${questions.length}`} hint={`${run.wrong} falladas · ${run.blank} en blanco`} />
-        <Kpi label="Tiempo total" value={fmtDuration(attempt?.duration_sec)} />
+        <Kpi label="Tiempo total" value={attempt?.duration_sec >= 600 ? fmtDuration(Math.round(attempt.duration_sec / 60) * 60).replace(" 00 s", "") : fmtDuration(attempt?.duration_sec)} />
         <Kpi label="Por pregunta" value={run.hasTimes ? fmtDuration(run.avgSec) : null} hint={run.hasTimes ? "promedio" : undefined} />
         <Kpi label="Pistas" value={String(run.hints)} hint={run.changed ? `${run.changed} con respuesta cambiada` : undefined} />
       </div>

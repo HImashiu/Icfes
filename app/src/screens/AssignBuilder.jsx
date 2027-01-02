@@ -129,7 +129,9 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
   // Question control: what the school already used, the holds and the rules. fresh = list only questions these
   // students have not met (the default); reserve = a simulacro reserves its questions and hides them from practice.
   const [qc, setQc] = useState(null);
-  const [fresh, setFresh] = useState(true);
+  // A live game or a lesson on the board goes over questions the class may have met already, so nothing is hidden there.
+  const again = Boolean(live || lesson);
+  const [fresh, setFresh] = useState(!again);
   const [reserve, setReserve] = useState(true);
   useEffect(() => { let on = true; loadQuestionControl(api).then((v) => on && setQc(v), () => on && setQc(null)); return () => { on = false; }; }, [api]);
 
@@ -190,8 +192,8 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
   };
   const toggle = (k) => (picked.includes(k) ? setPicked(picked.filter((x) => x !== k)) : add([k]));
   const autoFill = () => {
-    // The automatic pick never takes a question these students already met, whatever the "fresh" switch says.
-    const keys = autoPick(filtered.filter((i) => !stale(i.key)), autoCount, { balance: filter.areas.length !== 1 });
+    // The automatic pick never gives students work with a question they already met, whatever the "fresh" switch says.
+    const keys = autoPick(again ? filtered : filtered.filter((i) => !stale(i.key)), autoCount, { balance: filter.areas.length !== 1 });
     setPicked((mates ? withGroupMates(keys, items) : keys).filter((k) => !blocked(k)));
     setAutoOpen(false);
   };
@@ -366,7 +368,7 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
       )}
       {picked.length === 0 && (
         <div className="card hm-list" data-tour="ab-auto"><ul>
-          <HomeRow icon="bolt" color="#C8F04A" title="Que Cóndor las elija" sub="Tú dices cuántas" onClick={() => setAutoOpen(true)} />
+          <HomeRow icon="bolt" color="#C8F04A" title="Que Cóndor las elija" sub={filtered.length ? "Tú dices cuántas" : "No quedan preguntas nuevas aquí"} disabled={!filtered.length} onClick={() => setAutoOpen(true)} />
         </ul></div>
       )}
       <div className="bq-search">
@@ -417,7 +419,8 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
           );
         })}
         {filtered.length === 0 && !loading && (
-          <li className="caption">{hiddenStale ? "Estos estudiantes ya vieron todas las preguntas que cumplen estos filtros. Prueba otro cuadernillo u otra área, o muestra las ya usadas." : "Ninguna pregunta cumple estos filtros."}</li>
+          <li className="ab-none"><p>{hiddenStale ? "Estos estudiantes ya vieron todas las preguntas de aquí." : "Ninguna pregunta cumple estos filtros."}</p>
+            {hiddenStale > 0 && <button type="button" className="secondary" onClick={() => setFresh(false)}>Mostrar las {hiddenStale} ya usadas</button>}</li>
         )}
       </ul>
       {filtered.length > limitShown && <button type="button" className="secondary" onClick={() => setLimitShown(limitShown + PAGE)}>Ver más · quedan {filtered.length - limitShown}</button>}
@@ -630,7 +633,7 @@ export default function AssignBuilder({ api, courses, exams, fetchExam, guard, o
           footer={<button type="button" className="primary" disabled={filtered.length === 0 || !autoCount} onClick={autoFill}>Elegir automáticamente</button>}>
           <div className="ab-many">
             {HOW_MANY.map((k) => <button key={k} type="button" aria-pressed={autoCount === String(k)} className={autoCount === String(k) ? "on" : ""} onClick={() => setAutoCount(String(k))}>{k}</button>)}
-            <input aria-label="Cantidad automática" inputMode="numeric" value={autoCount} onChange={(e) => setAutoCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+            <input aria-label="Cantidad automática" placeholder="Otra" inputMode="numeric" value={HOW_MANY.some((k) => String(k) === autoCount) ? "" : autoCount} onChange={(e) => setAutoCount(e.target.value.replace(/\D/g, "").slice(0, 3))} />
           </div>
           <button type="button" className="link" disabled={filtered.length === 0} onClick={() => { add(filtered.map((i) => i.key)); setAutoOpen(false); }}>Agregar las {filtered.length}</button>
           {courses.length > 0 && tagged && <button type="button" className="link" disabled={!bundle} onClick={findWeak}>Buscar lo que más le cuesta al curso</button>}

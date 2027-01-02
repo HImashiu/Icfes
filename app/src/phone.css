@@ -47,7 +47,7 @@
 #root .ps .field:has(> .ui-select) { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); }
 #root .ps .field:has(> .ui-select) > .label { flex: none; margin: 0; font-size: 17px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
 #root .ps :is(.field > .ui-select, .fl-stack > .ui-select) { min-height: 56px; padding: 0; border: 0; box-shadow: none; background: none; border-radius: 0; color: var(--text-2); }
-#root .ps .field > .ui-select { flex: 0 1 auto; width: auto; min-width: 0; text-align: right; }
+#root .ps .field > .ui-select { flex: 1 1 0; width: 0; min-width: 0; } #root .ps .field > .ui-select > .ui-select-value { text-align: right; }
 #root .ps .fl-stack > .ui-select { border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 700; color: var(--text); }
 #root .ps :is(.st-panel, .st-fields, .fl-stack) { gap: 0; } #root .ps .st-panel { gap: 18px; }
 #root .ps-q { font: 800 24px/1.15 var(--cx-display); } #root .ps-list.many li [aria-selected="true"] { font-weight: 700; }
@@ -56,3 +56,38 @@
 #root .sx-open .ps-list { margin: 0; } #root .order-row button svg { transform: rotate(90deg); }
 @media (max-width: 767px) { #root .cp-go, #root .cp-go .primary { width: 100%; } }
 @media (min-width: 768px) { #root .sx-open .ps-list button { border-radius: 14px; } }
+/* A page reached from another (it has the arrow back) looks like those screens too: white, its name, no boxes, no bar. */
+@media (max-width: 767px) {
+  body:has(#root .ph-step .ph-back) { background: var(--surface); }
+  #root:has(.ph-step .ph-back) :is(.bottom-nav, .tl-bottom) { display: none; }
+  #root .ph-plain:has(.ph-step) { min-height: 44px; margin: 0 0 8px -12px; gap: 2px 10px; }
+  #root .ph-plain .ph-step { gap: 6px; flex: 1 1 auto; } #root .ph-step .ph-back { border: 0; box-shadow: none; background: none; color: var(--text); }
+  #root .ph-step h1 { font: 800 21px/1.15 Figtree, sans-serif; letter-spacing: -0.01em; text-transform: none; }
+  #root .ph-plain:has(.ph-step) > .td-date { margin-left: 50px; }
+  #root .pf-open, #root .pf-open.card, #root:has(.ph-step .ph-back) :is(.sx-side > .hm-list, .ar2 .hm-list, .ap .hm-list, .cp .hm-list) { border: 0; box-shadow: none; padding: 0; background: none; border-radius: 0; }
+  #root .ps-rows .hm-row-go { min-height: 62px; }
+}
+/* The white page is the card: its sections are told apart by space, not by more frames. */
+@media (max-width: 767px) {
+  #root:has(.ph-step .ph-back) :is(.card.hm-list, .card.t-card, .card.td-card, .card.sy-summary, .sy-days, .card.pg-tests, .card.pg-report, .card.gr-levels, .card.alb-next, .card.fr-empty):not(.ps *) { border: 0 !important; box-shadow: none !important; background: none; padding: 0 !important; border-radius: 0; }
+  #root:has(.ph-step .ph-back) :is(.td, .ai, .sy-wrap, .sy-side, .tl-page) { gap: 22px; }
+  /* Choices like the phone's own settings: the name on the left, what is chosen on the right. */
+  #root .pf-goal, #root .pf-open .gr-grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0; }
+  #root :is(.pf-goal, .pf-open .gr-grid2) > label { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 60px; border-bottom: 1.5px solid var(--line); }
+  #root :is(.pf-goal, .pf-open .gr-grid2) > label > span:first-child { flex: none; font: 700 16px/1.25 Figtree, sans-serif; color: var(--text); }
+  #root :is(.pf-goal, .pf-open .gr-grid2) :is(.ui-select, .ui-date) { flex: 0 1 auto; width: auto; min-width: 0; min-height: 52px; padding: 0; border: 0; box-shadow: none; background: none; color: var(--text-2); text-align: right; }
+  #root .pf-open .gr-row { display: grid; gap: 10px; width: 100%; margin-top: 8px; } #root .pf-open .gr-row > * { width: 100%; min-height: 52px; }
+  #root .ps .gr-grid2 { grid-template-columns: minmax(0, 1fr); gap: 16px; } #root .ps .gr-grid2 input { width: 100%; } #root .su-left-out { margin-top: 14px; }
+}
+@media (max-width: 767px) {
+  #root :is(.pf-goal, .pf-open .gr-grid2) :is(.ui-select, .ui-date) { flex: 1 1 auto; justify-content: flex-end; } #root :is(.pf-goal, .gr-grid2) .ui-select-value { text-align: right; }
+  #root .hd-pbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; } #root .hd-pbar > * { min-height: 48px; }
+  #root .ps .hd-fx { position: static; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); border: 0; padding: 0; } #root .ps .hd-fx :is(.hd-namebox, .hd-fx-tag) { display: none; } #root .ps .hd-fx :is(input, button, .hd-fx-box) { width: 100%; max-width: none; min-height: 50px; }
+  #root .ps .hd-fx .hd-fx-name { display: block; } #root .ps .hd-pivot-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; } #root .ps .hd-pivot-foot .secondary { min-height: 48px; }
+}
+@media (max-width: 767px) {
+  #root .ps .atl-dates { grid-template-columns: minmax(0, 1fr); gap: 0; } #root .ps .atl-dates .ui-date { flex: 1 1 0; width: 0; }
+  #root .ps .report-actions:last-child { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } #root .ps .report-actions:last-child > .primary { order: -1; min-height: 54px; }
+  #root .ps #student-run { border: 0; box-shadow: none; padding: 0; background: none; } #root .ps #student-run .d-kpi b, #root .ps #student-run strong { overflow-wrap: normal; }
+}
+#root .ab-none { display: grid; gap: 12px; justify-items: start; padding: 18px 0; border: 0; } #root .ab-none p { margin: 0; font-weight: 600; }
