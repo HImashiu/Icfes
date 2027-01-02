@@ -38,6 +38,7 @@ import { demoEnabled, setDemo } from "../demo/mode.js";
 import { ActivityList, ActivityRow, KIND_TABS, NewActivityMenu, activityProgress } from "./teacher/Activities.jsx";
 import FilterBar from "../components/FilterBar.jsx";
 import Rows from "../components/Rows.jsx";
+import SignOut from "../components/SignOut.jsx";
 import ContextSwitcher from "../components/ContextSwitcher.jsx";
 import Receipt, { Novedades } from "../components/Receipt.jsx";
 import { createWorkspaceStore } from "../lib/workspaceStore.js";
@@ -222,6 +223,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
   // The sidebar folds down to an icon rail and back; the choice is remembered on this device.
   // Tutorial, every function and the example data live under one «Ayuda» entry (open while the example is on).
   const [help, setHelp] = useState(() => demoEnabled);
+  const [leaving, setLeaving] = useState(false); // «¿Cerrar sesión?»
   const [more, setMore] = useState(false); // the phone bar's «Más»
   const [rail, setRail] = useState(() => { try { return localStorage.getItem("condor.teacher.rail") === "1"; } catch { return false; } });
   const toggleRail = () => setRail((v) => { try { localStorage.setItem("condor.teacher.rail", v ? "0" : "1"); } catch { /* storage blocked */ } return !v; });
@@ -304,6 +306,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
                 <button type="button" role="menuitem" onClick={() => { setMenu(false); setTour({ id: "completo" }); }}><Icon name="map" size={16} /> Ayuda: todas las funciones</button>
                 <ExampleDataSwitch className="tl-menu-switch" />
                 <button type="button" role="menuitem" onClick={() => { setMenu(false); onExit(); }}><Icon name="left" size={16} /> App de estudiante</button>
+                <button type="button" role="menuitem" onClick={() => { setMenu(false); setLeaving(true); }}><Icon name="exit" size={16} /> Cerrar sesión</button>
               </span>
             )}
           </span>
@@ -416,7 +419,7 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
           )}
           {r.section === "colegio" && r.tab === "calificacion" && <GradingSettings api={baseApi} profile={profile} courses={allCourses} assignments={allAssignments} models={models} reloadModels={reloadModels} guard={guard} setNotice={setNotice} fetchExam={fetchExam} />}
           {r.section === "colegio" && r.tab === "ajustes" && <SchoolSettings api={baseApi} profile={profile} settings={settings} school={colegio?.school} guard={guard} setNotice={setNotice} reload={reloadAll} log={log} />}
-          {r.section === "cuenta" && <MyAccount api={baseApi} profile={profile} courses={allCourses} members={members} grants={grants} guard={guard} setNotice={setNotice} onExit={onExit} />}
+          {r.section === "cuenta" && <MyAccount api={baseApi} profile={profile} courses={allCourses} members={members} grants={grants} guard={guard} setNotice={setNotice} onExit={onExit} onSignOut={() => setLeaving(true)} />}
         </div>
       </main>
 
@@ -445,10 +448,13 @@ export default function TeacherLive({ auth, exams, fetchExam, onExit }) {
             <HomeRow icon="user" color="#C79BFF" title="Mi cuenta" sub={`${profile.full_name || profile.email} · ${admin ? "Coordinación" : "Docente"}`} onClick={() => openSection("cuenta")} />
             <HomeRow icon="map" color="#5CD6B3" title="Ayuda" sub="Todas las funciones, paso a paso" onClick={() => { setMore(false); setTour({ id: "completo" }); }} />
             <HomeRow icon="left" color="#FF8A7A" title="App de estudiante" sub={trial ? `Prueba gratis · ${trialLine}` : "Lo que ven tus estudiantes"} onClick={() => { setMore(false); onExit(); }} />
+            <HomeRow icon="exit" color="#DCE5D6" title="Cerrar sesión" sub={profile.email} onClick={() => setLeaving(true)} />
           </ul></div>
           <ExampleDataSwitch className="tl-menu-switch" />
         </PhoneScreen>
       )}
+
+      {leaving && <SignOut email={profile.email} onSignOut={auth.signOut} onClose={() => setLeaving(false)} />}
 
       {tour && loaded && (() => {
         const ctx = {

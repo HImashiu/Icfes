@@ -175,7 +175,7 @@ export function SchoolSettings({ api, profile, settings, school, guard, setNotic
 }
 
 // Mi cuenta, for every teacher: name, role, and exactly what they can edit and only see.
-export function MyAccount({ api, profile, courses, members, grants, guard, setNotice, onExit }) {
+export function MyAccount({ api, profile, courses, members, grants, guard, setNotice, onExit, onSignOut }) {
   const [name, setName] = useState(profile.full_name ?? "");
   const access = useMemo(() => accessOf(profile, { courses, members, grants: grants ?? [] }), [profile, courses, members, grants]);
   const admin = profile.role === "school_admin";
@@ -194,7 +194,7 @@ export function MyAccount({ api, profile, courses, members, grants, guard, setNo
         </label>
         <div className="aj-field"><span>Correo</span><span>{profile.email}</span></div>
         <div className="aj-field"><span>Rol</span><span>{ROLE_LABEL[profile.role] ?? profile.role}{admin ? " · ves y editas todo el colegio" : ""}</span></div>
-        <div className="cg-row"><button type="button" className="secondary" onClick={onExit}>Ir a la app de estudiante</button></div>
+        <div className="cg-row"><button type="button" className="secondary" onClick={onExit}>Ir a la app de estudiante</button>{onSignOut && <button type="button" className="secondary" onClick={onSignOut}>Cerrar sesión</button>}</div>
       </section>
       <section className="card t-card">
         <h2>Mis permisos</h2>

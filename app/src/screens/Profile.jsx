@@ -3,6 +3,7 @@ import ScreenHead from "../components/ScreenHead.jsx";
 import HomeRow from "../components/HomeRow.jsx";
 import Icon from "../components/Icon.jsx";
 import TeacherCode from "../components/TeacherCode.jsx";
+import SignOut from "../components/SignOut.jsx";
 import DeleteAccount from "../components/DeleteAccount.jsx";
 import GrowthProfile, { InstallRow } from "./growth/GrowthProfile.jsx";
 import { demoEnabled } from "../demo/mode.js";
@@ -28,6 +29,7 @@ export default function Profile({ step = null, onStep, plus = null, teacherCodeE
   const own = ready && !demoEnabled; // an account with the server behind it
   const student = own && !staff;
   const [school, setSchool] = useState(false);
+  const [leaving, setLeaving] = useState(false); // «¿Cerrar sesión?»
   const [sound, setSound] = useState(soundOn);
   const pickSound = (on) => { setSoundOn(on); setSound(on); if (on) play("correct"); };
   const ins = useMemo(() => practiceInsights(loadHistory()), []);
@@ -67,7 +69,9 @@ export default function Profile({ step = null, onStep, plus = null, teacherCodeE
         {student && door("certificado", "trophy", "#FFD84D", "Certificado de práctica", "Para tu hoja de vida")}
         {student && !auth.profile.school_id && door("familia", "chat", "#8AB4FF", "Para tu familia", "Un enlace con tu avance")}
         {door("ajustes", "sliders", "#DCE5D6", "Ajustes", ready && !staff ? "Tema, sonidos, cuenta docente" : "Tema y sonidos")}
+        {ready && auth.status !== "demo" && <HomeRow icon="exit" color="#FF8A7A" title="Cerrar sesión" sub={auth.profile.email} onClick={() => setLeaving(true)} />}
       </ul>
+      {leaving && <SignOut email={auth.profile?.email} onSignOut={auth.signOut} onClose={() => setLeaving(false)} />}
 
       <section className="card pf-open" aria-labelledby="pf-open">
         <h2 id="pf-open">{NAME[open]}</h2>
@@ -116,7 +120,6 @@ export default function Profile({ step = null, onStep, plus = null, teacherCodeE
             {school && <Popup title="Mi colegio" onClose={() => setSchool(false)}><GrowthProfile profile={auth.profile} section="colegio" /></Popup>}
             {student && <TeacherCode onDone={onTeacher} error={teacherCodeError} />}
             <button type="button" className="quick-row" onClick={onReports}><Icon name="flag" /><span>Mis reportes de errores</span><Icon name="right" /></button>
-            {ready && auth.status !== "demo" && <button type="button" className="quick-row" onClick={auth.signOut}><Icon name="user" /><span>Cerrar sesión</span><Icon name="right" /></button>}
             {own && <DeleteAccount onPlans={() => onGo?.("plans")} />}
           </div>
         )}

@@ -359,3 +359,6 @@
 /* Planes for whoever already has Plus: their plan first, what they paid beside it, and the shop closed until asked for. */
 @media (max-width: 379px) { #root .ph-plain { gap: 8px; } #root .ph-plain h1 { font-size: 23px; } #root .ph-plain .ph-tabs { gap: 5px; } #root .ph-plain .ph-tab { padding: 0 9px; font-size: 13.5px; } #root .su-tile .glyph { font-size: 22px; } #root .su-tile strong { font-size: 14.5px; } }
 @media (max-width: 379px) { #root .hm-areas button { padding: 11px 9px; } #root .hm-areas b { font-size: 15.5px; } #root .hm-areas button > span:not(.glyph) { font-size: 12px; white-space: nowrap; } }
+
+/* «¿Cerrar sesión?» */
+#root .so-go { width: 100%; margin-top: 18px; flex: none; }

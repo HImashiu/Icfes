@@ -163,8 +163,10 @@ export function AuthProvider({ children }) {
       },
       signOut: async () => {
         if (demoEnabled) { window.location.search = ""; return; }
+        // Without internet the session would still be here on the next visit: say so instead of pretending.
+        const { error } = await supabase.auth.signOut();
+        if (error) throw error;
         forgetWarm();
-        await supabase.auth.signOut();
         setState({ status: "signed-out", profile: null, user: null, error: null });
       },
     }),

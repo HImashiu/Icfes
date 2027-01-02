@@ -414,7 +414,7 @@ export function studentTour(id, { name = null, signedIn = true } = {}) {
       { id: "pf", target: "snav-profile", title: "Perfil", bullets: [
         "Mi meta: la fecha de tu Saber 11, tu XP diaria y el puntaje al que quieres llegar.",
         "Tu plan, tus invitados, los recordatorios, tu certificado y el enlace para tu familia.",
-        "Ajustes: tema, sonidos, tu colegio, tus reportes de errores y cerrar sesión.",
+        "Ajustes: tema, sonidos, tu colegio y tus reportes de errores. Cerrar sesión está al final de la lista.",
         "Si eres docente, en Ajustes escribes tu código para abrir el panel docente.",
       ], final: true },
     ] },
