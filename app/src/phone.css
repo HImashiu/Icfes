@@ -104,3 +104,17 @@
   #root .al > .lb { gap: 8px; } #root .al > .lb > .segmented > .seg { padding-inline: 6px; gap: 4px; font-size: 13px; } #root .al > .lb > .segmented .seg-n { padding-inline: 4px; font-size: 11.5px; } #root .al > .lb > .segmented ~ .fl-btn { padding-inline: 11px; }
   #root .td-nums:has(> :nth-child(3):last-child) b { font-size: 24px; } #root .td-nums b { font-size: 27px; }
 }
+/* Amigos: one line per friend; the friend's own screen has the numbers straight on the page */
+#root :is(.fr-rows, .fr-doors) { margin: 0; list-style: none; padding-block: 4px; }
+#root .fr-stack:has(> .fr-rows) > .section-head { margin: 8px 0 -4px; }
+#root .fr-rows .hm-row-ico:has(.fr-avatar) { background: none; border: 0; box-shadow: none; }
+#root .fr-one { list-style: none; margin: 0; padding: 0; } #root .fr-one > .fr-friend { padding: 0; border: 0; background: none; box-shadow: none; gap: 22px; animation: none; }
+#root .fr-one .fr-avatar, #root .fr-one .fr-friend-name strong { display: none; } #root .fr-one .fr-friend-head { justify-content: space-between; }
+#root .fr-one .fr-stats { grid-template-columns: 1fr 1fr; gap: 20px 16px; } #root .fr-one .fr-stat { border: 0; padding: 0; column-gap: 10px; } #root .fr-one .fr-stat .caption { font-size: 14px; }
+#root .fr-one .fr-friend-foot { padding-top: 14px; border-top: 1.5px solid var(--line); }
+/* Amigos: the code and what friends see, each on its own screen: no frame, no name of one's own */
+#root .ps-body > :is(.fr-me, .fr-share) { padding: 0; border: 0; background: none; box-shadow: none; gap: 14px; }
+#root .ps-body > .fr-me .fr-me-head, #root .ps-body > .fr-share > .section-head { display: none; }
+#root .ps-body > .fr-me .fr-code { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; } #root .ps-body > .fr-me .fr-code code { grid-column: 1 / -1; justify-self: start; }
+#root .ps-body > .fr-me .fr-code > :not(code) { min-height: 50px; justify-content: center; font-size: 15.5px; }
+#root .ps-body > .fr-me .fr-add { display: grid; gap: 8px; margin-top: 10px; padding-top: 22px; border-top: 1.5px solid var(--line); }

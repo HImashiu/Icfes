@@ -68,7 +68,7 @@ Para vender a todos falta lo mismo que en la página: permiso escrito del ICFES,
 
 ## Ficha de la tienda
 
-Imágenes en `android/store/`, la portada con el logo de `Wordmark.jsx`. No muestran preguntas del ICFES.
+Imágenes en `android/store/`, la portada con el logo de `Wordmark.jsx`. No muestran preguntas del ICFES. Si cambia el diseño de la app, se rehacen todas (y las del sitio) con `node scripts/app-pictures.cjs`.
 
 **Título** (30): `Cóndor: ICFES Saber 11`
 **Descripción corta** (80): `Practica para el Saber 11 todos los días y descubre qué te falta estudiar.`

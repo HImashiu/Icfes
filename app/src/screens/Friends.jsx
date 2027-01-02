@@ -63,24 +63,43 @@ export default function Friends({ tab = "amigos", onTab, profileName, addCode = 
 // ------------------------------------------------------------------------------------------------ friends tab
 
 function FriendsTab({ data, groups, addCode, reload, setData, onOpenParches }) {
-  const { me, friends, incoming, outgoing, cheers, invites } = data;
+  const { me, incoming, outgoing, cheers, invites } = data;
+  const friends = useMemo(() => [...data.friends].sort((a, b) => a.name.localeCompare(b.name, "es")), [data.friends]);
+  const phone = usePhone();
+  const [door, setDoor] = useState(addCode ? "agregar" : null); // on a phone, each of the two cards is a screen of its own
+  const [seen, setSeen] = useState(null); // the friend whose screen is open
+  const friend = friends.find((f) => f.id === seen);
+  const share = (v) => setData((d) => ({ ...d, me: { ...d.me, share: v } }));
   return (
     <div className="fr-stack">
       {cheers.length > 0 && <CheersBanner cheers={cheers} onDone={() => { friendsApi.seenCheers().catch(() => null); setData({ ...data, cheers: [] }); }} />}
       {(incoming.length > 0 || invites.length > 0) && <Requests incoming={incoming} invites={invites} reload={reload} onOpenParches={onOpenParches} />}
-      <div className="fr-two">
-        {me && <MyCard me={me} addCode={addCode} reload={reload} />}
-        {me && <Sharing me={me} onChange={(share) => setData({ ...data, me: { ...me, share } })} />}
-      </div>
+      {me && !phone && <div className="fr-two"><MyCard me={me} addCode={addCode} reload={reload} /><Sharing me={me} onChange={share} /></div>}
+      {phone && friend && <PhoneScreen title={friend.name} onClose={() => setSeen(null)}><ul className="fr-one"><FriendCard f={friend} me={me} groups={groups} reload={reload} /></ul></PhoneScreen>}
+      {me && phone && door === "agregar" && <PhoneScreen title="Agregar a un amigo" onClose={() => setDoor(null)}><MyCard me={me} addCode={addCode} reload={reload} /></PhoneScreen>}
+      {me && phone && door === "comparte" && <PhoneScreen title="Qué ven tus amigos" onClose={() => setDoor(null)}><Sharing me={me} onChange={share} /></PhoneScreen>}
       <div className="section-head"><span className="label">Tus amigos</span>{friends.length > 0 && <span className="caption">{plural(friends.length, ["amigo", "amigos"])} · en orden alfabético</span>}</div>
       {friends.length === 0 ? (
         <div className="card fr-empty">
           <Mascot size={72} pose="normal" idle />
           <div><strong>Practicar con amigos es más fácil</strong><span className="caption">Comparte tu código. Cuando te acepten, se pueden animar y llevar una racha juntos.</span></div>
         </div>
+      ) : phone ? (
+        <ul className="card hm-list fr-rows">
+          {friends.map((f) => (
+            <HomeRow key={f.id} tile={<Avatar name={f.name} size={42} />} title={f.name} onClick={() => setSeen(f.id)}
+              sub={f.share === "nada" ? "Comparte solo su nombre" : `${f.today ? "Practicó hoy" : "Aún no practica hoy"}${f.streak > 1 ? ` · ${f.streak} días de racha` : ""}`} />
+          ))}
+        </ul>
       ) : (
         <ul className="fr-list">
           {friends.map((f) => <FriendCard key={f.id} f={f} me={me} groups={groups} reload={reload} />)}
+        </ul>
+      )}
+      {me && phone && (
+        <ul className="card hm-list fr-doors">
+          <HomeRow icon="plus" color="#C8F04A" title="Agregar a un amigo" sub={`Tu código: ${me.code}`} onClick={() => setDoor("agregar")} />
+          <HomeRow icon="lock" color="#8CB8FF" title="Qué ven tus amigos" sub={SHARE_LEVELS.find((l) => l.id === me.share)?.label} onClick={() => setDoor("comparte")} />
         </ul>
       )}
       {outgoing.length > 0 && (

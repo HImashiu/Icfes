@@ -2451,6 +2451,7 @@ button.small, .primary.small, .secondary.small { min-height: 34px; padding: 6px 
 body:has(.bottom-nav) .demo-banner { bottom: 84px; }
 @media (min-width: 768px) { body:has(.bottom-nav) .demo-banner { bottom: 10px; } }
 @media (max-width: 720px) { .demo-banner .demo-banner-text { display: none; } }
+@media (max-width: 389px) { #root .demo-banner.demo-banner { gap: 6px; padding-inline: 10px 6px; font-size: 12px; } #root .demo-banner .demo-side .seg, #root .demo-banner .demo-off.demo-off { padding-inline: 8px; } }
 
 @media (max-width: 1000px) {
   .sjp-hero { grid-template-columns: minmax(0, 1fr); }

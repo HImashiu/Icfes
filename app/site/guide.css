@@ -64,7 +64,7 @@
 
 /* The closing call to action: a dark green panel. */
 .guide main > .section:not(.guide-head) { padding-bottom: 90px; }
-.guide .section .price { background: var(--g1); color: #F2F5EF; border: 0; border-radius: 30px; box-shadow: 0 8px 0 var(--ink); padding: 36px 30px; }
+.guide .section .price { background: #0D110F; color: #F2F5EF; border: 0; border-radius: 30px; box-shadow: 0 8px 0 var(--ink); padding: 36px 30px; }
 .guide .section .price h2 { font: 800 clamp(28px, 4vw, 44px)/1 var(--display); text-transform: uppercase; letter-spacing: -0.015em; color: #F2F5EF; }
 .guide .section .price p { color: rgba(242, 245, 239, 0.82); }
 

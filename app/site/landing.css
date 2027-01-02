@@ -165,17 +165,17 @@
 .sec-head { text-align: center; margin-bottom: 56px; }
 .stack { display: grid; gap: 28px; }
 .sc { position: sticky; top: calc(96px + var(--k) * 58px); padding-top: 52px; }
-.sc-tab { position: absolute; top: 0; left: calc(var(--k) * clamp(150px, 20vw, 230px)); display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 26px 6px; border-radius: 22px 22px 0 0; background: var(--sc); color: #F2F5EF; font-weight: 800; font-size: 16px; }
+.sc-tab { position: absolute; top: 0; left: calc(var(--k) * clamp(150px, 20vw, 230px)); display: inline-flex; align-items: center; gap: 8px; height: 56px; padding: 0 26px 6px; border-radius: 22px 22px 0 0; background: var(--sc); color: var(--ink); font-weight: 800; font-size: 16px; }
 .sc-tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.sc-body { display: grid; gap: 28px; align-items: center; padding: 36px; border-radius: 0 28px 28px 28px; background: var(--sc); color: #F2F5EF; min-height: 420px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3); }
+.sc-body { display: grid; gap: 28px; align-items: center; padding: 36px; border-radius: 0 28px 28px 28px; background: var(--sc); color: var(--ink); min-height: 420px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.3); }
 .sc:not(:first-child) .sc-body { border-top-left-radius: 28px; }
 @media (min-width: 900px) { .sc-body { grid-template-columns: 1fr 1fr; padding: 44px 48px; } }
 .sc h3 { font: 800 clamp(30px, 4.4vw, 54px)/0.98 var(--display); text-transform: uppercase; letter-spacing: -0.03em; margin: 0 0 22px; }
 .ast { list-style: none; padding: 0; margin: 0 0 26px; display: grid; gap: 10px; font-size: 18px; }
 .ast li { position: relative; padding-left: 28px; }
-.ast li::before { content: "✱"; position: absolute; left: 0; top: -1px; color: var(--accent); font-weight: 800; }
-.sc-art { position: relative; height: 340px; border-radius: 20px; background: rgba(255, 255, 255, 0.1); border: 3px solid #F2F5EF; overflow: hidden; display: grid; justify-items: center; }
-.sc-art img { width: 64%; max-width: 250px; margin-top: 30px; border-radius: 26px; border: 6px solid var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35); transition: transform 0.6s var(--spring); }
+.ast li::before { content: "✱"; position: absolute; left: 0; top: -1px; color: var(--ink); font-weight: 800; }
+.sc-art { position: relative; height: 340px; border-radius: 20px; background: rgba(255, 255, 255, 0.45); border: 3px solid var(--ink); overflow: hidden; display: grid; justify-items: center; align-items: start; }
+.sc-art img { width: 64%; max-width: 250px; height: auto; margin-top: 30px; border-radius: 26px; border: 6px solid var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, 0.35); transition: transform 0.6s var(--spring); }
 .sc:hover .sc-art img { transform: translateY(-14px) rotate(-2deg); }
 @media (max-width: 899px) { .sc { top: calc(84px + var(--k) * 50px); } .sc-body { padding: 26px 22px; min-height: 0; } .sc-art { height: 260px; } .sc-tab { height: 50px; padding: 0 18px 6px; font-size: 15px; left: calc(var(--k) * 30%); } }
 
@@ -189,7 +189,7 @@
 
 .sc-goal { align-content: center; gap: 18px; }
 .goal { position: relative; width: 170px; height: 170px; }
-.ring { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 12; stroke: rgba(255, 255, 255, 0.18); }
+.ring { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 14; stroke: var(--ink); }
 .ring-on { stroke: var(--accent); stroke-linecap: round; stroke-dasharray: 80 100; }
 .in .ring-on, .sc:hover .ring-on { animation: ring 1.4s var(--spring) both; }
 @keyframes ring { from { stroke-dasharray: 0 100; } }
@@ -202,7 +202,7 @@
 .chip:first-child svg { fill: var(--gold); stroke: none; }
 
 /* 6 · Doubts as cookies that flip */
-.doubts { padding: 110px 0 100px; background: var(--g1) linear-gradient(rgba(242, 245, 239, 0.05) 1px, transparent 1px) center top / 28px 28px; }
+.doubts { padding: 110px 0 100px; background: var(--ink) linear-gradient(rgba(242, 245, 239, 0.05) 1px, transparent 1px) center top / 28px 28px; }
 .doubts .big { color: #F2F5EF; }
 .doubts .sub { color: rgba(242, 245, 239, 0.8); }
 .cookies { display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; gap: 14px; margin: 48px 0 40px; justify-items: center; }
@@ -249,20 +249,22 @@
 
 /* 8 · Schools panel */
 .schools { padding: 120px 0 60px; }
-.panel { position: relative; padding: 64px 28px 32px; border-radius: 32px; background: var(--g1); color: #F2F5EF; overflow: visible; }
-.panel-blob { position: absolute; inset: auto 0 0 0; width: 100%; height: 70%; fill: var(--g2); border-radius: 0 0 32px 32px; }
+.panel { position: relative; padding: 64px 28px 32px; border-radius: 32px; background: #5ED3B4; color: var(--ink); overflow: visible; }
+.panel-blob { position: absolute; inset: auto 0 0 0; width: 100%; height: 70%; fill: #79DEC3; border-radius: 0 0 32px 32px; }
 .panel-tag { position: absolute; top: -18px; left: 28px; margin: 0; }
 .panel-grid { position: relative; display: grid; gap: 32px; }
 @media (min-width: 980px) { .panel { padding: 72px 52px 52px; } .panel-grid { grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; } }
 .big.light { color: #F2F5EF; }
 .big.light .script { color: var(--accent); }
 .panel .big { font-size: clamp(34px, 4.8vw, 60px); margin-bottom: 26px; }
-.panel .checks li { color: rgba(242, 245, 239, 0.8); }
-.panel .checks li b { color: #F2F5EF; }
+.panel .checks li { color: var(--ink); }
+.panel .checks li b { color: var(--ink); }
+.panel-copy > .light, .panel-copy > .big.light .script { color: var(--ink); }
+.panel .btn-ghost { background: #fff; color: var(--ink); }
 .panel-side { display: grid; gap: 18px; }
 .panel .school-shot { width: 100%; border-radius: 18px; border: 3px solid var(--ink); box-shadow: 8px 10px 0 var(--ink); transform: rotate(1.5deg); transition: transform 0.4s var(--spring); }
 .panel .school-shot:hover { transform: rotate(0) scale(1.02); }
-.panel .form { background: var(--ink); border-color: var(--ink); }
+.panel .form { background: var(--ink); border-color: var(--ink); color: #F2F5EF; }
 .panel .school-shot { grid-area: auto; position: static; }
 
 /* 9 · Plans: one ticket per plan, three in a row (free on cream, Plus on lime, exam on amber, route on pink, parche on violet,
@@ -278,7 +280,8 @@
   mask: linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 2 * var(--r)) calc(100% - 2 * var(--r)), radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--r)) calc(2 * var(--r)) round; }
 .plan-plus { background: var(--accent); }
 .plan-examen { background: #FFB547; } .plan-ruta { background: #FF8FBF; } .plan-parche { background: #C79BFF; }
-.plan-colegio { background: #1E4421; color: #F2F5EF; }
+.plan-colegio { background: #5ED3B4; color: var(--ink); }
+.plan-ruta a:not(.btn), [class*="plan-"] small a, [class*="plan-"] p a:not(.btn) { color: inherit; }
 .plan-state { align-self: flex-start; padding: 5px 12px; border-radius: 999px; font: 800 13px/1.2 var(--ui); background: var(--ink); color: #F2F5EF; }
 .plan-colegio .plan-state { background: var(--accent); color: var(--ink); }
 .plan h3 { margin: 8px 0 0; font: 800 clamp(30px, 3vw, 40px)/0.96 var(--display); text-transform: uppercase; letter-spacing: -0.018em; color: inherit; }
@@ -319,7 +322,7 @@
 
 /* 11 · Final call */
 .final { position: relative; margin-top: 70px; margin-bottom: -2px; padding: 150px 16px 110px; text-align: center; }
-.final-blob { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--g1); }
+.final-blob { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--ink); }
 .final-in { position: relative; display: grid; justify-items: center; gap: 34px; }
 .final .big { font-size: clamp(44px, 8vw, 104px); }
 .final .stk-lime { margin-top: 0.1em; --t: 3deg; }
@@ -329,7 +332,7 @@
 .f3 { left: 16%; bottom: 14%; animation-delay: -2s; }
 .f4 { right: 17%; bottom: 18%; animation-delay: -3s; }
 @media (max-width: 700px) { .final { padding: 120px 16px 90px; } .final .sticker { width: 52px; height: 52px; } .f1 { left: 4%; top: 22%; } .f2 { right: 4%; top: 18%; } .f3 { left: 6%; bottom: 6%; } .f4 { right: 6%; bottom: 8%; } }
-.landing .foot { background: var(--g1); border-top: 0; color: rgba(242, 245, 239, 0.8); }
+.landing .foot { background: var(--ink); border-top: 0; color: rgba(242, 245, 239, 0.8); }
 .landing .foot nav a { color: rgba(242, 245, 239, 0.8); }
 @media (min-width: 960px) { .landing .foot-row { grid-template-columns: auto 1fr; } .landing .foot nav { grid-column: 1 / -1; } }
 
