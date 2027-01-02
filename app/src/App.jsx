@@ -199,8 +199,12 @@ export default function App() {
   // Questions and booklets the school holds back from students' free practice (reserved for a simulacro, migration 0021).
   const [hidden, setHidden] = useState(null);
   // The month's shared booklets (migration 0057): undefined while a student's is being read, null when there is none.
-  const [month, setMonth] = useState(undefined);
-  const monthReady = month !== undefined;
+  // It is kept with its account: between signing in and the answer, the last account's (or nobody's) is not this one's.
+  const studentUid = signedIn && !demoEnabled && auth.profile?.role === "student" ? auth.profile.id : null;
+  const [monthOf, setMonthOf] = useState({ uid: null, set: undefined });
+  const month = !studentUid || !auth.api?.bankMonth ? null : monthOf.uid === studentUid ? monthOf.set : undefined;
+  // While an account is still being created nobody knows what it may open: every new student was refused here (2027-01-02).
+  const monthReady = month !== undefined && auth.status !== "loading" && auth.status !== "needs-profile";
   const [exams, setExams] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [selected, setSelected] = useState(null); // { slug, exam, key, keyStatus, notes, figures }
@@ -359,6 +363,22 @@ export default function App() {
     return applyOverrides(bundle, versions);
   }, [exams, auth.api, auth.status, rootAuth.status, rootAuth.profile]);
 
+  // What this month opens, asked again when a phone has little signal or the set changed (the 1st of each month).
+  const askMonth = useCallback(async () => {
+    if (!studentUid || !auth.api?.bankMonth) return null;
+    // Six seconds a try: a phone with one bar can leave a request hanging for minutes. The first answer counts, even
+    // one that arrives after its try was given up.
+    const m = await new Promise((ok, no) => {
+      const ask = () => auth.api.bankMonth().then((x) => ok(x ?? null));
+      patiently(() => Promise.race([ask(), new Promise((_, late) => { setTimeout(() => late(new Error("slow")), 6000); })]), [600, 1400]).catch(no);
+    });
+    applyPlan(m?.plan);
+    setMonthOf({ uid: studentUid, set: m });
+    rememberMonth(studentUid, m);
+    return m;
+  }, [studentUid, auth.api]);
+  const [refused, setRefused] = useState({ n: 0, slugs: [] }); // booklets that did not open on their own
+
   const openExam = useCallback(async (slug, keys = null, quiet = false) => {
     setOpenError(null);
     const entry = exams?.find((e) => e.slug === slug);
@@ -370,12 +390,14 @@ export default function App() {
       setSelected(next);
       return next;
     } catch (err) {
-      setOpenError(openMessage(err));
+      // Nobody asked for this one: no message. The booklet opened at the start tries again by itself.
+      if (quiet) { setRefused((r) => ({ n: r.n + 1, slugs: [...r.slugs, slug] })); if (err?.code === "month_set") askMonth().catch(() => {}); }
+      else setOpenError(openMessage(err));
       return null;
     } finally {
       setOpening(false);
     }
-  }, [exams, fetchExam]);
+  }, [exams, fetchExam, askMonth]);
 
   // Grading on the server (students): the answers the server reveals are laid over the open booklet.
   const revealKeys = useCallback(async (slug, keys, extra = {}) => {
@@ -403,31 +425,31 @@ export default function App() {
   }, [auth.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
-  const studentUid = signedIn && !demoEnabled && auth.profile?.role === "student" ? auth.profile.id : null;
   useEffect(() => {
-    if (rootAuth.status === "loading") return undefined;
-    if (!studentUid || !auth.api?.bankMonth) { setMonth(null); return undefined; }
+    if (!studentUid || !auth.api?.bankMonth) return undefined;
     let live = true;
     const warm = warmMonth(studentUid);
-    setMonth(warm ?? undefined);
-    // A slow or missing answer never leaves the student without questions: the server still decides what opens.
-    const late = setTimeout(() => { if (live) setMonth((m) => (m === undefined ? null : m)); }, 5000);
-    auth.api.bankMonth().then((m) => { if (live) { applyPlan(m?.plan); setMonth(m ?? null); rememberMonth(studentUid, m); } }, () => { if (live) setMonth((m) => m ?? null); });
-    return () => { live = false; clearTimeout(late); };
-  }, [studentUid, auth.api, rootAuth.status, plusAt]);
+    if (warm) setMonthOf({ uid: studentUid, set: warm });
+    // Without an answer after all the tries the whole catalog is offered: the server still decides what opens.
+    askMonth().catch(() => { if (live) setMonthOf((m) => (m.uid === studentUid && m.set !== undefined ? m : { uid: studentUid, set: null })); });
+    return () => { live = false; };
+  }, [studentUid, auth.api, askMonth, plusAt]);
 
   // Open a booklet once the index is known: the one with an unfinished attempt in this browser, else one at random
   // among those the student has used least, preferring one that has Inglés (the 1ra booklets have none). It used to be
   // the first in the catalog, so everyone always got the same booklet (ICFES-2014) and S11-A, B, C… never came up.
   useEffect(() => {
-    const open = monthExams(exams, month).filter((e) => e.status !== "proximamente");
-    if (!monthReady || !open.length || selected || opening || openError || tokenFromHash(window.location.hash)) return;
+    const all = monthExams(exams, month).filter((e) => e.status !== "proximamente");
+    if (!monthReady || !all.length || selected || opening || refused.n > 5 || tokenFromHash(window.location.hash)) return undefined;
+    const rest = all.filter((e) => !refused.slugs.includes(e.slug));
+    const open = rest.length ? rest : all;
     const resume = unfinishedSlug();
     const history = loadHistory();
     const slug = (resume && open.some((e) => e.slug === resume) ? resume : null)
       ?? pickBooklet(open, history, { area: "Inglés" }) ?? pickBooklet(open, history) ?? open[0].slug;
-    openExam(slug, null, true);
-  }, [exams, month, monthReady, selected, opening, openError, openExam]);
+    const wait = setTimeout(() => openExam(slug, null, true), refused.n ? 400 * 2 ** refused.n : 0);
+    return () => clearTimeout(wait);
+  }, [exams, month, monthReady, selected, opening, refused, openExam]);
 
   // A booklet the school hid is not left open for free practice: the first visible one opens instead.
   useEffect(() => {
@@ -733,18 +755,22 @@ export default function App() {
     if (t.kind === "simulacro") { setPreset({ scope: "all", mode: "timed" }); return setView("setup"); }
     const left = await readQuota();
     if (left.remaining <= 0) return outOf("Hoy ya usaste tus preguntas de práctica. Cóndor te deja la tarea lista para mañana.", !left.plus);
+    const set = month === undefined ? await askMonth().catch(() => null) : month;
     const count = Math.min(t.count ?? 10, left.remaining);
     const opts = { label: a.title, mode: t.mode, condor: t };
     if (t.kind === "review") return startKeys(t.slug, t.keys.slice(0, count), opts);
     const history = loadHistory();
-    const slugs = bookletsFor(t, studentExams, history, selected?.slug ?? null).slice(0, 2);
+    const slugs = bookletsFor(t, monthExams(studentExams, set), history, selected?.slug ?? null).slice(0, 2);
+    let opened = false;
     for (const slug of slugs) {
       const sel = selected?.slug === slug ? selected : await openExam(slug, null, true);
       if (!sel) continue;
+      opened = true;
       const items = bankItems(withoutHidden(sel.exam, hidden, slug), { enrich: sel.enrich, key: sel.key, notes: sel.notes });
       const keys = condorKeys(t, items, history, slug, { graded: sel.serverGraded, count });
       if (keys.length) return startKeys(slug, keys, opts);
     }
+    if (!opened) return setOpenError("No pudimos abrir las preguntas de esta tarea. Revisa tu internet e inténtalo otra vez.");
     setOpenError("Ya respondiste casi todas las preguntas de esta área en tus cuadernillos. Prueba un simulacro o el repaso de errores.");
   };
 
@@ -1039,7 +1065,13 @@ export default function App() {
       {loadError && <p className="notice error">{loadError}</p>}
       {openError && <p className="notice error">{openError}</p>}
       {((opening && !openingQuiet) || (!selected && BOOKLET_VIEWS.has(view))) && (
-        opening || exams.some((e) => e.status !== "proximamente") ? <Loading page label="Cargando cuadernillo…" note="Las preguntas son del ICFES; las explicaciones, de Cóndor." /> : <p className="muted pad">Todavía no hay cuadernillos listos.</p>
+        !opening && refused.n > 5 ? (
+          <section className="card bk-fail" role="alert">
+            <h1>No pudimos abrir las preguntas</h1>
+            <p>Revisa tu internet e inténtalo otra vez.</p>
+            <button type="button" className="primary big" onClick={() => setRefused({ n: 0, slugs: [] })}>Intentar de nuevo</button>
+          </section>
+        ) : opening || exams.some((e) => e.status !== "proximamente") ? <Loading page label="Cargando cuadernillo…" note="Las preguntas son del ICFES; las explicaciones, de Cóndor." /> : <p className="muted pad">Todavía no hay cuadernillos listos.</p>
       )}
 
       {view === "home" && (

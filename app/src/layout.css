@@ -362,3 +362,6 @@
 
 /* «¿Cerrar sesión?» */
 #root .so-go { width: 100%; margin-top: 18px; flex: none; }
+
+/* The booklet that did not open after several tries. */
+#root .bk-fail { display: grid; gap: 14px; padding: 24px; max-width: 560px; margin: 24px auto; } #root .bk-fail > * { margin: 0; }

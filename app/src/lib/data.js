@@ -26,8 +26,11 @@ export const LIMIT_MESSAGES = {
   too_many_requests: "Demasiadas solicitudes seguidas. Espera un minuto e inténtalo de nuevo.",
 };
 export async function limitMessage(res) {
+  return (await limitOf(res)).message;
+}
+async function limitOf(res) {
   const body = await res.json().catch(() => ({}));
-  return LIMIT_MESSAGES[body.error] ?? LIMIT_MESSAGES.too_many_requests;
+  return { code: body.error ?? null, message: LIMIT_MESSAGES[body.error] ?? LIMIT_MESSAGES.too_many_requests };
 }
 
 // What the person reads when a booklet does not open: our own words (limit), or what to do; never the technical reason.
@@ -41,9 +44,8 @@ export async function getJson(path) {
   const res = await fetch(base + path, { headers: await authHeaders() });
   if (res.status === 401) throw Object.assign(new Error("Tu sesión terminó. Vuelve a ingresar para ver las preguntas."), { limit: true });
   if (res.status === 429 || res.status === 403) {
-    const err = new Error(await limitMessage(res));
-    err.limit = true;
-    throw err;
+    const { code, message } = await limitOf(res);
+    throw Object.assign(new Error(message), { limit: true, code });
   }
   if (!res.ok) throw new Error(`No se pudo cargar ${path} (${res.status})`);
   return res.json();

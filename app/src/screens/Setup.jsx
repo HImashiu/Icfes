@@ -8,7 +8,7 @@ import Mascot from "../components/Mascot.jsx";
 import { questionsFor, timedSeconds } from "../lib/exam.js";
 import { loadExamView, saveExamView } from "../lib/bookPages.js";
 import { areaColor, fmtInt } from "../lib/brand.js";
-import { loadOrder, moveArea, normalizeOrder, saveOrder } from "../lib/order.js";
+import { moveArea, normalizeOrder, saveOrder, savedOrder } from "../lib/order.js";
 import { loadHistory } from "../lib/local.js";
 import { practiceInsights } from "../lib/student.js";
 import { SESSION_HINT, bookletCode, groupBooklets, sessionOf } from "../lib/booklets.js";
@@ -48,7 +48,8 @@ export default function Setup({ exam, slug, onStart, exams, onPickExam, preset, 
   const scopeOk = scope === "all" || exam.sections.some((s) => s.name === scope);
   if (!scopeOk) setScope("all");
   const areas = exam.sections.map((s) => s.name);
-  const [order, setOrder] = useState(() => loadOrder(areas));
+  // Only what the student moved: the order of the booklet open before is not a choice (an exam began at question 67).
+  const [order, setOrder] = useState(savedOrder);
   const shown = normalizeOrder(order, areas);
   const move = (i, dir) => { const next = moveArea(shown, i, dir); setOrder(next); saveOrder(next); };
   const scoped = questionsFor(exam, scope);

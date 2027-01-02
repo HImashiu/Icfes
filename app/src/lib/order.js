@@ -7,13 +7,16 @@ export function normalizeOrder(order, areas) {
   return [...keep, ...areas.filter((a) => !keep.includes(a))];
 }
 
-export function loadOrder(areas) {
+// What the student chose, or [] if nothing was ever moved.
+export function savedOrder() {
   try {
-    return normalizeOrder(JSON.parse(window.localStorage.getItem(KEY) ?? "[]"), areas);
+    const list = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
+    return Array.isArray(list) ? list : [];
   } catch {
-    return areas;
+    return [];
   }
 }
+export const loadOrder = (areas) => normalizeOrder(savedOrder(), areas);
 
 export function saveOrder(order) {
   try { window.localStorage.setItem(KEY, JSON.stringify(order)); } catch { /* the order only lasts for this visit */ }

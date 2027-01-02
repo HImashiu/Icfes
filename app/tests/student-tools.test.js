@@ -69,3 +69,16 @@ describe("annotations", () => {
     expect(locate("hola mundo bello", { start: 0, end: 3, text: "mundo" })).toEqual([5, 10]);
   });
 });
+
+describe("the order of a mock exam belongs to its booklet", () => {
+  it("only what the student moved is kept", async () => {
+    const { loadOrder, normalizeOrder, saveOrder, savedOrder } = await import("../src/lib/order.js");
+    const second = ["Sociales", "Matemáticas", "Ciencias", "Inglés"], first = ["Matemáticas", "Lectura", "Sociales", "Ciencias"];
+    window.localStorage.removeItem("condor:area-order");
+    expect(savedOrder()).toEqual([]);
+    expect(loadOrder(second)).toEqual(second);
+    expect(normalizeOrder(savedOrder(), first)).toEqual(first); // the booklet opened after the other one
+    saveOrder(["Ciencias", "Matemáticas"]);
+    expect(normalizeOrder(savedOrder(), first)).toEqual(["Ciencias", "Matemáticas", "Lectura", "Sociales"]);
+  });
+});
